@@ -1,0 +1,23 @@
+# GCC
+*.a
+*.so
+**/objects/
+**/objs/
+
+# Logs
+logs/
+*.log
+
+# Environment variables
+.env
+.env.*
+.env.*.local
+!.env.example
+!.env.template
+
+# IDE and Editor folders
+.vscode/
+.idea/
+
+# Executable
+ft_ping
