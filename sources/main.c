@@ -14,8 +14,7 @@
 
 #include <unistd.h>
 
-int main(void)
+int main(int argc, char *argv[])
 {
-    write(0, "ft_ping\n", 8);
     return 0;
 }
