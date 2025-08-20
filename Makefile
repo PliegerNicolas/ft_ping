@@ -1,14 +1,14 @@
-#* ************************************************************************** *#
-#*                                                                            *#
-#*                                                        :::      ::::::::   *#
-#*   Makefile                                           :+:      :+:    :+:   *#
-#*                                                    +:+ +:+         +:+     *#
-#*   By: nplieger <nplieger@student.42.fr>          #+#  +:+       +#+        *#
-#*                                                +#+#+#+#+#+   +#+           *#
-#*   Created: 2025-06-01 10:36:26 by nplieger          #+#    #+#             *#
-#*   Updated: 2025-06-01 10:36:26 by nplieger         ###   ########.fr       *#
-#*                                                                            *#
-#* ************************************************************************** *#
+# **************************************************************************** #
+#                                                                              #
+#                                                         :::      ::::::::    #
+#    Makefile                                           :+:      :+:    :+:    #
+#                                                     +:+ +:+         +:+      #
+#    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
+#                                                 +#+#+#+#+#+   +#+            #
+#    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
+#    Updated: 2025/08/20 23:00:33 by nplieger         ###   ########.fr        #
+#                                                                              #
+# **************************************************************************** #
 
 #* *************************************************************************** *#
 #* *                                    ID                                   * *#
@@ -54,7 +54,8 @@ SOURCES_FILE_EXTENSION			:=	.c
 HEADERS_FILE_EXTENSION			:=	.h
 
 # Files
-SOURCES_FILE_NAMES	:=	main
+SOURCES_FILE_NAMES	:=	main \
+						options
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))
 DIRECTORIES := $(sort $(dir $(SOURCES_FILE_NAMES_WITH_EXT)))
