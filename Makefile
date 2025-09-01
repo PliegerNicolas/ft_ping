@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/08/24 23:12:14 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/08 03:11:13 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -55,8 +55,26 @@ HEADERS_FILE_EXTENSION			:=	.h
 
 # Files
 SOURCES_FILE_NAMES	:=	main \
-						options \
-						help
+						config \
+						cli/option_specs \
+						cli/args \
+						cli/option \
+						cli/posarg \
+						cli/pick_option \
+						cli/set_option \
+						utils/string \
+						utils/parse_int \
+						utils/parse_hex \
+						print/config \
+						print/cli \
+						print/common
+# 						cli/options \
+# 						cli/parse_args \
+# 						cli/parse_argument \
+# 						cli/parse_options \
+# 						cli/parse_positional_args \
+# 						print/common \
+# 						print/cli
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))
 DIRECTORIES := $(sort $(dir $(SOURCES_FILE_NAMES_WITH_EXT)))

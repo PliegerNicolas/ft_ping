@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/08/24 23:49:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/08 03:18:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,14 +20,23 @@
 /* *************************************************************************** */
 
 /* Annexe headers. */
+# include "options.h"
+# include "utils.h"
+# include "print.h"
 
-/* Types: bool, size_t */
-# include <stdbool.h>
-# include <stddef.h>
+/* types */
+# include <stddef.h> // NULL
+# include <stdint.h> // uint32_t
+# include <stdbool.h> // bool
+
+/* macros */
 
 /* Libc */
+# include <assert.h> // assert
+
+/* printf family */
 # include <stdio.h>
-# include <string.h>
+
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -40,39 +49,53 @@
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
-typedef struct {
-    const char  short_opt;
-    const char  *long_opt;
-    const char  *arg;
-    const char *desc;
-} option_t;
+/* * ================================ ENUMS ================================ * */
 
-// // typedef enum {
-// //     OPTION_SHORT, // For args such as: -h
-// //     OPTION_LONG, // For args such as: --help
-// // } option_type_t;
+/**
+ * @brief Specifies the different launch modes controlling the application's main behaviour.
+ * @note Intended to be used with `config_t.pcntlr_flag`.
+*/
+typedef enum prog_cntlr_flag_e {
+    PROG_CNTLR_DEFAULT  = 0,
+    PROG_CNTLR_HELP     = 1,
+    PROG_CNTLR_VERSION  = 2,
+    PROG_CNTLR_USAGE    = 3,
+} prog_cntlr_flag_t;
 
-// // typedef enum {
-// //     ARG_NONE,
-// //     ARG_OPTIONAL,
-// //     ARG_MANDATORY,
-// // } arg_expectancy_t;
+/** @note Intended to be used with `config_t.runtime_flags` bitmask. */
+typedef enum runtime_flag_e {
+    RUNTIME_FLAG_VERBOSE        = 1U << 0,  /**< Verbose output enabled */
+    RUNTIME_FLAG_FLOOD          = 1U << 1,  /**< Flood mode enabled */
+    RUNTIME_FLAG_NUMERIC        = 1U << 2,  /**< Numeric output (no DNS resolution) */
+    RUNTIME_FLAG_IGNORE_ROUTING = 1U << 3,  /**< Ignore routing table */
+} runtime_flag_t;
 
-// // typedef struct {
-// //     const char          *name; // ex: "help" or "h"
-// //     const option_type_t type;
-// // } option_key_t;
+/** @note Intended to be used with `config_t.ip_timestamp_flag`. */
+typedef enum ip_timestamp_flag_e {
+    IP_TIMESTAMP_TSADDR     = 0,
+    IP_TIMESTAMP_TSONLY     = 1,
+} ip_timestamp_flag_t;
 
-// // typedef struct {
-// //     const option_key_t     *keys;
-// //     const arg_expectancy_t  arg_expectancy;
-// //     const char              *desc;
-// // } option_t;
+/* * =============================== STRUCTS =============================== * */
 
-// typedef struct {
-//     bool    is_root;
-//     int     flags;
-// } options_t;
+/**
+ * @brief Holds the runtiem configuration of the program.
+*/
+typedef struct config_s {
+    const char          *host_operand;
+    const bool          is_root;
+
+    int                 preload;
+    int                 timeout_secs;
+    int                 linger_secs;
+    const char          *hex_pattern;
+    int                 max_router_hops;
+    int                 type_of_system; // TODO ?
+    ip_timestamp_flag_t ip_timestamp_flag;
+
+    prog_cntlr_flag_t   pcntlr_flag;
+    uint32_t            runtime_flags;
+} config_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -82,7 +105,6 @@ typedef struct {
 
 /* Functions */
 
-const option_t  *get_options();
-void            put_help();
+config_t    set_default_config();
 
 #endif // FT_PING_H

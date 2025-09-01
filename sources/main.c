@@ -6,17 +6,24 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2025/08/24 23:06:14 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/08 03:11:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ping.h"
 
+/* * =============================== STATIC =============================== * */
+
+/* * ============================== EXTERNAL ============================== * */
+
 int main(int argc, char *argv[])
 {
-    // parse_args(argc, argv);
+    const config_t    config = parse_args(argc, argv);
+
+    print_config(&config);
+    (void)config;
     (void)argc;
     (void)argv;
-    put_help();
+
     return 0;
 }

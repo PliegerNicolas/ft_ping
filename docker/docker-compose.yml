@@ -3,7 +3,7 @@
 #* ************************************************************************** *#
 
 services:
-  arelle:
+  inetutils:
     container_name: inetutils-2.0
     build:
       context: ./inetutils-2.0
