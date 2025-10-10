@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/07 20:55:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 01:55:24 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/13 01:25:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,20 +17,18 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
+/* Libc */
+# include <stdbool.h> // FOR: bool
+# include <stddef.h> // FOR: size_t
+# include <errno.h> // FOR: errno
+# include <limits.h> // FOR: INT_MAX, INT_MIN
+# include <stdlib.h> // FOR: strtol
+# include <string.h> // FOR: strchr
+# include <ctype.h> // FOR: isspace
+
+/* Non libc */
+
 /* Annexe headers. */
-
-/* types */
-# include <stdbool.h> // bool
-# include <stddef.h> // NULL
-
-/* macros */
-# include <limits.h> // INT_MIN, INT_MAX
-
-/* libc */
-# include <errno.h>
-# include <ctype.h>
-
-/* printf family */
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -50,14 +48,26 @@
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* Global var */
+/* string.c */
 
-/* Functions */
-
-char        *split_str_by_char(char *str, const char c);
 bool        is_empty_str(const char *str);
 size_t      count_leading_chars(const char *arg, const char c, const size_t max);
+char        *split_str_by_char(char *str, const char c);
+const char  *strnbrk(const char *s, const char *chars, size_t len);
+const char  *strrnws(const char *s, size_t len);
+const char  *strrnnws(const char *s, size_t len);
 
-const char  *non_hex_strchr(const char *s);
+/* int.c */
+
+const char  *parse_int(const char *s, int *out);
+
+/* char.c */
+
+bool        is_digit(const int c);
+bool        is_hex_digit(const int c);
+
+/* hex.c */
+
+const char  *strchr_non_hex(const char *s);
 
 #endif // UTILS_H

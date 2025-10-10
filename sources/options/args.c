@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 20:34:37 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/07 23:49:00 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/12 17:56:27 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "options.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -23,9 +23,10 @@ static void set_host_operand_once(config_t *config, const char *arg) {
 
 config_t    parse_args(int argc, char *argv[]) {
     const option_spec_t *option_specs = get_options();
-    config_t            config = set_default_config();
+    config_t            config;
 
-    assert(option_specs != NULL);
+    assert(option_specs);
+    init_config(&config);
 
     if (argc <= 1)
         return config;

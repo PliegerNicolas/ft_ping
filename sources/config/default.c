@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   posarg.c                                           :+:      :+:    :+:   */
+/*   default.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/07 23:47:29 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 00:23:20 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/13 01:35:24 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/13 01:35:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,11 +16,20 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-inline bool is_argument_expected(const posarg_req_t posarg_requirement) {
-    return posarg_requirement != ARG_NONE;
-}
+void    init_config(config_t *config) {
+    if (!config)
+        return;
 
+    config->host_operand = NULL;
+    config->pcntlr_flag = PROG_CNTLR_DEFAULT;
+    config->is_root = geteuid() == 0;
 
-inline bool is_posarg_requirement_satisfied(const posarg_t posarg) {
-    return posarg.requirement == ARG_NONE || posarg.arg != NULL;
+    config->preload = 0;
+    config->timeout_secs = 10;
+    config->linger_secs = 0;
+    config->hex_pattern = NULL;
+    config->max_router_hops = 0;
+    config->type_of_system = 0;
+    config->ip_timestamp_flag = IP_TIMESTAMP_TSADDR;
+    config->runtime_flags = 0; // bitmask
 }

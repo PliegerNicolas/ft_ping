@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 02:47:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/13 01:25:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,29 +17,24 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers. */
-// # include "utils.h"
-// # include "print.h"
-
-/* types */
-# include <stdbool.h> // bool
-# include <stddef.h> // NULL
-
 /* libc */
-# include <string.h> // strchr, strncmp, strlen
-# include <stdlib.h> // exit
+# include <assert.h> // FOR: assert()
+# include <errno.h> // FOR: errno
+# include <limits.h> // FOR: INT_MAX, INT_MIN
+# include <string.h> // FOR: strcmp()
 
-/* BSD macros */
-# include <sysexits.h> // EX_USAGE
+/* Non libc */
+# include <sysexits.h> // FOR: EX_USAGE
 
-/* printf family */
-# include <stdio.h>
+/* Annexe headers */
+# include "utils.h"
+# include "ft_ping.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
-# define OPTIONS_LENGTH (14)
+# define OPTIONS_LENGTH (16)
 # define OPTION_MAX_LONG_NAMES (5)
 
 /* *************************************************************************** */
@@ -49,8 +44,6 @@
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
 typedef struct config_s config_t;
-// typedef struct matched_option_s matched_option_t;
-// typedef struct positional_arg_s positional_arg_t;
 
 /* * ================================ ENUMS ================================ * */
 
@@ -121,28 +114,30 @@ typedef struct picked_option_spec_s {
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* Global var */
+/* args.c */
 
-/* Functions */
+config_t                parse_args(int argc, char *argv[]);
+
+/* option_specs.c */
 
 const option_spec_t     *get_options();
-config_t                parse_args(int argc, char *argv[]);
+
+/* option.c */
+
 parsed_opt_t            parse_option(char *arg);
+
+/* posarg.c */
+
 bool                    is_argument_expected(const posarg_req_t posarg_requirement);
 bool                    is_posarg_requirement_satisfied(const posarg_t posarg);
 
+/* pick_option.c */
+
 picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[], const char *extended_short_opt_name);
 picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[], char *extended_long_opt_name);
+
+/* set_option.c */
+
 bool                    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg);
-// const option_spec_t     *get_options();
-// config_t                parse_args(int argc, char *argv[]);
-// parsed_option_t         parse_option(char *arg);
-
-// positional_arg_t        build_posarg(const char *arg, posarg_req_t requirement);
-// bool                    is_posarg_requirement_fulfilled(positional_arg_t posarg);
-
-// picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[], const char *short_opt_name);
-// picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[], char *extended_long_opt_name);
-// bool                    set_options(const option_spec_t option_specs[], config_t *config, const parsed_option_t option, const char *next_arg);
 
 #endif // OPTIONS_H

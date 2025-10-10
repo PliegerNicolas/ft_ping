@@ -1,25 +1,48 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   parse_hex.c                                        :+:      :+:    :+:   */
+/*   int.c                                              :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/08 01:41:40 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 02:07:26 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/09 16:13:10 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/12 17:56:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "utils.h"
 
 /* * =============================== STATIC =============================== * */
 
 /* * ============================== EXTERNAL ============================== * */
 
-const char  *non_hex_strchr(const char *s) {
-    if (!s)
+const char  *parse_int(const char *s, int *out) {
+    long    value;
+    char    *endptr;
+    
+    if (!s || !out) {
+        errno = EINVAL;
         return NULL;
-    while (*s && isxdigit((unsigned char)*s))
-        s++;
-    return *s ? s : NULL;
+    }
+
+    value = strtol(s, &endptr, 10);
+
+    if(*endptr != '\0') {
+        errno = EINVAL;
+        return endptr;
+    }
+
+    if (value > INT_MAX) {
+        errno = ERANGE;
+        *out = INT_MAX;
+        return endptr;
+    }
+    else if (value < INT_MIN) {
+        errno = ERANGE;
+        *out = INT_MIN;
+        return endptr;
+    }
+
+    *out = (int)value;
+    return NULL;
 }

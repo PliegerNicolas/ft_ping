@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:18:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/13 02:51:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,35 +15,34 @@
 #ifndef FT_PING_H
 # define FT_PING_H
 
+# ifndef DEBUG
+#  define DEBUG 0
+# endif
+
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers. */
-# include "options.h"
+/* Libc */
+# include <stdint.h> // FOR: uint8_t, uint32_t ...
+# include <unistd.h> // FOR: geteuid()
+# include <stdlib.h> // FOR: EXIT_SUCCESS, EXIT_FAILURE
+# include <assert.h> // FOR: assert()
+
+# include <sys/types.h> // FOR: 
+# include <sys/socket.h> // FOR: AF_INET, SOCK_RAW...
+# include <netdb.h> // FOR: struct addrinfo, getaddrinfo...
+
+/* Non libc */
+
+/* Annexe headers */
 # include "utils.h"
 # include "print.h"
-
-/* types */
-# include <stddef.h> // NULL
-# include <stdint.h> // uint32_t
-# include <stdbool.h> // bool
-
-/* macros */
-
-/* Libc */
-# include <assert.h> // assert
-
-/* printf family */
-# include <stdio.h>
-
+# include "options.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
-
-# define MAX(a, b) ((a) > (b) ? (a) : (b))
-# define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -68,6 +67,8 @@ typedef enum runtime_flag_e {
     RUNTIME_FLAG_FLOOD          = 1U << 1,  /**< Flood mode enabled */
     RUNTIME_FLAG_NUMERIC        = 1U << 2,  /**< Numeric output (no DNS resolution) */
     RUNTIME_FLAG_IGNORE_ROUTING = 1U << 3,  /**< Ignore routing table */
+    RUNTIME_FLAG_IPV4           = 1U << 4,  /**< Resolve IPv4 */
+    RUNTIME_FLAG_IPV6           = 1U << 5,  /**< Resolve IPv6 */
 } runtime_flag_t;
 
 /** @note Intended to be used with `config_t.ip_timestamp_flag`. */
@@ -79,32 +80,45 @@ typedef enum ip_timestamp_flag_e {
 /* * =============================== STRUCTS =============================== * */
 
 /**
- * @brief Holds the runtiem configuration of the program.
+ * @brief Holds the runtime configuration of the program.
 */
 typedef struct config_s {
     const char          *host_operand;
-    const bool          is_root;
+    bool                is_root;
 
     int                 preload;
     int                 timeout_secs;
     int                 linger_secs;
     const char          *hex_pattern;
-    int                 max_router_hops;
-    int                 type_of_system; // TODO ?
+    uint8_t             max_router_hops;
+    uint8_t             type_of_system;
     ip_timestamp_flag_t ip_timestamp_flag;
 
     prog_cntlr_flag_t   pcntlr_flag;
     uint32_t            runtime_flags;
 } config_t;
 
+// /**
+//  * @brief Holds information about the network target of our ping command.
+// */
+// typedef struct target_s {
+//     int                     fd;
+//     sa_family_t             addr_family;
+//     socklen_t               addr_len;
+//     struct sockaddr_storage addr;
+// } target_t;
+
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* Global var */
+void        init_config(config_t *config);
+int         ping(const config_t *config);
+int         create_icmp_socket(const struct addrinfo *ai);
 
-/* Functions */
+// runtime_flags
 
-config_t    set_default_config();
+int         configure_ai_family(const uint32_t runtime_flags);
+int         configure_ai_flags(const uint32_t runtime_flags);
 
 #endif // FT_PING_H

@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/08 03:11:13 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/13 02:51:12 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -32,6 +32,7 @@ ARTEFACT_NAME		:=	$(NAME)
 
 ifeq (debug, $(filter debug, $(MAKECMDGOALS)))
 	CFLAGS				+=	-g3
+	CFLAGS				+=	-DDEBUG
 endif
 
 ifeq (optimize, $(filter optimize, $(MAKECMDGOALS)))
@@ -46,7 +47,7 @@ endif
 
 # Directories
 SOURCES_DIR_PATH	:=	sources
-HEADERS_DIR_PATH	:=	includes
+HEADERS_DIR_PATHS	:=	includes includes/internal
 OBJECTS_DIR_PATH	:=	objects
 
 # File extensions
@@ -55,26 +56,24 @@ HEADERS_FILE_EXTENSION			:=	.h
 
 # Files
 SOURCES_FILE_NAMES	:=	main \
-						config \
-						cli/option_specs \
-						cli/args \
-						cli/option \
-						cli/posarg \
-						cli/pick_option \
-						cli/set_option \
+						ping \
+						socket \
+						config/default \
+						config/runtime_flags \
+						options/args \
+						options/option_specs \
+						options/option \
+						options/pick_option \
+						options/set_option \
+						options/posarg \
 						utils/string \
-						utils/parse_int \
-						utils/parse_hex \
-						print/config \
-						print/cli \
-						print/common
-# 						cli/options \
-# 						cli/parse_args \
-# 						cli/parse_argument \
-# 						cli/parse_options \
-# 						cli/parse_positional_args \
-# 						print/common \
-# 						print/cli
+						utils/char \
+						utils/hex \
+						utils/int \
+						print/common \
+						print/options \
+						print/ping
+
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))
 DIRECTORIES := $(sort $(dir $(SOURCES_FILE_NAMES_WITH_EXT)))
@@ -87,7 +86,7 @@ SORTED_COMPLETE_SOURCES_FILE_NAMES := $(foreach directory, $(DIRECTORIES), \
 SOURCES			:= $(addprefix $(SOURCES_DIR_PATH)/, $(SORTED_COMPLETE_SOURCES_FILE_NAMES))
 OBJECTS			:= $(addprefix $(OBJECTS_DIR_PATH)/, $(SORTED_COMPLETE_SOURCES_FILE_NAMES:%$(SOURCES_FILE_EXTENSION)=%.o))
 DEPENDENCIES	:= $(OBJECTS:%.o=%.d)
-HEADERS			:= $(addprefix -I , $(HEADERS_DIR_PATH))
+HEADERS			:= $(addprefix -I , $(HEADERS_DIR_PATHS))
 
 #* *************************************************************************** *#
 #* *                              CONSTANTS                                  * *#
@@ -109,6 +108,38 @@ CYAN		:=		\033[0;36m
 ORANGE		:=		\033[0;38;5;209m
 GRAY		:=		\033[0;37m
 RESET		:=		\033[0m
+
+#* *************************************************************************** *#
+#* *                                 ACTIONS                                 * *#
+#* *************************************************************************** *#
+
+# To run ping needs one of:
+# - Raw ICMP socket capabilities (cf. CAP_NET_RAWIO).
+# - Unprivileged ICMP datagram sockets capabilities (IPv4 whitelist: /proc/sys/net/ipv4/ping_group_range. IPv6 whitelist: ???).
+# Here are some used strategies from least to most dangerous:
+# 1. [iputils] Set CAP_NET_RAW capabilities to the executable file. Use 'setcap cap_net_raw+ep $(EXECUTABLE)'.
+# 2. [inetutils] Set the 'setuid' flag as root to the executable file. Use 'chown root:root $(EXECUTABLE)' and 'u+s' $(EXECUTABLE)'.
+# 3. Run the program as ROOT (su, sudo...)
+
+define enable_net_capabilities
+	@if [ "$$(id -u)" -eq 0 ]; then \
+		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set CAP_NET_RAW capabilities for '$(1)' executable."; \
+		setcap cap_net_raw+ep $(1); \
+	else \
+		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping CAP_NET_RAW capabilities for '$(1)' executable."; \
+		echo "   $(GRAY)You'll have to run it as ROOT or find another strategy to get necessary permissions."; \
+	fi
+endef
+
+define enable_setuid_flag
+	@if [ "$$(id -u)" -eq 0 ]; then \
+		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set setuid flag for '$(1)' executable."; \
+		chown root:root $(1); \
+		chmod u+s $(1); \
+	else \
+		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setuid flag for '$(1)' executable."; \
+	fi
+endef
 
 #* *************************************************************************** *#
 #* *                               MESSAGES                                  * *#
@@ -160,6 +191,8 @@ all: $(ARTEFACT_NAME)
 $(ARTEFACT_NAME): $(OBJECTS)
 	@$(call linkage_message)
 	@$(CC) $(CFLAGS) $(HEADERS) -o $@ $(OBJECTS) $(LD_FLAGS) $(LIBFT_MINI_LD_FLAGS)
+	@$(call enable_net_capabilities,$(ARTEFACT_NAME))
+# 	@$(call enable_setuid_flag,$(ARTEFACT_NAME))
 	@$(call make_successful)
 
 # Rule to build object and dependency files (.o & .d) from source files (.c)

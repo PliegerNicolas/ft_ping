@@ -5,18 +5,18 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/07 17:44:44 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:10:58 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/12 17:16:41 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/12 18:08:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "print.h"
 
 /* * =============================== STATIC =============================== * */
 
 /* * ============================== EXTERNAL ============================== * */
 
-inline void print_launch_tips()
-{
-    fprintf(stderr, "Try 'ping --help' or 'ping --usage' for more information.\n");
+void    print_launch_tips(FILE *out) {
+    assert(out);
+    fprintf(out, "Try 'ping --help' or 'ping --usage' for more information.\n");
 }

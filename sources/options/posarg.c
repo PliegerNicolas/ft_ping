@@ -1,35 +1,26 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   config.c                                           :+:      :+:    :+:   */
+/*   posarg.c                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/06 03:13:05 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:17:38 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/07 23:47:29 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/12 17:55:45 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "options.h"
 
 /* * =============================== STATIC =============================== * */
 
 /* * ============================== EXTERNAL ============================== * */
 
-config_t    set_default_config() {
-    return (config_t) {
-        .host_operand = NULL,
-        .is_root = false,
+bool    is_argument_expected(const posarg_req_t posarg_requirement) {
+    return posarg_requirement != ARG_NONE;
+}
 
-        .preload = 0,
-        .timeout_secs = 10,
-        .linger_secs = 0,
-        .hex_pattern = NULL,
-        .max_router_hops = 0,
-        .type_of_system = 0,
-        .ip_timestamp_flag = IP_TIMESTAMP_TSADDR,
 
-        .pcntlr_flag = PROG_CNTLR_DEFAULT,
-        .runtime_flags = 0,
-    };
-};
+bool    is_posarg_requirement_satisfied(const posarg_t posarg) {
+    return posarg.requirement == ARG_NONE || posarg.arg != NULL;
+}

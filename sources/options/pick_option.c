@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 21:28:17 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:37:17 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/12 18:04:12 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "options.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -92,7 +92,7 @@ picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[]
     }
 
     if (total_ambiguous_opt_names > 1) {
-        print_ambiguous_option_names(ambiguous_opt_names, extended_long_opt_name);
+        print_ambiguous_option_names(stderr, ambiguous_opt_names, extended_long_opt_name);
         exit(EX_USAGE);
     }
 

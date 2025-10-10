@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 21:07:31 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:09:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/12 18:04:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "options.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -32,7 +32,7 @@ static picked_option_spec_t set_short_options_until_arg_required(const option_sp
 
         last_picked_option_spec = pick_short_option_spec(option_specs, extended_short_opt_name);
         if (!last_picked_option_spec.option_spec) {
-            print_unrecognized_argument((parsed_opt_t){ .extended_name = extended_short_opt_name, .type = OPT_SHORT });
+            print_unrecognized_argument(stderr, (parsed_opt_t){ .extended_name = extended_short_opt_name, .type = OPT_SHORT });
             exit(EX_USAGE);
         }
 
@@ -50,9 +50,9 @@ static picked_option_spec_t set_short_options_until_arg_required(const option_sp
 /* * ============================== EXTERNAL ============================== * */
 
 bool    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg) {
-    assert(option_specs != NULL);
-    assert(config != NULL);
-    assert(parsed_option.extended_name != NULL && (parsed_option.type == OPT_SHORT || parsed_option.type == OPT_LONG));
+    assert(option_specs);
+    assert(config);
+    assert(parsed_option.extended_name && (parsed_option.type == OPT_SHORT || parsed_option.type == OPT_LONG));
 
     picked_option_spec_t    picked_opt_spec = {0};
 
@@ -72,7 +72,7 @@ bool    set_options(const option_spec_t option_specs[], config_t *config, const 
 
     
     if (!picked_opt_spec.option_spec) {
-        print_unrecognized_argument(parsed_option);
+        print_unrecognized_argument(stderr, parsed_option);
         exit(EX_USAGE);
     }
 

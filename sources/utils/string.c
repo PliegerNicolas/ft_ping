@@ -6,17 +6,17 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 20:54:27 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/07 22:30:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/12 17:56:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "utils.h"
 
 /* * =============================== STATIC =============================== * */
 
 /* * ============================== EXTERNAL ============================== * */
 
-inline bool is_empty_str(const char *str) {
+bool    is_empty_str(const char *str) {
     return str && *str == '\0';
 }
 
@@ -47,4 +47,36 @@ char    *split_str_by_char(char *str, const char c) {
     char *second_part = found_char + 1;
     *found_char = '\0';
     return second_part;
+}
+
+const char  *strnbrk(const char *s, const char *chars, size_t len) {
+    if (!s || len == 0 || !chars)
+        return NULL;
+
+    for (size_t i = 0; i < len && s[i]; ++i)
+        if (strchr(chars, s[i]))
+            return s + i;
+    return NULL;
+}
+
+const char  *strrnws(const char *s, size_t len) {
+    if (!s || len == 0)
+        return NULL;
+
+    size_t  i = len;
+    while (i-- > 0)
+        if (isspace((unsigned char)s[i]))
+            return s + i;
+    return s;
+}
+
+const char  *strrnnws(const char *s, size_t len) {
+    if (!s || len == 0)
+        return NULL;
+
+    size_t  i = len;
+    while (i-- > 0)
+        if (!isspace((unsigned char)s[i]))
+            return s + i;
+    return s;
 }

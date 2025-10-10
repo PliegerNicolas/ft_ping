@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/07 20:48:12 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/08 03:34:50 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/12 17:26:24 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/13 03:01:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,13 +17,14 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers. */
-
 /* Libc */
+# include <stdio.h> // FOR: printf family functions
+# include <assert.h> // FOR: assert()
 
-/* printf family */
-# include <stdio.h>
+/* Non libc */
 
+/* Annexe headers. */
+# include "options.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -35,6 +36,9 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
+typedef struct parsed_option_s parsed_opt_t; // options.h
+typedef struct matched_option_s matched_opt_t; // options.h
+
 /* * ================================ ENUMS ================================ * */
 
 /* * =============================== STRUCTS =============================== * */
@@ -43,21 +47,21 @@
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* Global var */
+/* common.c */
 
-/* Functions */
+void    print_launch_tips(FILE *out);
 
-void    print_config(const config_t *config);
-void    print_launch_tips();
-void    print_argument_required(const matched_opt_t matched_option);
+/* cli.c */
 
-void    print_invalid_value(const char *subject, const char *value, const char *err_substr);
-void    print_unsupported_type(const char *subject, const char *value);
-void    print_unrecognized_argument(const parsed_opt_t parsed_opt);
-void    print_ambiguous_option_names(const char *ambiguous_names[], const char *option_name);
+void    print_argument_required(FILE *out, const matched_opt_t matched_option);
+void    print_unrecognized_argument(FILE *out, const parsed_opt_t parsed_opt);
+void    print_invalid_value(FILE *out, const char *subject, const char *value, const char *err_substr);
+void    print_unsupported_type(FILE *out, const char *subject, const char *value);
+void    print_ambiguous_option_names(FILE *out, const char *ambiguous_names[], const char *option_name);
 
-// void    print_invalid_short_option_spec(const char short_option_name);
-// void    print_unrecognized_long_option_spec(const char *long_option_name);
-// void    print_missing_argument(const matched_option_t option);
+/* ping.c */
+
+void    print_missing_host_operand(FILE *out);
+void    print_unknown_host_operand(FILE *out, const char *details);
 
 #endif // PRINT_H
