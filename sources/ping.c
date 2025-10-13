@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/12 18:38:59 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 03:04:56 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/14 03:21:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,47 +23,49 @@
 
 /* * =============================== STATIC =============================== * */
 
+// ping: unknown protocol icmp.
+// fprintf (stderr, "ping: Lacking privilege for icmp socket.\n");
+// fprintf (stderr, "ping: %s\n", strerror (errno));
+// fprintf (stderr, "packet too short (%d bytes) from %s\n", n,
+// fprintf (stderr, "checksum mismatch from %s\n",
+
 /* * ============================== EXTERNAL ============================== * */
 
-//TODO: better func name.
-// TODO. return target instead of fd to keep the IP addr after free on stack.
+volatile sig_atomic_t   ping_running = true;
 
-static int  resolve_host_operand(const char *host_operand, const uint32_t runtime_flags) {
-    assert(host_operand);
+static void handle_sigint(int sig) {
+    (void)sig;
+    ping_running = false;
+}
 
-    int             fd = -1;
-    struct addrinfo *addrinfos = NULL;
-    struct addrinfo hints = {
-        .ai_family = configure_ai_family(runtime_flags),
-        .ai_socktype = 0,
-        .ai_protocol = 0,
-        .ai_flags = configure_ai_flags(runtime_flags),
-    };
+static void send_icmp_echo_request() {
+    printf("ping\n");
+}
 
-    if (getaddrinfo(host_operand, NULL, &hints, &addrinfos) != 0)
-        return -1;
-
-    for (struct addrinfo *ai = addrinfos; ai != NULL; ai = ai->ai_next) {
-        fd = create_icmp_socket(ai);
-        if (fd >= 0)
-            break;
-    }
-
-    freeaddrinfo(addrinfos);
-    return fd;
+static void receive_icmp_echo_reply() {
+    printf("pong\n");
 }
 
 int ping(const config_t *config) {
     assert(config);
 
+    target_t    icmp_target;
+
     if (!config->host_operand)
         return print_missing_host_operand(stderr), EXIT_FAILURE;
 
-    const int   fd = resolve_host_operand(config->host_operand, config->runtime_flags); // TODO: better fnc name
-    printf("fd: %d\n", fd);
+    icmp_target = resolve_icmp_target(config->host_operand, config->runtime_flags);
+    if (icmp_target.socket.fd < 0)
+        return print_invalid_icmp_target(stderr, icmp_target.err_code), EXIT_FAILURE;
 
-    if (fd < 0)
-        return print_unknown_host_operand(stderr, DEBUG ? strerror(errno) : NULL), EXIT_FAILURE;
+    signal(SIGINT, handle_sigint);
+
+    while(ping_running) {
+        send_icmp_echo_request();
+        receive_icmp_echo_reply();
+    }
+
+    signal(SIGINT, SIG_DFL);
 
     return EXIT_SUCCESS;
 }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 02:51:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/14 03:13:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,9 +29,7 @@
 # include <stdlib.h> // FOR: EXIT_SUCCESS, EXIT_FAILURE
 # include <assert.h> // FOR: assert()
 
-# include <sys/types.h> // FOR: 
-# include <sys/socket.h> // FOR: AF_INET, SOCK_RAW...
-# include <netdb.h> // FOR: struct addrinfo, getaddrinfo...
+# include <signal.h> // FOR: signal()
 
 /* Non libc */
 
@@ -39,6 +37,7 @@
 # include "utils.h"
 # include "print.h"
 # include "options.h"
+# include "icmp.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -47,6 +46,8 @@
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
+
+/* * ========================= FORWARD DECLARATIONS ======================== * */
 
 /* * ================================ ENUMS ================================ * */
 
@@ -84,7 +85,6 @@ typedef enum ip_timestamp_flag_e {
 */
 typedef struct config_s {
     const char          *host_operand;
-    bool                is_root;
 
     int                 preload;
     int                 timeout_secs;
@@ -98,27 +98,11 @@ typedef struct config_s {
     uint32_t            runtime_flags;
 } config_t;
 
-// /**
-//  * @brief Holds information about the network target of our ping command.
-// */
-// typedef struct target_s {
-//     int                     fd;
-//     sa_family_t             addr_family;
-//     socklen_t               addr_len;
-//     struct sockaddr_storage addr;
-// } target_t;
-
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
 void        init_config(config_t *config);
 int         ping(const config_t *config);
-int         create_icmp_socket(const struct addrinfo *ai);
-
-// runtime_flags
-
-int         configure_ai_family(const uint32_t runtime_flags);
-int         configure_ai_flags(const uint32_t runtime_flags);
 
 #endif // FT_PING_H

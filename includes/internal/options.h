@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 01:25:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/14 01:02:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,8 @@
 /* *************************************************************************** */
 
 /* libc */
+# include <stdbool.h> // FOR: bool
+# include <stddef.h> // FOR: size_t
 # include <assert.h> // FOR: assert()
 # include <errno.h> // FOR: errno
 # include <limits.h> // FOR: INT_MAX, INT_MIN

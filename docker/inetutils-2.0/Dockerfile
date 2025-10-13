@@ -21,3 +21,5 @@ RUN set -eu \
     && rm -rf "$tmp_dir"
 
 CMD [ "sleep", "infinity" ]
+
+# Not making this distroless as we need console.

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/12 17:26:24 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 03:01:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/14 03:03:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,7 @@
 /* *************************************************************************** */
 
 /* Libc */
+# include <stddef.h> // FOR: size_t
 # include <stdio.h> // FOR: printf family functions
 # include <assert.h> // FOR: assert()
 
@@ -62,6 +63,6 @@ void    print_ambiguous_option_names(FILE *out, const char *ambiguous_names[], c
 /* ping.c */
 
 void    print_missing_host_operand(FILE *out);
-void    print_unknown_host_operand(FILE *out, const char *details);
+void    print_invalid_icmp_target(FILE *out, const int target_errcode);
 
 #endif // PRINT_H
