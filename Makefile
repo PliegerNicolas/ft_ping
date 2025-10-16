@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/14 03:13:37 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/16 02:10:11 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -58,9 +58,8 @@ HEADERS_FILE_EXTENSION			:=	.h
 SOURCES_FILE_NAMES	:=	main \
 						ping \
 						default_config \
+						icmp/socket \
 						icmp/target \
-						icmp/payload \
-						icmp/configure \
 						options/args \
 						options/option_specs \
 						options/option \

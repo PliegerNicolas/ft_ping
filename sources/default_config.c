@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/13 01:35:24 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/14 03:13:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 02:11:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,8 +26,9 @@ void    init_config(config_t *config) {
     config->preload = 0;
     config->timeout_secs = 10;
     config->linger_secs = 0;
+    config->bytes_to_send = ICMP_DEFAULT_PAYLOAD_SIZE;
     config->hex_pattern = NULL;
-    config->max_router_hops = 0;
+    config->ttl = 0;
     config->type_of_system = 0;
     config->ip_timestamp_flag = IP_TIMESTAMP_TSADDR;
     config->runtime_flags = 0; // bitmask

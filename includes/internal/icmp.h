@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/14 00:59:10 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/14 03:19:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 02:17:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,19 +24,54 @@
 # include <assert.h> // FOR: assert()
 # include <string.h> // FOR: memcpy()
 # include <errno.h> // FOR errno
+# include <sys/time.h> // FOR timeval, gettimeofday()
 
 # include <sys/types.h> // FOR: 
-# include <sys/socket.h> // FOR: AF_INET, SOCK_RAW...
+# include <sys/socket.h> // FOR: socket(), setsockopt(), AF_INET, SOCK_RAW...
 # include <netdb.h> // FOR: struct addrinfo, getaddrinfo...
+# include <netinet/ip.h> // FOR: ip
+# include <netinet/ip6.h> // FOR: ipv6_hdr
 # include <netinet/ip_icmp.h> // FOR: icmphdr
+# include <netinet/icmp6.h> // FOR: icmp6_hdr
 
 /* Non libc */
 
 /* Annexe headers */
+#include "utils.h"
+#include "ft_ping.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+/* Arbitrary */
+
+/** @note Stored at the start of ICMP payload to allow statement RTT calculation via the echo reply. */
+#define ICMP_TIMESTAMP_SIZE (sizeof(struct timeval))
+
+/** @note Arbitrary size (applies for IPv4 and IPv6). */
+# define ICMP_MIN_PAYLOAD_SIZE (ICMP_TIMESTAMP_SIZE)
+/** @note Standardised for historical reasons (applies for IPv4 and IPv6). */
+# define ICMP_DEFAULT_PAYLOAD_SIZE (64 - sizeof(struct icmphdr))
+
+/* Protocols: IPv4 (RFC791), ICMP (RFC792) */
+
+/** @note RFC791: total size is 16 bits. */
+# define IPV4_DATAGRAM_SIZE (UINT16_MAX)
+/** @note Factual max payload size. May causes fragmentation when > Maximum transmission unit (MTU). */
+# define ICMP_MAX_PAYLOAD_SIZE (IPV4_DATAGRAM_SIZE - sizeof(struct ip) - sizeof(struct icmphdr))
+
+/* Protocols: IPv6 (RFC8200), and ICMPv6 (RFC4443) */
+
+/** @note RFC8200: total payload size is 16 bits. Header is 40 bytes. */
+# define IPV6_DATAGRAM_SIZE (UINT16_MAX + sizeof(struct ip6_hdr))
+/** @note Factual max payload size. May causes fragmentation when > Maximum transmission unit (MTU). */
+# define ICMPV6_MAX_PAYLOAD_SIZE (IPV6_DATAGRAM_SIZE - sizeof(struct ip6_hdr) - sizeof(struct icmp6_hdr))
+/** @note Factual minimum payload size. As we always desire at least the timestamp. */
+# define ICMPV6_MIN_PAYLOAD_SIZE (TIMESTAMP_SIZE)
+
+// # define MAX_PATTERN_SIZE (16)
+// # define MAX_WAIT_SEC (10)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -44,7 +79,15 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
+typedef struct config_s config_t;
+
 /* * ================================ ENUMS ================================ * */
+
+typedef enum icmp_protocol_e {
+    ICMP_PROTO_UNKNOWN  = 0,
+    ICMP_PROTO_V4       = 1,
+    ICMP_PROTO_V6       = 2,
+} icmp_proto_t;
 
 /* * =============================== STRUCTS =============================== * */
 
@@ -53,6 +96,7 @@
  * and how it's accessed.
 */
 typedef struct target_s {
+    icmp_proto_t icmp_protocol;
     struct {
         int fd;
         int family;
@@ -66,19 +110,36 @@ typedef struct target_s {
     int err_code;
 } target_t;
 
+typedef struct icmp_packet_s {
+    icmp_proto_t protocol;
+    union {
+        struct icmphdr      icmp4;
+        struct icmp6_hdr    icmp6;
+    } header;
+    size_t  payload_len;
+    char    payload[ICMPV6_MAX_PAYLOAD_SIZE];
+} icmp_pkt_t;
+
+typedef struct icmp_context_s {
+    icmp_pkt_t  pkt;
+} icmp_ctx_t;
+
+// typedef struct icmp_packet_s {
+//     icmp_protocol_t protocol;
+//     size_t          max_payload_size;
+//     union {
+//         struct icmphdr      icmp4;
+//         struct icmp6_hdr    icmp6;
+//     } header;
+// } icmp_packet_t;
+
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
 // target.c
 
-target_t    resolve_icmp_target(const char *host_operand, const uint32_t runtime_flags);
-
-// payload.c
-
-// configure.c
-
-int         configure_ai_family(const uint32_t runtime_flags);
-int         configure_ai_flags(const uint32_t runtime_flags);
+target_t    resolve_icmp_target(const config_t *config);
+void        set_icmp_socket_options(cosnt config_t *config, const int sockfd);
 
 #endif // ICMP_H

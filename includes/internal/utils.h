@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 01:25:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/15 23:16:43 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,9 @@
 /* Libc */
 # include <stdbool.h> // FOR: bool
 # include <stddef.h> // FOR: size_t
+# include <stdint.h> // FOR: uint8_t
 # include <errno.h> // FOR: errno
+# include <assert.h> // FOR: assert()
 # include <limits.h> // FOR: INT_MAX, INT_MIN
 # include <stdlib.h> // FOR: strtol
 # include <string.h> // FOR: strchr
@@ -33,6 +35,9 @@
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+# define MAX(a, b) ((a) > (b) ? (a) : (b))
+# define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -63,11 +68,13 @@ const char  *parse_int(const char *s, int *out);
 
 /* char.c */
 
-bool        is_digit(const int c);
-bool        is_hex_digit(const int c);
+bool        is_digit_char(const int c);
+bool        is_hex_char(const int c);
+uint8_t     hex_char_to_byte(const int c);
 
 /* hex.c */
 
 const char  *strchr_non_hex(const char *s);
+void        hexstr_to_bytes(const char *hexstr, uint8_t *bytes_buffer, size_t max_bytes);
 
 #endif // UTILS_H

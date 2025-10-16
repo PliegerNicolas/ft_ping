@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/14 03:13:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 02:11:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,8 +89,9 @@ typedef struct config_s {
     int                 preload;
     int                 timeout_secs;
     int                 linger_secs;
+    int                 bytes_to_send;
     const char          *hex_pattern;
-    uint8_t             max_router_hops;
+    uint8_t             ttl; // max_router_hops
     uint8_t             type_of_system;
     ip_timestamp_flag_t ip_timestamp_flag;
 

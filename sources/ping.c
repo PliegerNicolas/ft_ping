@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/12 18:38:59 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/14 03:21:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 02:07:02 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,6 +20,12 @@
 // 7. **Compute the round-trip time (RTT) and display the result**.
 // 8. **Repeat until the end condition is met or a SIGINT is received (Ctrl+C)**.
 
+static volatile sig_atomic_t   ping_running = true;
+
+static void handle_sigint(int sig) {
+    (void)sig;
+    ping_running = false;
+}
 
 /* * =============================== STATIC =============================== * */
 
@@ -31,40 +37,56 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-volatile sig_atomic_t   ping_running = true;
+// static void send_icmp_echo_request(const target_t *target) {
+//     assert(target && target->socket.fd >= 0);
 
-static void handle_sigint(int sig) {
-    (void)sig;
-    ping_running = false;
-}
+//     const struct sockaddr   *addr = (const struct sockaddr *)&target->addrinfo.addr;
+//     const socklen_t         addrlen = target->addrinfo.addrlen;
 
-static void send_icmp_echo_request() {
-    printf("ping\n");
-}
+//     // const char  buff[1024] = {0};
 
-static void receive_icmp_echo_reply() {
-    printf("pong\n");
-}
+//     // sendto(target->socket.fd, buff, sizeof(buff), 0, addr, addrlen);
+// }
+
+// static void receive_icmp_echo_reply() {
+//     // printf("pong\n");
+// }
+
+// static void send_packet(const target_t *target, const icmp_packet_t *pkt) {
+//     assert(target && target->socket.family >= 0);
+//     assert(pkt);
+
+//     const struct sockaddr   *addr = (const struct sockaddr *)&target->addrinfo.addr;
+//     const socklen_t         addrlen = target->addrinfo.addrlen;
+
+//     int res = sendto(target->socket.fd, "", 0, 0, addr, addrlen);
+//     if (res < 0)
+//         return;
+// }
+
+// static bool get_reply(const target_t *target, const icmp_packet_t *pkt) {
+//     assert(target && target->socket.family >= 0);
+//     assert(pkt);
+
+//     return false;
+// }
 
 int ping(const config_t *config) {
     assert(config);
 
-    target_t    icmp_target;
+    target_t    target;
 
     if (!config->host_operand)
         return print_missing_host_operand(stderr), EXIT_FAILURE;
 
-    icmp_target = resolve_icmp_target(config->host_operand, config->runtime_flags);
-    if (icmp_target.socket.fd < 0)
-        return print_invalid_icmp_target(stderr, icmp_target.err_code), EXIT_FAILURE;
+    target = resolve_icmp_target(config);
+    if (target.socket.fd < 0 || target.icmp_protocol == ICMP_PROTO_UNKNOWN)
+        return print_invalid_icmp_target(stderr, target.err_code), EXIT_FAILURE;
 
     signal(SIGINT, handle_sigint);
-
     while(ping_running) {
-        send_icmp_echo_request();
-        receive_icmp_echo_reply();
+        printf("pinging...\n");
     }
-
     signal(SIGINT, SIG_DFL);
 
     return EXIT_SUCCESS;

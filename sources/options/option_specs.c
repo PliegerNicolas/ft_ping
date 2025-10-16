@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 01:15:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 02:11:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -147,6 +147,14 @@ bool    set_linger_opt(config_t *config, const matched_opt_t matched_opt, const 
     return is_argument_expected(posarg.requirement);
 }
 
+bool    set_size_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
+    assert(config);
+    exit_on_missing_arg(matched_opt, posarg);
+
+    config->linger_secs = parse_int_or_exit(posarg.arg, 1, INT_MAX);
+    return is_argument_expected(posarg.requirement);
+}
+
 bool    set_pattern_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
     assert(config);
     exit_on_missing_arg(matched_opt, posarg);
@@ -165,7 +173,7 @@ bool    set_time_to_live_opt(config_t *config, const matched_opt_t matched_opt, 
     assert(config);
     exit_on_missing_arg(matched_opt, posarg);
 
-    config->max_router_hops = parse_int_or_exit(posarg.arg, 1, 255);
+    config->ttl = parse_int_or_exit(posarg.arg, 1, 255);
     return is_argument_expected(posarg.requirement);
 }
 
@@ -209,6 +217,7 @@ const option_spec_t *get_options() {
         { { "preload" }, "l", ARG_REQUIRED, "send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt },
         { { "timeout" }, "w", ARG_REQUIRED, "stop after N seconds", set_timeout_opt },
         { { "linger" }, "W", ARG_REQUIRED, "number of seconds to wait for a response", set_linger_opt },
+        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt },
         { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt },
         { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, "specify N as time-to-live", set_time_to_live_opt },
         { { "tos" }, "T", ARG_REQUIRED, "set type of service (TOS) to NUM", set_type_of_system_opt },
