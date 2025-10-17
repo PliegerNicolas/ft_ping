@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   default_config.c                                   :+:      :+:    :+:   */
+/*   default.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/13 01:35:24 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 02:11:13 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 20:10:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-void    init_config(config_t *config) {
+void    init_config(config_t *restrict config) {
     if (!config)
         return;
 
@@ -26,7 +26,7 @@ void    init_config(config_t *config) {
     config->preload = 0;
     config->timeout_secs = 10;
     config->linger_secs = 0;
-    config->bytes_to_send = ICMP_DEFAULT_PAYLOAD_SIZE;
+    config->bytes_to_send = 0;
     config->hex_pattern = NULL;
     config->ttl = 0;
     config->type_of_system = 0;

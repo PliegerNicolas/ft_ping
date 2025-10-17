@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/15 23:16:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 18:42:33 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,19 +18,13 @@
 /* *************************************************************************** */
 
 /* libc */
-# include <stdbool.h> // FOR: bool
-# include <stddef.h> // FOR: size_t
-# include <assert.h> // FOR: assert()
-# include <errno.h> // FOR: errno
-# include <limits.h> // FOR: INT_MAX, INT_MIN
-# include <string.h> // FOR: strcmp()
 
 /* Non libc */
-# include <sysexits.h> // FOR: EX_USAGE
 
 /* Annexe headers */
+# include "config.h"
 # include "utils.h"
-# include "ft_ping.h"
+# include "error.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -39,13 +33,18 @@
 # define OPTIONS_LENGTH (17)
 # define OPTION_MAX_LONG_NAMES (5)
 
+// cf. <sysexits.h>
+# ifndef EX_USAGE
+#  define EX_USAGE 64
+# endif
+
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
-typedef struct config_s config_t;
+typedef struct config_s config_t; // cf. ft_ping.h
 
 /* * ================================ ENUMS ================================ * */
 

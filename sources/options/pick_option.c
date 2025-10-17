@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 21:28:17 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/12 18:04:12 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 18:29:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,7 +52,7 @@ picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[
         };
     }
 
-    // Error and exit on ambiguous matches.
+    // Error and exit on ambiguous matches ?
 
     return picked_opt_spec;
 }
@@ -91,10 +91,8 @@ picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[]
         }
     }
 
-    if (total_ambiguous_opt_names > 1) {
-        print_ambiguous_option_names(stderr, ambiguous_opt_names, extended_long_opt_name);
-        exit(EX_USAGE);
-    }
+    if (total_ambiguous_opt_names > 1)
+        ping_error_options_ambiguous_arguments(EX_USAGE, extended_long_opt_name, ambiguous_opt_names);
 
     return picked_opt_spec;
 }

@@ -1,35 +1,38 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   print.h                                            :+:      :+:    :+:   */
+/*   error.h                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/12 17:26:24 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/14 03:03:16 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/16 17:37:45 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/16 23:28:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PRINT_H
-# define PRINT_H
+#ifndef ERROR_H
+# define ERROR_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Libc */
-# include <stddef.h> // FOR: size_t
-# include <stdio.h> // FOR: printf family functions
-# include <assert.h> // FOR: assert()
+/* libc */
+# include <stdarg.h> // FOR: va_list, va_start(), va_end(), ...
+# include <stdio.h> // FOR: printf(), fprintf(), ...
+# include <string.h> // FOR: strerror(), ...
+# include <stdlib.h> // FOR: exit(), ...
 
 /* Non libc */
 
-/* Annexe headers. */
+/* Annexe headers */
 # include "options.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+# define EXECBASENAME_ALIAS ("ft_ping")
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -48,21 +51,17 @@ typedef struct matched_option_s matched_opt_t; // options.h
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* common.c */
+// base.c
 
-void    print_launch_tips(FILE *out);
+void    ping_error(int status, int errnum, const char *format, ...);
+void    ping_error_and_usage(int status, int errnum, const char *format, ...);
 
-/* cli.c */
+// options.c
 
-void    print_argument_required(FILE *out, const matched_opt_t matched_option);
-void    print_unrecognized_argument(FILE *out, const parsed_opt_t parsed_opt);
-void    print_invalid_value(FILE *out, const char *subject, const char *value, const char *err_substr);
-void    print_unsupported_type(FILE *out, const char *subject, const char *value);
-void    print_ambiguous_option_names(FILE *out, const char *ambiguous_names[], const char *option_name);
+void    ping_error_options_unrecognized_argument(int status, const parsed_opt_t parsed_opt);
+void    ping_error_options_argument_required(int status, const matched_opt_t matched_opt);
+void    ping_error_options_ambiguous_arguments(int status, const char *option_name, const char *ambiguous_names[]);
 
-/* ping.c */
+// ping.c
 
-void    print_missing_host_operand(FILE *out);
-void    print_invalid_icmp_target(FILE *out, const int target_errcode);
-
-#endif // PRINT_H
+#endif // ERROR_H

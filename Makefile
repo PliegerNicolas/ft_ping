@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/16 02:10:11 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/17 02:23:32 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -57,22 +57,23 @@ HEADERS_FILE_EXTENSION			:=	.h
 # Files
 SOURCES_FILE_NAMES	:=	main \
 						ping \
-						default_config \
-						icmp/socket \
-						icmp/target \
+						privileges \
+						config/default \
 						options/args \
 						options/option_specs \
 						options/option \
 						options/pick_option \
 						options/set_option \
 						options/posarg \
+						icmp/socket \
+						icmp/addrinfo \
+						icmp/socket_config \
 						utils/string \
 						utils/char \
 						utils/hex \
 						utils/int \
-						print/common \
-						print/options \
-						print/ping
+						error/base \
+						error/options \
 
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))

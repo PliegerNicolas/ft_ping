@@ -6,11 +6,16 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/13 03:03:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 19:50:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ping.h"
+
+// Ping works if one of the following is true:
+// 1. Kernel supports unprivileged DGRAM ICMP and user is in ping_group_range.
+// 2. Executable or user has CAP_NET_RAW.
+// 3. Executable runs with euid = 0 (either setuid root or executed by root).
 
 /* * =============================== STATIC =============================== * */
 
@@ -30,17 +35,17 @@ int main(int argc, char *argv[]) {
     switch (config.pcntlr_flag) {
         case PROG_CNTLR_DEFAULT:
             return ping(&config);
+            // return ping(&config);
         case PROG_CNTLR_HELP:
-            // print_help
+            fprintf(stdout, "TODO: print_help()\n");
             return EXIT_SUCCESS;
         case PROG_CNTLR_USAGE:
-            // print_usage
+            fprintf(stdout, "TODO: print_usage()\n");
             return EXIT_SUCCESS;
         case PROG_CNTLR_VERSION:
-            // print_version
+            fprintf(stdout, "TODO: print_version()\n");
             return EXIT_SUCCESS;
         default:
-            fprintf(stderr, "ping: internal error: invalid pcntlr_flag.\n");
-            return EXIT_FAILURE;
+            ping_error(EXIT_FAILURE, 0, "unknown pcntlr_flag value in switch-case statement: %d", config.pcntlr_flag);
     }
 }

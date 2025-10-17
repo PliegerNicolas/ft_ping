@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/15 23:16:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/16 18:47:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,14 +19,14 @@
 
 /* Libc */
 # include <stdbool.h> // FOR: bool
-# include <stddef.h> // FOR: size_t
-# include <stdint.h> // FOR: uint8_t
-# include <errno.h> // FOR: errno
+# include <stddef.h> // FOR: NULL, size_t
 # include <assert.h> // FOR: assert()
 # include <limits.h> // FOR: INT_MAX, INT_MIN
-# include <stdlib.h> // FOR: strtol
-# include <string.h> // FOR: strchr
-# include <ctype.h> // FOR: isspace
+# include <errno.h> // FOR: errno, EINVAL, EPERM, ...
+# include <stdint.h> // FOR: uint8_t, ...
+# include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
+# include <stdlib.h> // FOR: strtol()
+# include <ctype.h> // FOR: isspace()
 
 /* Non libc */
 
