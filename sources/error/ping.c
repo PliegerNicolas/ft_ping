@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:33:12 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 18:33:28 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 19:21:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "error.h"
+#include "ping_error.h"
 
 // This file proposes functions extending the capabilities of base.c
 // It mainly helps me unclutter the code and keep it readable.

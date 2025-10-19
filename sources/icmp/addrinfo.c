@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 22:22:37 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/17 02:36:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 23:26:18 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "icmp.h"
+#include "ping_icmp.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -59,7 +59,7 @@ static inline int   pick_ai_protocol() {
 static int  pick_ai_flags(const uint32_t runtime_flags) {
     // AI_PASSIVE: ignored as we do not need to set a fixed IP nor PORT.
     // AI_CANONNAME: We might want to retrieve the canonical name for logging.
-    // AI_NUMERICHOST: cf. (runtime_flags & RUNTIME_FLAG_NUMERIC).
+    // AI_NUMERICHOST: Not will sending. Only on reception.
     // AI_V4MAPPED: we do not desired to use IPv4 mapped addresses.
     // AI_ALL: we do not desired to use IPv4 mapped addresses.
     // AI_ADDRCONFIG: interesting but the loopback address is excluded.
@@ -67,9 +67,8 @@ static int  pick_ai_flags(const uint32_t runtime_flags) {
     // AI_IDN: we do not care about languages in this implementation.
     // AI_CANONIDN: we do not care about languages in this implementation.
     // AI_NUMERICSERV: ignored as we do not ping PORTs.
-    int ai_flags =
-        (AI_CANONNAME)|
-        (AI_NUMERICHOST & -((runtime_flags & RUNTIME_FLAG_NUMERIC) != 0));
+    (void)runtime_flags;
+    int ai_flags = (AI_CANONNAME);
     return ai_flags;
 }
 

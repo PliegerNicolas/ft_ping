@@ -6,61 +6,61 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/17 02:58:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 21:30:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "ping.h"
 
 /* * =============================== STATIC =============================== * */
 
-// static void ping_run() {
-    
-// }
+static void exit_on_unknown_host(const config_t *restrict config, const int getaddrinfo_code) {
+    assert(config && config->host_operand);
+    if (getaddrinfo_code) {
+        if (DEBUG)
+            ping_error(EC_ERROR, 0, "%s: %s", config->host_operand, gai_strerror(getaddrinfo_code));
+        else
+            ping_error(EC_ERROR, 0, "unknown host");   
+    }
+}
 
 /* * ============================== EXTERNAL ============================== * */
 
-int ping(const config_t *config) {
+exit_codes_t    ping(const config_t *config) {
     assert(config);
 
     if (!config->host_operand)
-        ping_error_and_usage(EX_USAGE, 0, "missing host operand"); // could use err code EDESTADDRREQ
+        ping_error_and_usage(EC_USAGE, 0, "missing host operand"); // could use err code EDESTADDRREQ
 
+    sock_t          sock = { .fd = -1 };
+    int             rvalue = EC_SUCCESS;
+    size_t          total_addresses, icmp_incapable_addresses = 0;
     struct addrinfo hints = build_icmp_addrinfo_hints(config);
     struct addrinfo *ai_matches = NULL;
     
-    // printf("family: %d, socktype: %d, protocol: %d, flags: %d\n", hints.ai_family, hints.ai_socktype, hints.ai_protocol, hints.ai_flags);
     // TODO: handle link-local ipv6 addresses ?
 
     {
         int ai_res = getaddrinfo(config->host_operand, NULL, &hints, &ai_matches);
-        if (ai_res) {
-            if (DEBUG)
-                ping_error(2, 0, "%s: %s", config->host_operand, gai_strerror(ai_res));
-            else
-                ping_error(2, 0, "unknown host");
-        }
+        exit_on_unknown_host(config, ai_res);
     }
 
     // `build_icmp_addrinfo_hints()` performs most filtering but some remains.
     for(struct addrinfo *ai = ai_matches; ai; ai = ai->ai_next) {
-        if (!is_addrinfo_icmp_capable(ai->ai_family, ai->ai_socktype, ai->ai_protocol))
+        total_addresses += 1;
+        if (!is_addrinfo_icmp_capable(ai->ai_family, ai->ai_socktype, ai->ai_protocol)) {
+            icmp_incapable_addresses += 1;
             continue;
-        const sock_t    sock = build_icmp_socket(build_optimistic_icmp_socket_config(ai->ai_family, ai->ai_socktype), false); // set better boolean
-        if (sock.fd == -1)
-            continue;
+        }
 
-        printf("=============\n");
-        printf("ai_family: %d, ai_socktype: %d, ai_protocol: %d, ai_flags: %d\n", ai->ai_family, ai->ai_socktype, ai->ai_protocol, ai->ai_flags);
-        printf("sock.fd: %d, sock.family: %d, sock.type: %d, sock.protocol: %d\n", sock.fd, sock.family, sock.type, sock.protocol);
+        sock = build_icmp_socket(config, ai->ai_family, ai->ai_socktype);
+        if (sock.fd < 0)
+            continue;
+        rvalue = ping_run(sock);
     }
 
-    // TODO: run ping for each valid address
-    // TODO: set socket options after successful socket initialization.
-    // TODO add build_icmp_socket(_, true) on last entry ... ? But problem with freeaddrinfo().
-    // TODO: if no valid/invalid addresses found, handle errors.
-    // TODO: if no valid address found but at least one invalid, handle error.
-
     freeaddrinfo(ai_matches);
-    return EXIT_SUCCESS;
+    if (total_addresses == icmp_incapable_addresses)
+        exit_on_unknown_host(config, EAI_NONAME);
+    return rvalue;
 }

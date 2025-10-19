@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/17 02:23:32 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/19 18:10:49 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -57,6 +57,7 @@ HEADERS_FILE_EXTENSION			:=	.h
 # Files
 SOURCES_FILE_NAMES	:=	main \
 						ping \
+						ping_run \
 						privileges \
 						config/default \
 						options/args \
@@ -67,7 +68,6 @@ SOURCES_FILE_NAMES	:=	main \
 						options/posarg \
 						icmp/socket \
 						icmp/addrinfo \
-						icmp/socket_config \
 						utils/string \
 						utils/char \
 						utils/hex \

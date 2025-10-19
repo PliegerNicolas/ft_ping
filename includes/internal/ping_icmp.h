@@ -1,17 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   icmp.h                                             :+:      :+:    :+:   */
+/*   ping_icmp.h                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/17 02:37:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 20:30:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef ICMP_H
-# define ICMP_H
+#ifndef PING_ICMP_H
+# define PING_ICMP_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
@@ -21,6 +21,7 @@
 # include <assert.h> // FOR: assert()
 # include <errno.h> // FOR: errno
 # include <stdbool.h> // FOR: bool
+# include <unistd.h> // FOR: close()
 
 # include <sys/types.h> // FOR: size_t, ssize_t, pid_t...
 # include <sys/socket.h> // FOR: socket(), sendto(), recvfrom(), sockaddr, ...
@@ -29,8 +30,8 @@
 /* Non libc */
 
 /* Annexe headers */
-# include "error.h"
-# include "config.h"
+# include "ping_error.h"
+# include "ping_config.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -99,17 +100,11 @@ typedef struct config_s config_t; // cf. config.h
 
 /* * =============================== STRUCTS =============================== * */
 
-typedef struct socket_config_s {
-    int family;
-    int type;
-    int protocol;
-} sockcfg_t;
-
 typedef struct socket_s {
     int fd;
-    int family;
-    int type;
-    int protocol;
+    int ai_family;
+    int ai_socktype;
+    int ai_protocol;
 } sock_t;
 
 // /**
@@ -156,9 +151,6 @@ bool            is_addrinfo_icmp_capable(const int ai_family, const int ai_sockt
 
 // socket.c
 
-sockcfg_t       build_optimistic_icmp_socket_config(const int ai_family, const int ai_socktype);
-sock_t          build_icmp_socket(const sockcfg_t optimistic_scfg, const bool requisite);
-// void            init_icmp_socket(sock_t *sock, const bool requisite);
-// void            set_icmp_socket_options(const config_t *restrict config, const sock_t *sock);
+sock_t          build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype);
 
-#endif // ICMP_H
+#endif // PING_ICMP_H

@@ -1,17 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   options.h                                          :+:      :+:    :+:   */
+/*   ping_options.h                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 18:42:33 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 19:22:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef OPTIONS_H
-# define OPTIONS_H
+#ifndef PING_OPTIONS_H
+# define PING_OPTIONS_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
@@ -22,9 +22,9 @@
 /* Non libc */
 
 /* Annexe headers */
-# include "config.h"
-# include "utils.h"
-# include "error.h"
+# include "ping_config.h"
+# include "ping_utils.h"
+# include "ping_error.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -32,11 +32,6 @@
 
 # define OPTIONS_LENGTH (17)
 # define OPTION_MAX_LONG_NAMES (5)
-
-// cf. <sysexits.h>
-# ifndef EX_USAGE
-#  define EX_USAGE 64
-# endif
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -141,4 +136,4 @@ picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[]
 
 bool                    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg);
 
-#endif // OPTIONS_H
+#endif // PING_OPTIONS_H

@@ -1,49 +1,48 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   utils.h                                            :+:      :+:    :+:   */
+/*   ping_error.h                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 18:47:35 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/19 19:19:29 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/19 19:22:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef UTILS_H
-# define UTILS_H
+#ifndef PING_ERROR_H
+# define PING_ERROR_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Libc */
-# include <stdbool.h> // FOR: bool
-# include <stddef.h> // FOR: NULL, size_t
-# include <assert.h> // FOR: assert()
-# include <limits.h> // FOR: INT_MAX, INT_MIN
-# include <errno.h> // FOR: errno, EINVAL, EPERM, ...
-# include <stdint.h> // FOR: uint8_t, ...
-# include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
-# include <stdlib.h> // FOR: strtol()
-# include <ctype.h> // FOR: isspace()
+/* libc */
+# include <stdarg.h> // FOR: va_list, va_start(), va_end(), ...
+# include <stdio.h> // FOR: printf(), fprintf(), ...
+# include <string.h> // FOR: strerror(), ...
+# include <stdlib.h> // FOR: exit(), ...
 
 /* Non libc */
 
-/* Annexe headers. */
+/* Annexe headers */
+# include "ping_options.h"
+# include "ping_utils.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
-# define MAX(a, b) ((a) > (b) ? (a) : (b))
-# define MIN(a, b) ((a) < (b) ? (a) : (b))
+# define EXECBASENAME_ALIAS ("ft_ping")
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
+
+typedef struct parsed_option_s parsed_opt_t; // options.h
+typedef struct matched_option_s matched_opt_t; // options.h
 
 /* * ================================ ENUMS ================================ * */
 
@@ -53,28 +52,17 @@
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* string.c */
+// base.c
 
-bool        is_empty_str(const char *str);
-size_t      count_leading_chars(const char *arg, const char c, const size_t max);
-char        *split_str_by_char(char *str, const char c);
-const char  *strnbrk(const char *s, const char *chars, size_t len);
-const char  *strrnws(const char *s, size_t len);
-const char  *strrnnws(const char *s, size_t len);
+void    ping_error(int status, int errnum, const char *format, ...);
+void    ping_error_and_usage(int status, int errnum, const char *format, ...);
 
-/* int.c */
+// options.c
 
-const char  *parse_int(const char *s, int *out);
+void    ping_error_options_unrecognized_argument(int status, const parsed_opt_t parsed_opt);
+void    ping_error_options_argument_required(int status, const matched_opt_t matched_opt);
+void    ping_error_options_ambiguous_arguments(int status, const char *option_name, const char *ambiguous_names[]);
 
-/* char.c */
+// ping.c
 
-bool        is_digit_char(const int c);
-bool        is_hex_char(const int c);
-uint8_t     hex_char_to_byte(const int c);
-
-/* hex.c */
-
-const char  *strchr_non_hex(const char *s);
-void        hexstr_to_bytes(const char *hexstr, uint8_t *bytes_buffer, size_t max_bytes);
-
-#endif // UTILS_H
+#endif // PING_ERROR_H

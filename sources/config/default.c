@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/13 01:35:24 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 20:10:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 19:41:12 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "ping_config.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -28,7 +28,7 @@ void    init_config(config_t *restrict config) {
     config->linger_secs = 0;
     config->bytes_to_send = 0;
     config->hex_pattern = NULL;
-    config->ttl = 0;
+    config->hop_limit = 0;
     config->type_of_system = 0;
     config->ip_timestamp_flag = IP_TIMESTAMP_TSADDR;
     config->runtime_flags = 0; // bitmask

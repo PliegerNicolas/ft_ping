@@ -1,47 +1,49 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   error.h                                            :+:      :+:    :+:   */
+/*   ping.h                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/16 17:37:45 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 23:28:01 by nplieger         ###   ########.fr       */
+/*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/19 19:22:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef ERROR_H
-# define ERROR_H
+// REF: https://ftpmirror.gnu.org/inetutils/inetutils-2.0.tar.gz
+
+#ifndef PING_H
+# define PING_H
+
+# ifndef DEBUG
+#  define DEBUG 0
+# endif
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* libc */
-# include <stdarg.h> // FOR: va_list, va_start(), va_end(), ...
-# include <stdio.h> // FOR: printf(), fprintf(), ...
-# include <string.h> // FOR: strerror(), ...
-# include <stdlib.h> // FOR: exit(), ...
+/* Libc */
+# include <unistd.h> // FOR: setuid(), getuid(), ...
 
 /* Non libc */
 
 /* Annexe headers */
-# include "options.h"
+# include "ping_config.h"
+# include "ping_options.h"
+# include "ping_icmp.h"
+# include "ping_utils.h"
+# include "ping_error.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
-
-# define EXECBASENAME_ALIAS ("ft_ping")
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
-
-typedef struct parsed_option_s parsed_opt_t; // options.h
-typedef struct matched_option_s matched_opt_t; // options.h
 
 /* * ================================ ENUMS ================================ * */
 
@@ -51,17 +53,13 @@ typedef struct matched_option_s matched_opt_t; // options.h
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-// base.c
-
-void    ping_error(int status, int errnum, const char *format, ...);
-void    ping_error_and_usage(int status, int errnum, const char *format, ...);
-
-// options.c
-
-void    ping_error_options_unrecognized_argument(int status, const parsed_opt_t parsed_opt);
-void    ping_error_options_argument_required(int status, const matched_opt_t matched_opt);
-void    ping_error_options_ambiguous_arguments(int status, const char *option_name, const char *ambiguous_names[]);
-
 // ping.c
 
-#endif // ERROR_H
+exit_codes_t    ping(const config_t *config);
+exit_codes_t    ping_run(const sock_t sock);
+
+// privileges.c
+
+void            drop_privileges();
+
+#endif // PING_H

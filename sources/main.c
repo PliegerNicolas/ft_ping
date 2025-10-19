@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 19:50:00 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 19:21:56 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ft_ping.h"
+#include "ping.h"
 
 // Ping works if one of the following is true:
 // 1. Kernel supports unprivileged DGRAM ICMP and user is in ping_group_range.
@@ -38,14 +38,14 @@ int main(int argc, char *argv[]) {
             // return ping(&config);
         case PROG_CNTLR_HELP:
             fprintf(stdout, "TODO: print_help()\n");
-            return EXIT_SUCCESS;
+            return EC_SUCCESS;
         case PROG_CNTLR_USAGE:
             fprintf(stdout, "TODO: print_usage()\n");
-            return EXIT_SUCCESS;
+            return EC_SUCCESS;
         case PROG_CNTLR_VERSION:
             fprintf(stdout, "TODO: print_version()\n");
-            return EXIT_SUCCESS;
+            return EC_SUCCESS;
         default:
-            ping_error(EXIT_FAILURE, 0, "unknown pcntlr_flag value in switch-case statement: %d", config.pcntlr_flag);
+            ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", config.pcntlr_flag);
     }
 }

@@ -6,131 +6,143 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/17 02:56:17 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 23:50:29 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "icmp.h"
+#include "ping_icmp.h"
 
 /* * =============================== STATIC =============================== * */
 
-// static bool is_icmp_compatible(const sock_t *sock) {
-//     assert(sock);
+/* Pick */
 
-//     // Must be either IPv4 or IPv6
-//     bool    family_ok =
-//         sock->family == AF_INET ||
-//         sock->family == AF_INET6;
-//     // Must be either SOCK_DGRAM or SOCK_RAW.
-//     bool    type_ok =
-//         sock->type == SOCK_DGRAM ||
-//         sock->type == SOCK_RAW;
-//     // Must be either IPPROTO_ICMP for IPv4 or IPPROTO_ICMPV6 for IPv6.
-//     bool proto_ok =
-//         (sock->family == AF_INET  && sock->protocol == IPPROTO_ICMP) ||
-//         (sock->family == AF_INET6 && sock->protocol == IPPROTO_ICMPV6);
+static int  resolve_ai_family(const int ai_family) {
+    switch(ai_family) {
+        case AF_INET:
+            return AF_INET;
+        case AF_INET6:
+            return AF_INET6;
+        default:
+            return AF_INET;
+    }
+}
 
-//     return family_ok && type_ok && proto_ok;
-// }
+static int  resolve_ai_socktype(const int ai_socktype) {
+    switch(ai_socktype) {
+        case SOCK_DGRAM:
+            return SOCK_DGRAM;
+        case SOCK_RAW:
+            return SOCK_RAW;
+        default:
+            return SOCK_RAW;
+    }
+}
 
-// static bool is_icmp_compatible_addrinfo(const struct addrinfo *restrict ai) {
-//     assert(ai);
+static int  resolve_ai_protocol(const int ai_family) {
+    switch(ai_family) {
+        case AF_INET6:
+        return IPPROTO_ICMPV6;
+        case AF_INET:
+            return IPPROTO_ICMP;
+        default:
+            return IPPROTO_ICMP;
+    }
+}
 
-//     bool    family_ok =
-//         ai->ai_family == AF_INET ||
-//         ai->ai_family == AF_INET6;
+/* Sockets */
 
-//     bool    type_ok =
-//         ai->ai_socktype == SOCK_DGRAM ||
-//         ai->ai_socktype == SOCK_RAW;
+/**
+ * @returns 0 On success, and a negative value on failure.
+*/
+static int  set_icmp_socket_options(const config_t *restrict config, const sock_t *sock) {
+    assert(config && sock);
+    assert(sock->fd >= 0);
+    
+    // Not POSIX; not portable.
+    // if (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMP, &v, sizeof(v)) < 0)
+    //     return -1;
 
-//     bool    protocol_ok =
-//         ai->ai_protocol 
+    // Consider what values to pass.
+    // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, 0, 0) < 0)
+    //     return -1;
+    // if (setsockopt(sock->fd, SOL_SOCKET, SO_RCVTIMEO, 0, 0) < 0)
+    //     return -1;
 
-// //   int ai_flags;			/* Input flags.  */
-// //   int ai_family;		/* Protocol family for socket.  */
-// //   int ai_socktype;		/* Socket type.  */
-// //   int ai_protocol;		/* Protocol for socket.  */
-// };
+    // Consider what values to pass.
+    // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDBUF, 0, 0) < 0)
+    //     return -1;
 
-static sock_t   init_sock(const sockcfg_t scfg) {
-    return (sock_t) {
-        .fd = -1,
-        .family = scfg.family,
-        .type = scfg.type,
-        .protocol = scfg.protocol,
-    };
+    // TODO: check out the implications
+    if ((config->runtime_flags & RUNTIME_FLAG_IGNORE_ROUTING) != 0) {
+        if (setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
+            return -1;
+    }
+
+    switch (sock->ai_family) {
+        case AF_INET:
+            if (config->hop_limit > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &config->hop_limit, sizeof(config->hop_limit)) < 0)
+                return -1;
+            if (config->type_of_system > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TOS, &config->type_of_system, sizeof(config->type_of_system)) < 0)
+                return -1;
+            break;
+        case AF_INET6:
+            if (config->hop_limit > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &config->hop_limit, sizeof(config->hop_limit)) < 0)
+                return -1;
+            if (config->type_of_system > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_TCLASS, &config->type_of_system, sizeof(config->type_of_system)) < 0)
+                return -1;
+            break;
+        default:
+            break;
+    }
+
+    return 0;
 }
 
 /* * ============================== EXTERNAL ============================== * */
 
 /**
  * @brief Creates a ICMP-compatible socket.
- * @param optimistic_scfg Optimistic socket configuration (cf. `build_optimistic_icmp_socket_config()`).
- * @param requisite If `true`, exits on failure.
+ * @param ai_family Socket family (cf. `struct addrinfo` after `getaddrinfo()` call).
+ * @param ai_socktype Socket type (cf. `struct addrinfo` after `getaddrinfo()` call).
  * @note If unprivileged DGRAM ICMP socket aren't allowed, it attempts to create a SOCK_RAW socket as fallback.
  * @return `sock.fd >= 0` indicates success, otherwise failure.
 */
-sock_t  build_icmp_socket(const sockcfg_t optimistic_scfg, const bool requisite) {
-    sock_t  sock = init_sock(optimistic_scfg);
+sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype) {
+    sock_t  sock = {
+        .fd = -1,
+        .ai_family = resolve_ai_family(ai_family),
+        .ai_socktype = resolve_ai_socktype(ai_socktype),
+        .ai_protocol = resolve_ai_protocol(ai_family),
+    };
 
-    sock.fd = socket(sock.family, sock.type, sock.protocol);
-
-    if (sock.fd < 0 && sock.type == SOCK_DGRAM) {
-        switch(errno) {
-            case EACCES:
-            case EPERM:
-            case EPROTONOSUPPORT:
-            case EAFNOSUPPORT:
-                sock.type = SOCK_RAW;
-                sock.fd = socket(sock.family, sock.type, sock.protocol);
-                break;
-            default:
-                break;
-        }
+    // Attempt unprivileged ICMP socket first.
+    if (sock.fd < 0 && sock.ai_socktype == SOCK_DGRAM) {
+        sock.fd = socket(sock.ai_family, sock.ai_socktype, sock.ai_protocol);
+        if (sock.fd < 0)
+            sock.ai_socktype = SOCK_RAW; // Attempt SOCK_RAW next.
     }
 
-    if (sock.fd < 0 && requisite) {
-        switch (errno) {
-            case EPERM:
-            case EACCES:
-                ping_error(EXIT_FAILURE, 0, "lacking privilege for ICMP sock");
-                break;
-            default:
-                ping_error(EXIT_FAILURE, errno, "%s", strerror(errno));
-                break;
-        }
+    // Attempt raw ICMP socket (as fallback if necessary).
+    if (sock.fd < 0 && sock.ai_socktype == SOCK_RAW) {
+        sock.fd = socket(sock.ai_family, sock.ai_socktype, sock.ai_protocol);
     }
 
-    return sock;    
+    // if (sock.fd < 0 && exit_on_err) {
+    //     switch(errno) {
+    //         case EPERM:
+    //         case EACCES:
+    //             ping_error(EXIT_FAILURE, 0, "lacking privilege for ICMP sock");
+    //             break;
+    //         default:
+    //             ping_error(EXIT_FAILURE, errno, "%s", strerror(errno));
+    //             break;
+    //     }
+    // }
+
+    if (sock.fd >= 0 && set_icmp_socket_options(config, &sock) < 0) {
+        close(sock.fd);
+        sock.fd = -1;
+    }
+
+    return sock;
 }
-
-// /**
-//  * @brief Creates a ICMP-compatible socket.
-//  * @param sock Desired socket configuration. `sock_t.fd` should be set to -1.
-//  * @param requisite If true, exits on failure.
-//  * @note If unprivileged DGRAM ICMP socket aren't allowed, it attempts to create a SOCK_RAW socket as fallback.
-//  * @return The `sock_t` is updated in-place; `sock->fd >= 0` indicates success, otherwise the socket creation failed.
-// */
-// void    init_icmp_socket(sock_t *sock, const bool requisite) {
-
-//     if (sock->fd >= 0)
-//         return;
-
-//     if (requisite) {
-//         switch (errno) {
-//             case EPERM:
-//             case EACCES:
-//                 ping_error(EXIT_FAILURE, 0, "lacking privilege for ICMP socket");
-//                 break;
-//             default:
-//                 ping_error(EXIT_FAILURE, errno, "%s", strerror(errno));
-//                 break;
-//         }
-//     }
-// }
-
-// void    set_icmp_socket_options(const config_t *restrict config, const sock_t *sock) {
-//     assert(config);
-//     assert(sock && sock->fd >= 0);
-// }

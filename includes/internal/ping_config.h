@@ -1,19 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   config.h                                           :+:      :+:    :+:   */
+/*   ping_config.h                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:38:43 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 22:42:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/19 19:44:39 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-
-
-#ifndef CONFIG_H
-# define CONFIG_H
+#ifndef PING_CONFIG_H
+# define PING_CONFIG_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
@@ -21,6 +19,7 @@
 
 /* libc */
 # include <stdint.h> // FOR: uint8_t, uint32_t...
+# include <stddef.h> // FOR: NULL...
 
 /* Non libc */
 
@@ -78,8 +77,8 @@ typedef struct config_s {
     int                 linger_secs;
     int                 bytes_to_send;
     const char          *hex_pattern;
-    uint8_t             ttl; // max_router_hops
-    uint8_t             type_of_system;
+    uint8_t             hop_limit; // ttl
+    uint8_t             type_of_system; // tos
     ip_timestamp_flag_t ip_timestamp_flag;
 
     prog_cntlr_flag_t   pcntlr_flag;
@@ -94,4 +93,4 @@ typedef struct config_s {
 
 void    init_config(config_t *restrict config);
 
-#endif // CONFIG_H
+#endif // PING_CONFIG_H

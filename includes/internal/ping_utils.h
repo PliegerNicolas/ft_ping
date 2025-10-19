@@ -1,43 +1,43 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ft_ping.h                                          :+:      :+:    :+:   */
+/*   ping_utils.h                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/16 22:36:28 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/19 19:20:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-// REF: https://ftpmirror.gnu.org/inetutils/inetutils-2.0.tar.gz
-
-#ifndef FT_PING_H
-# define FT_PING_H
-
-# ifndef DEBUG
-#  define DEBUG 0
-# endif
+#ifndef PING_UTILS_H
+# define PING_UTILS_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
 /* Libc */
-# include <unistd.h> // FOR: setuid(), getuid(), ...
+# include <stdbool.h> // FOR: bool
+# include <stddef.h> // FOR: NULL, size_t
+# include <assert.h> // FOR: assert()
+# include <limits.h> // FOR: INT_MAX, INT_MIN
+# include <errno.h> // FOR: errno, EINVAL, EPERM, ...
+# include <stdint.h> // FOR: uint8_t, ...
+# include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
+# include <stdlib.h> // FOR: strtol()
+# include <ctype.h> // FOR: isspace()
 
 /* Non libc */
 
-/* Annexe headers */
-# include "config.h"
-# include "options.h"
-# include "icmp.h"
-# include "utils.h"
-# include "error.h"
+/* Annexe headers. */
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+# define MAX(a, b) ((a) > (b) ? (a) : (b))
+# define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -47,18 +47,41 @@
 
 /* * ================================ ENUMS ================================ * */
 
+typedef enum exit_codes_e {
+    EC_SUCCESS  = 0,
+    EC_NO_REPLY = 1,
+    EC_ERROR    = 2,
+    EC_USAGE    = 64, // cf. <sysexits.h>
+} exit_codes_t;
+
 /* * =============================== STRUCTS =============================== * */
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-// ping.c
+/* string.c */
 
-int ping(const config_t *config);
+bool        is_empty_str(const char *str);
+size_t      count_leading_chars(const char *arg, const char c, const size_t max);
+char        *split_str_by_char(char *str, const char c);
+const char  *strnbrk(const char *s, const char *chars, size_t len);
+const char  *strrnws(const char *s, size_t len);
+const char  *strrnnws(const char *s, size_t len);
 
-// privileges.c
+/* int.c */
 
-void    drop_privileges();
+const char  *parse_int(const char *s, int *out);
 
-#endif // FT_PING_H
+/* char.c */
+
+bool        is_digit_char(const int c);
+bool        is_hex_char(const int c);
+uint8_t     hex_char_to_byte(const int c);
+
+/* hex.c */
+
+const char  *strchr_non_hex(const char *s);
+void        hexstr_to_bytes(const char *hexstr, uint8_t *bytes_buffer, size_t max_bytes);
+
+#endif // PING_UTILS_H
