@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 23:50:29 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 15:40:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,11 +72,9 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
     // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDBUF, 0, 0) < 0)
     //     return -1;
 
-    // TODO: check out the implications
-    if ((config->runtime_flags & RUNTIME_FLAG_IGNORE_ROUTING) != 0) {
-        if (setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
-            return -1;
-    }
+    // For debugging: ip route get [IP], ip addr, arping [IP], ip neigh show | grep [IP]
+    if (config->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
+        return -1;
 
     switch (sock->ai_family) {
         case AF_INET:
@@ -126,18 +124,6 @@ sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, 
     if (sock.fd < 0 && sock.ai_socktype == SOCK_RAW) {
         sock.fd = socket(sock.ai_family, sock.ai_socktype, sock.ai_protocol);
     }
-
-    // if (sock.fd < 0 && exit_on_err) {
-    //     switch(errno) {
-    //         case EPERM:
-    //         case EACCES:
-    //             ping_error(EXIT_FAILURE, 0, "lacking privilege for ICMP sock");
-    //             break;
-    //         default:
-    //             ping_error(EXIT_FAILURE, errno, "%s", strerror(errno));
-    //             break;
-    //     }
-    // }
 
     if (sock.fd >= 0 && set_icmp_socket_options(config, &sock) < 0) {
         close(sock.fd);

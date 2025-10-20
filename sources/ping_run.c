@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:22:00 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 15:36:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,9 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-exit_codes_t    ping_run(const sock_t sock) {
+void    ping_run(const config_t *config, const sock_t sock) {
+    // Skip minimum time for run
+
+    (void)config;
     (void)sock;
-    return EC_SUCCESS;
 }

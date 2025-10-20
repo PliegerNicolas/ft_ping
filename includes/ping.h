@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:22:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 15:26:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,8 @@
 
 /* Libc */
 # include <unistd.h> // FOR: setuid(), getuid(), ...
+# include <sys/epoll.h> // FOR: epoll_create(), epoll_wait(), ...
+
 
 /* Non libc */
 
@@ -56,7 +58,7 @@
 // ping.c
 
 exit_codes_t    ping(const config_t *config);
-exit_codes_t    ping_run(const sock_t sock);
+void            ping_run(const config_t *config, const sock_t sock);
 
 // privileges.c
 

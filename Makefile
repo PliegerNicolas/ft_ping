@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/19 18:10:49 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/20 13:34:08 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -61,7 +61,7 @@ SOURCES_FILE_NAMES	:=	main \
 						privileges \
 						config/default \
 						options/args \
-						options/option_specs \
+						options/specs \
 						options/option \
 						options/pick_option \
 						options/set_option \

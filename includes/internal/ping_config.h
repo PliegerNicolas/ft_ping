@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:38:43 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:44:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 15:53:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,16 +48,6 @@ typedef enum prog_cntlr_flag_e {
     PROG_CNTLR_USAGE    = 3,
 } prog_cntlr_flag_t;
 
-/** @note Intended to be used with `config_t.runtime_flags` bitmask. */
-typedef enum runtime_flag_e {
-    RUNTIME_FLAG_VERBOSE        = 1U << 0,  /**< Verbose output enabled */
-    RUNTIME_FLAG_FLOOD          = 1U << 1,  /**< Flood mode enabled */
-    RUNTIME_FLAG_NUMERIC        = 1U << 2,  /**< Numeric output (no DNS resolution) */
-    RUNTIME_FLAG_IGNORE_ROUTING = 1U << 3,  /**< Ignore routing table */
-    RUNTIME_FLAG_IPV4           = 1U << 4,  /**< Resolve IPv4 */
-    RUNTIME_FLAG_IPV6           = 1U << 5,  /**< Resolve IPv6 */
-} runtime_flag_t;
-
 /** @note Intended to be used with `config_t.ip_timestamp_flag`. */
 typedef enum ip_timestamp_flag_e {
     IP_TIMESTAMP_TSADDR     = 0,
@@ -82,7 +72,17 @@ typedef struct config_s {
     ip_timestamp_flag_t ip_timestamp_flag;
 
     prog_cntlr_flag_t   pcntlr_flag;
-    uint32_t            runtime_flags;
+    union {
+        uint16_t runtime_flags; // Access all bitmask flags at once.
+        struct { // Or access them per value.
+            uint16_t    rtf_ipv4:1;
+            uint16_t    rtf_ipv6:1;
+            uint16_t    rtf_verbose:1;
+            uint16_t    rtf_flood:1;
+            uint16_t    rtf_numeric:1;
+            uint16_t    rtf_ignore_routing:1;
+        };
+    };
 } config_t;
 
 /* *************************************************************************** */

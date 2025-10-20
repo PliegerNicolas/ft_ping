@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   option_specs.c                                     :+:      :+:    :+:   */
+/*   specs.c                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 23:53:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 15:49:08 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,7 +68,7 @@ bool    set_verbose_opt(config_t *config, const matched_opt_t matched_opt, const
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_VERBOSE;
+    config->rtf_verbose = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -77,7 +77,7 @@ bool    set_ipv4_opt(config_t *config, const matched_opt_t matched_opt, const po
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_IPV4;
+    config->rtf_ipv4 = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -86,7 +86,7 @@ bool    set_ipv6_opt(config_t *config, const matched_opt_t matched_opt, const po
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_IPV6;
+    config->rtf_ipv6 = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -95,7 +95,7 @@ bool    set_flood_opt(config_t *config, const matched_opt_t matched_opt, const p
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_FLOOD;
+    config->rtf_flood = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -104,7 +104,7 @@ bool    set_numeric_opt(config_t *config, const matched_opt_t matched_opt, const
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_NUMERIC;
+    config->rtf_numeric = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -113,7 +113,7 @@ bool    set_ignore_routing_opt(config_t *config, const matched_opt_t matched_opt
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->runtime_flags |= RUNTIME_FLAG_IGNORE_ROUTING;
+    config->rtf_ignore_routing = true;
     return is_argument_expected(posarg.requirement);
 }
 
@@ -204,23 +204,23 @@ bool    set_ip_timestamp_opt(config_t *config, const matched_opt_t matched_opt, 
 
 const option_spec_t *get_options() {
     static const option_spec_t  options[OPTIONS_LENGTH] = {
-        { { "help" }, "h?", ARG_NONE, "give this help list", set_help_opt },
-        { { "version" }, "V", ARG_NONE, "print program version", set_version_opt },
-        { { "verbose" }, "v", ARG_NONE, "verbose output", set_verbose_opt },
+        { { "help" }, "h?", ARG_NONE, "give this help list", set_help_opt }, // ❌
+        { { "version" }, "V", ARG_NONE, "print program version", set_version_opt }, // ❌
+        { { "verbose" }, "v", ARG_NONE, "verbose output", set_verbose_opt }, // ❌
         { { "ipv4" }, "4", ARG_NONE, "enable IPv4 support", set_ipv4_opt }, // ✅
         { { "ipv6" }, "6", ARG_NONE, "enable IPv6 support", set_ipv6_opt }, // ✅
-        { { "usage" }, NULL, ARG_NONE, "give a short usage message", set_usage_opt },
-        { { "flood" }, "f", ARG_NONE, "flood ping (root only)", set_flood_opt },
-        { { "numeric" }, "n", ARG_NONE, "do not resolve host addresses", set_numeric_opt },
-        { { "ignore-routing" }, "r", ARG_NONE, "send directly to a host on an attached network", set_ignore_routing_opt }, // ❓
-        { { "preload" }, "l", ARG_REQUIRED, "send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt },
-        { { "timeout" }, "w", ARG_REQUIRED, "stop after N seconds", set_timeout_opt },
-        { { "linger" }, "W", ARG_REQUIRED, "number of seconds to wait for a response", set_linger_opt },
-        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt },
-        { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt },
+        { { "usage" }, NULL, ARG_NONE, "give a short usage message", set_usage_opt }, // ❌
+        { { "flood" }, "f", ARG_NONE, "flood ping (root only)", set_flood_opt }, // TODO: in ping
+        { { "numeric" }, "n", ARG_NONE, "do not resolve host addresses", set_numeric_opt }, // TODO: in ping
+        { { "ignore-routing" }, "r", ARG_NONE, "send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
+        { { "preload" }, "l", ARG_REQUIRED, "send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // TODO: in ping
+        { { "timeout" }, "w", ARG_REQUIRED, "stop after N seconds", set_timeout_opt }, // TODO: in ping
+        { { "linger" }, "W", ARG_REQUIRED, "number of seconds to wait for a response", set_linger_opt }, // TODO: in ping
+        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt }, // TODO: in ping
+        { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt }, // TODO: in ping
         { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, "specify N as time-to-live", set_max_hop_opt }, // ✅
         { { "tos" }, "T", ARG_REQUIRED, "set type of service (TOS) to NUM", set_type_of_system_opt }, // ✅
-        { { "ip-timestamp" }, NULL, ARG_REQUIRED, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt },
+        { { "ip-timestamp" }, NULL, ARG_REQUIRED, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt }, // ❓
     };
     return options;
 }
