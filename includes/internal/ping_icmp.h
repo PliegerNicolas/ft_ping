@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 20:30:47 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 21:47:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -151,6 +151,6 @@ bool            is_addrinfo_icmp_capable(const int ai_family, const int ai_sockt
 
 // socket.c
 
-sock_t          build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype);
+sock_t          build_icmp_socket(const config_t *restrict config, int *last_errno, const int ai_family, const int ai_socktype);
 
 #endif // PING_ICMP_H

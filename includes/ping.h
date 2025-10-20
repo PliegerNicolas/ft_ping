@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 15:26:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 22:09:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,8 @@
 
 /* Libc */
 # include <unistd.h> // FOR: setuid(), getuid(), ...
-# include <sys/epoll.h> // FOR: epoll_create(), epoll_wait(), ...
+# include <poll.h> // FOR: poll()...
+# include <signal.h> // signal()...
 
 
 /* Non libc */
@@ -55,10 +56,16 @@
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
+/* Global variables */
+
+extern volatile sig_atomic_t    running;
+
+/* Functions */
+
 // ping.c
 
 exit_codes_t    ping(const config_t *config);
-void            ping_run(const config_t *config, const sock_t sock);
+exit_codes_t    ping_run(const config_t *config, int *last_errno, const sock_t sock);
 
 // privileges.c
 

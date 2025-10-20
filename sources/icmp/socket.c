@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 15:40:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 21:54:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,7 +105,10 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
  * @note If unprivileged DGRAM ICMP socket aren't allowed, it attempts to create a SOCK_RAW socket as fallback.
  * @return `sock.fd >= 0` indicates success, otherwise failure.
 */
-sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype) {
+sock_t  build_icmp_socket(const config_t *restrict config, int *last_errno, const int ai_family, const int ai_socktype) {
+    assert(config);
+    assert(last_errno);
+
     sock_t  sock = {
         .fd = -1,
         .ai_family = resolve_ai_family(ai_family),
@@ -116,16 +119,20 @@ sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, 
     // Attempt unprivileged ICMP socket first.
     if (sock.fd < 0 && sock.ai_socktype == SOCK_DGRAM) {
         sock.fd = socket(sock.ai_family, sock.ai_socktype, sock.ai_protocol);
-        if (sock.fd < 0)
+        if (sock.fd < 0) {
+            errno = 0; // Error is ignored as we have a fallback solution.
             sock.ai_socktype = SOCK_RAW; // Attempt SOCK_RAW next.
+        }
     }
 
     // Attempt raw ICMP socket (as fallback if necessary).
     if (sock.fd < 0 && sock.ai_socktype == SOCK_RAW) {
         sock.fd = socket(sock.ai_family, sock.ai_socktype, sock.ai_protocol);
+        *last_errno = errno;
     }
 
     if (sock.fd >= 0 && set_icmp_socket_options(config, &sock) < 0) {
+        *last_errno = errno;
         close(sock.fd);
         sock.fd = -1;
     }

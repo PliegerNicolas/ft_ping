@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:38:43 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 15:53:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/20 22:29:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -84,6 +84,16 @@ typedef struct config_s {
         };
     };
 } config_t;
+
+typedef struct ping_context_s {
+    struct sockaddr_storage dest;
+    struct probes {
+        unsigned    sent;
+        unsigned    received;
+        unsigned    errored;
+        unsigned    timedout;
+    } probes;
+} pingctx_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

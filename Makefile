@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/20 13:34:08 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/20 22:17:50 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -68,6 +68,7 @@ SOURCES_FILE_NAMES	:=	main \
 						options/posarg \
 						icmp/socket \
 						icmp/addrinfo \
+						icmp/packet \
 						utils/string \
 						utils/char \
 						utils/hex \
