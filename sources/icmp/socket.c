@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 21:54:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 03:59:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,6 +72,9 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
     // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDBUF, 0, 0) < 0)
     //     return -1;
 
+    if (config->rtf_debug && setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int)) < 0)
+        return -1;
+
     // For debugging: ip route get [IP], ip addr, arping [IP], ip neigh show | grep [IP]
     if (config->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
         return -1;
@@ -102,10 +105,11 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
  * @brief Creates a ICMP-compatible socket.
  * @param ai_family Socket family (cf. `struct addrinfo` after `getaddrinfo()` call).
  * @param ai_socktype Socket type (cf. `struct addrinfo` after `getaddrinfo()` call).
+ * @param last_errno Integer pointer to which to return the last notified errno in the function.
  * @note If unprivileged DGRAM ICMP socket aren't allowed, it attempts to create a SOCK_RAW socket as fallback.
  * @return `sock.fd >= 0` indicates success, otherwise failure.
 */
-sock_t  build_icmp_socket(const config_t *restrict config, int *last_errno, const int ai_family, const int ai_socktype) {
+sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype, int *last_errno) {
     assert(config);
     assert(last_errno);
 

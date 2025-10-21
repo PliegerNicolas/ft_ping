@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 21:47:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 02:47:15 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,12 +92,6 @@ typedef struct config_s config_t; // cf. config.h
 
 /* * ================================ ENUMS ================================ * */
 
-// typedef enum icmp_protocol_e {
-//     ICMP_PROTO_UNKNOWN  = 0,
-//     ICMP_PROTO_V4       = 1,
-//     ICMP_PROTO_V6       = 2,
-// } icmp_proto_t;
-
 /* * =============================== STRUCTS =============================== * */
 
 typedef struct socket_s {
@@ -106,39 +100,6 @@ typedef struct socket_s {
     int ai_socktype;
     int ai_protocol;
 } sock_t;
-
-// /**
-//  * @brief Holds information about the network target of our ping command
-//  * and how it's accessed.
-// */
-// typedef struct target_s {
-//     icmp_proto_t icmp_protocol;
-//     struct {
-//         int fd;
-//         int family;
-//         int socktype;
-//         int protocol;
-//     } socket;
-//     struct {
-//         struct sockaddr_storage addr;
-//         socklen_t               addrlen;
-//     } addrinfo;
-//     int err_code;
-// } target_t;
-
-// typedef struct icmp_packet_s {
-//     icmp_proto_t protocol;
-//     union {
-//         struct icmphdr      icmp4;
-//         struct icmp6_hdr    icmp6;
-//     } header;
-//     size_t  payload_len;
-//     char    payload[ICMPV6_MAX_PAYLOAD_SIZE];
-// } icmp_pkt_t;
-
-// typedef struct icmp_context_s {
-//     icmp_pkt_t  pkt;
-// } icmp_ctx_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -151,6 +112,6 @@ bool            is_addrinfo_icmp_capable(const int ai_family, const int ai_sockt
 
 // socket.c
 
-sock_t          build_icmp_socket(const config_t *restrict config, int *last_errno, const int ai_family, const int ai_socktype);
+sock_t          build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype, int *last_errno);
 
 #endif // PING_ICMP_H

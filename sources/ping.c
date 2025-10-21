@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 22:02:15 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 04:14:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,15 +50,20 @@ exit_codes_t    ping(const config_t *config) {
     }
 
     for(struct addrinfo *ai = ai_list; ai; ai = ai->ai_next) {
-        // `getaddrinfo()` filter is not strict enough. We'll ignore addresses that do not match our expectancies.
+        // `getaddrinfo()`s filter might be too permissive: let's add an extra filter.
         if (!is_addrinfo_icmp_capable(ai->ai_family, ai->ai_socktype, ai->ai_protocol))
             continue;
 
-        const sock_t    sock = build_icmp_socket(config, &last_errno, ai->ai_family, ai->ai_socktype);
+        sock_t      sock = build_icmp_socket(config, ai->ai_family, ai->ai_socktype, &last_errno);
         if (sock.fd < 0)
             continue;
 
-        exit_code = ping_run(config, &last_errno, sock);
+        {
+            pingctx_t   pctx = init_ping_context(config, &sock, ai);
+            exit_code = ping_run(&pctx, &last_errno);
+        }
+
+        close(sock.fd);
         if (exit_code == EC_SUCCESS)
             break;
     }

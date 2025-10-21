@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:38:43 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 22:29:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 04:02:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -63,7 +63,9 @@ typedef struct config_s {
     const char          *host_operand;
 
     int                 preload;
+    int                 count;
     int                 timeout_secs;
+    // int                 interval_secs;
     int                 linger_secs;
     int                 bytes_to_send;
     const char          *hex_pattern;
@@ -81,19 +83,10 @@ typedef struct config_s {
             uint16_t    rtf_flood:1;
             uint16_t    rtf_numeric:1;
             uint16_t    rtf_ignore_routing:1;
+            uint16_t    rtf_debug:1;
         };
     };
 } config_t;
-
-typedef struct ping_context_s {
-    struct sockaddr_storage dest;
-    struct probes {
-        unsigned    sent;
-        unsigned    received;
-        unsigned    errored;
-        unsigned    timedout;
-    } probes;
-} pingctx_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

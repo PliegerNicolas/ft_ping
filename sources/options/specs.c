@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 15:49:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 04:06:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -117,12 +117,31 @@ bool    set_ignore_routing_opt(config_t *config, const matched_opt_t matched_opt
     return is_argument_expected(posarg.requirement);
 }
 
+bool    set_debug_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
+    assert(config);
+    if (!is_posarg_requirement_satisfied(posarg))
+        ping_error_options_argument_required(EC_USAGE, matched_opt);
+
+    config->rtf_debug = true;
+    return is_argument_expected(posarg.requirement);
+}
+
 bool    set_preload_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
     assert(config);
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
     config->preload = parse_int_or_exit(posarg.arg, 0, INT_MAX);
+    return is_argument_expected(posarg.requirement);
+}
+
+bool    set_count_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
+    assert(config);
+    if (!is_posarg_requirement_satisfied(posarg))
+        ping_error_options_argument_required(EC_USAGE, matched_opt);
+
+    // TODO: handle as size_t or unsigned ?
+    config->count = parse_int_or_exit(posarg.arg, 1, INT_MAX);
     return is_argument_expected(posarg.requirement);
 }
 
@@ -134,6 +153,16 @@ bool    set_timeout_opt(config_t *config, const matched_opt_t matched_opt, const
     config->timeout_secs = parse_int_or_exit(posarg.arg, 1, INT_MAX);
     return is_argument_expected(posarg.requirement);
 }
+
+// bool    set_interval_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
+//     assert(config);
+//     if (!is_posarg_requirement_satisfied(posarg))
+//         ping_error_options_argument_required(EC_USAGE, matched_opt);
+
+//     // Need to handle double/float. To tired to do it right now. We'll see another day maybe.
+//     config->interval_secs = parse_int_or_exit(posarg.arg, 1, INT_MAX);
+//     return is_argument_expected(posarg.requirement);
+// }
 
 bool    set_linger_opt(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg) {
     assert(config);
@@ -213,8 +242,11 @@ const option_spec_t *get_options() {
         { { "flood" }, "f", ARG_NONE, "flood ping (root only)", set_flood_opt }, // TODO: in ping
         { { "numeric" }, "n", ARG_NONE, "do not resolve host addresses", set_numeric_opt }, // TODO: in ping
         { { "ignore-routing" }, "r", ARG_NONE, "send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
+        { { "debug" }, "d", ARG_NONE, "set the SO_DEBUG option", set_debug_opt }, // ✅
         { { "preload" }, "l", ARG_REQUIRED, "send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // TODO: in ping
+        { { "count" }, "c", ARG_REQUIRED, "stop after sending NUMBER packets", set_count_opt }, // TODO: in ping
         { { "timeout" }, "w", ARG_REQUIRED, "stop after N seconds", set_timeout_opt }, // TODO: in ping
+        // { { "interval" }, "i", ARG_REQUIRED, "stop after sending NUMBER packets", set_interval_opt }, // TODO: in ping
         { { "linger" }, "W", ARG_REQUIRED, "number of seconds to wait for a response", set_linger_opt }, // TODO: in ping
         { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt }, // TODO: in ping
         { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt }, // TODO: in ping

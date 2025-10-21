@@ -6,35 +6,44 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/20 22:30:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/21 04:14:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping.h"
 
-/* * =============================== STATIC =============================== * */
+/* * =============================== SIGNALS ============================== * */
 
-volatile sig_atomic_t   running = true;
+volatile sig_atomic_t   ping_stop = false;
 
 void    sigint_handler(int sig) {
     (void)sig;
-    running = false;
+    ping_stop = true;
+}
+
+/* * =============================== STATIC =============================== * */
+
+static inline bool  enough_packets_sent(const pingctx_t *pctx) {
+    assert(pctx);
+    return pctx->config.max_packets && pctx->probes.sent >= pctx->config.max_packets; 
 }
 
 /* * ============================== EXTERNAL ============================== * */
 
-exit_codes_t    ping_run(const config_t *config, int *last_errno, const sock_t sock) {
-    pingctx_t   pctx = {0};
+exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno) {
 
-    running = true;
+    ping_stop = false;
     signal(SIGINT, sigint_handler);
-    while(running) {
-        printf("Looping\n");
+    while(!ping_stop) {
+        if (enough_packets_sent(pctx))
+            break;
+
+        printf("Simulating probe sent...\n");
+        pctx->probes.sent +=1;
+        sleep(1);
     }
     signal(SIGINT, SIG_DFL);
 
-    (void)config;
     (void)last_errno;
-    (void)sock;
     return EC_SUCCESS;
 }

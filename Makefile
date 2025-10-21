@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/20 22:17:50 by nplieger         ###   ########.fr        #
+#    Updated: 2025/10/21 02:30:08 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -58,6 +58,7 @@ HEADERS_FILE_EXTENSION			:=	.h
 SOURCES_FILE_NAMES	:=	main \
 						ping \
 						ping_run \
+						ping_context \
 						privileges \
 						config/default \
 						options/args \
