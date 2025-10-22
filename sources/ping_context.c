@@ -6,13 +6,69 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 04:04:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/22 05:08:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping.h"
 
 /* * =============================== STATIC =============================== * */
+
+// int set_currtime(struct timespec *ts, int *last_errno) {
+//     assert(ts);
+//     assert(last_errno);
+//     if (clock_gettime(CLOCK_MONOTONIC, ts) == 0)
+//         return 0;
+//     *last_errno = errno;
+//     return -1;
+// }
+
+// /**
+//  * @return `0` if lhts == rhts; `1` if lhts > rhts; `-1` if lths < rhts;
+// */
+// int timespec_cmp(const struct timespec *lhts, const struct timespec *rhts) {
+//     assert(lhts);
+//     assert(rhts);
+//     if (lhts->tv_sec != rhts->tv_sec)
+//         return (lhts->tv_sec > rhts->tv_sec) ? 1 : -1;
+//     if (lhts->tv_nsec != rhts->tv_nsec)
+//         return (lhts->tv_nsec > rhts->tv_nsec) ? 1 : -1;
+//     return 0;
+// }
+
+// int timespec_add(const struct timespec *ts, int seconds, int *last_errno) {
+//     assert(ts);
+//     assert(last_errno);
+
+//     TIME_MAX
+    
+
+//     *last_errno = EOVERFLOW;
+// }
+
+// static struct timespec  timespec_sub(struct timespec *out, struct timespec *in) {
+    
+// }
+
+// static struct timespec   calc_timeout_time(const int timeout_s) {
+//     struct timespec now;
+
+//     if (clock_gettime(, &ts) < 0) {
+//         exit(1); // TODO
+//     }
+
+    
+// }
+
+// static struct timespec   calc_linger_time(const int linger_s) {
+//     struct timespec now;
+
+//     if (clock_gettime(, &ts) < 0) {
+//         exit(1); // TODO
+//     }
+
+    
+// }
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -29,9 +85,9 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
         },
         .config = {
             .max_packets = config->count,
-            .timout_s = config->timeout_secs,
-            .linger_s = config->linger_secs,
             .preload = config->preload,
+            // .timout_s = config->timeout_secs,
+            // .linger_s = config->linger_secs,
         },
     };
 

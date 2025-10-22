@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 02:47:15 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/22 06:21:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,15 +27,23 @@
 # include <sys/socket.h> // FOR: socket(), sendto(), recvfrom(), sockaddr, ...
 # include <netdb.h> // FOR: getaddrinfo(), addrinfo, ...
 
+# include <netinet/ip_icmp.h> // FOR: icmphdr
+# include <netinet/icmp6.h> // FOR: icmp6_hdr
+
+# include <sys/time.h> // FOR: timeval
+
 /* Non libc */
 
 /* Annexe headers */
 # include "ping_error.h"
 # include "ping_config.h"
+# include "ping.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+# define DEFAULT_SO_SNDTIMEO_S (1)
 
 /* Protocols: IPv4 (RFC791), ICMP (RFC792) */
 
@@ -89,17 +97,16 @@
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
 typedef struct config_s config_t; // cf. config.h
+typedef struct ping_context_s pingctx_t; // cf. ping.h
 
 /* * ================================ ENUMS ================================ * */
 
 /* * =============================== STRUCTS =============================== * */
 
-typedef struct socket_s {
-    int fd;
-    int ai_family;
-    int ai_socktype;
-    int ai_protocol;
-} sock_t;
+typedef union icmphdr_union {
+    struct icmphdr      v4;
+    struct icmp6_hdr    v6;
+} icmphdr_union_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

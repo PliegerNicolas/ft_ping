@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 04:14:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/22 04:57:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,7 @@ void    sigint_handler(int sig) {
 
 static inline bool  enough_packets_sent(const pingctx_t *pctx) {
     assert(pctx);
-    return pctx->config.max_packets && pctx->probes.sent >= pctx->config.max_packets; 
+    return pctx->config.max_packets && (pctx->probes.sent >= pctx->config.max_packets);
 }
 
 /* * ============================== EXTERNAL ============================== * */

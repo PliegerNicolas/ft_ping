@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:20:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/22 05:10:14 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,6 +55,13 @@ typedef enum exit_codes_e {
 } exit_codes_t;
 
 /* * =============================== STRUCTS =============================== * */
+
+typedef struct socket_s {
+    int fd;
+    int ai_family;
+    int ai_socktype;
+    int ai_protocol;
+} sock_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

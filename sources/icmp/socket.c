@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 03:59:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/22 04:56:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,20 +57,25 @@ static int  resolve_ai_protocol(const int ai_family) {
 static int  set_icmp_socket_options(const config_t *restrict config, const sock_t *sock) {
     assert(config && sock);
     assert(sock->fd >= 0);
-    
+
     // Not POSIX; not portable.
     // if (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMP, &v, sizeof(v)) < 0)
     //     return -1;
 
     // Consider what values to pass.
-    // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, 0, 0) < 0)
-    //     return -1;
-    // if (setsockopt(sock->fd, SOL_SOCKET, SO_RCVTIMEO, 0, 0) < 0)
-    //     return -1;
-
-    // Consider what values to pass.
     // if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDBUF, 0, 0) < 0)
     //     return -1;
+
+    {
+        // Prevent blocking forever on sends.
+        // TODO: adjust for "config->interval" if shorter.
+        struct timeval  tv = { .tv_sec = DEFAULT_SO_SNDTIMEO_S, .tv_usec = 0 };
+        if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
+            return -1;
+            
+        // TODO: Skip blocking on "concig->interval" if set via SO_RCVTIMEO ?
+    }
+
 
     if (config->rtf_debug && setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int)) < 0)
         return -1;
