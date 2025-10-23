@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/22 05:08:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/23 08:10:45 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -84,6 +84,7 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
             .addrlen = ai->ai_addrlen,
         },
         .config = {
+            .ident = getpid(),
             .max_packets = config->count,
             .preload = config->preload,
             // .timout_s = config->timeout_secs,

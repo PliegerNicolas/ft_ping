@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/22 05:10:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/23 08:10:52 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,7 +28,6 @@
 # include <poll.h> // FOR: poll()...
 # include <signal.h> // FOR: signal()...
 
-
 /* Non libc */
 
 /* Annexe headers */
@@ -41,6 +40,11 @@
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
+
+/** @note Maximum time in seconds we would wait for a reply after a ping probe has been sent. */
+# define MAX_REPLY_TIMEOUT_S (10)
+/** @note Minimum time in milliseconds between sent ping probes. */
+# define MIN_INTERVAL_MS (10)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -59,6 +63,7 @@ typedef struct ping_context_s {
         const socklen_t                 addrlen;
     } dest;
     struct {
+        pid_t           ident;
         unsigned        max_packets; /**< Ignored if 0. Matches `config_t.count`. Stop pinging after `max_packets` have been handled. */
         // unsigned        timout_s; /**< Ignored if ?. Matches `config_t.timeout_secs. Stop pinging after `timeout` seconds. */
         unsigned        linger_s; /**< Ignored if ?. Matches `config_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */

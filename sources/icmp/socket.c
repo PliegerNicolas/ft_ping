@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/22 04:56:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/23 08:14:49 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,8 +68,8 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
 
     {
         // Prevent blocking forever on sends.
-        // TODO: adjust for "config->interval" if shorter.
-        struct timeval  tv = { .tv_sec = DEFAULT_SO_SNDTIMEO_S, .tv_usec = 0 };
+        // TODO: adjust for "config->interval" if shorter. Else default set to 1s.
+        struct timeval  tv = { .tv_sec = 1, .tv_usec = 0 };
         if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
             return -1;
             

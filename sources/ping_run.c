@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/22 04:57:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/23 08:15:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,6 +31,13 @@ static inline bool  enough_packets_sent(const pingctx_t *pctx) {
 /* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno) {
+    uint8_t buffer[ICMP_MAX_PAYLOAD_SIZE] = {0}; // Malloc this, keep on stack, init only once outside of ping_run() ?
+    size_t  bufflen = 0;
+
+    (void)buffer;
+    (void)bufflen;
+
+    set_icmp_echo_packet(pctx, buffer, 0);
 
     ping_stop = false;
     signal(SIGINT, sigint_handler);
