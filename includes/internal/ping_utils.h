@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/22 05:10:14 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/24 01:17:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,7 +83,9 @@ const char  *parse_int(const char *s, int *out);
 /* char.c */
 
 bool        is_digit_char(const int c);
+bool        is_alpha_char(const int c);
 bool        is_hex_char(const int c);
+int         to_lower(const int c);
 uint8_t     hex_char_to_byte(const int c);
 
 /* hex.c */

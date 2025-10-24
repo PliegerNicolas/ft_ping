@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/23 08:10:45 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/24 01:55:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,6 +89,7 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
             .preload = config->preload,
             // .timout_s = config->timeout_secs,
             // .linger_s = config->linger_secs,
+            .payload_fill_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",
         },
     };
 

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/23 08:10:52 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/24 01:13:02 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -70,6 +70,7 @@ typedef struct ping_context_s {
         unsigned        preload; /**< Ignored if 0. Matches `config_t.preload`. Spams `preload` probes before adopting normal behaviour. */
         // struct timespec timeout_time;
         // struct timespec linger_time;
+        const char      *payload_fill_pattern;
     } config;
     struct {
         unsigned    sent;
