@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 01:13:02 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 06:09:44 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,6 @@
 /* Non libc */
 
 /* Annexe headers */
-# include "ping_config.h"
 # include "ping_options.h"
 # include "ping_icmp.h"
 # include "ping_utils.h"
@@ -62,15 +61,14 @@ typedef struct ping_context_s {
         const struct sockaddr_storage   addr;
         const socklen_t                 addrlen;
     } dest;
-    struct {
+    const struct {
         pid_t           ident;
-        unsigned        max_packets; /**< Ignored if 0. Matches `config_t.count`. Stop pinging after `max_packets` have been handled. */
-        // unsigned        timout_s; /**< Ignored if ?. Matches `config_t.timeout_secs. Stop pinging after `timeout` seconds. */
+        unsigned        max_probes;
+        unsigned        timout_s; /**< Ignored if ?. Matches `config_t.timeout_secs. Stop pinging after `timeout` seconds. */
         unsigned        linger_s; /**< Ignored if ?. Matches `config_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */
         unsigned        preload; /**< Ignored if 0. Matches `config_t.preload`. Spams `preload` probes before adopting normal behaviour. */
-        // struct timespec timeout_time;
-        // struct timespec linger_time;
-        const char      *payload_fill_pattern;
+        unsigned        packet_size;
+        const char      *hex_pattern;
     } config;
     struct {
         unsigned    sent;

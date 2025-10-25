@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 04:06:22 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 05:35:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -141,7 +141,7 @@ bool    set_count_opt(config_t *config, const matched_opt_t matched_opt, const p
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
     // TODO: handle as size_t or unsigned ?
-    config->count = parse_int_or_exit(posarg.arg, 1, INT_MAX);
+    config->max_sent_probes = parse_int_or_exit(posarg.arg, 1, INT_MAX);
     return is_argument_expected(posarg.requirement);
 }
 
@@ -178,7 +178,7 @@ bool    set_size_opt(config_t *config, const matched_opt_t matched_opt, const po
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    config->linger_secs = parse_int_or_exit(posarg.arg, 1, INT_MAX);
+    config->icmp_payload_size = parse_int_or_exit(posarg.arg, 1, INT_MAX);
     return is_argument_expected(posarg.requirement);
 }
 

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 01:55:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 05:57:32 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,19 +78,30 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
     assert(ai);
 
     pingctx_t   ctx = {
+        // Socket
         .socket = sock,
+        // Destination address
         .dest = {
             .addr = *((struct sockaddr_storage *)ai->ai_addr),
             .addrlen = ai->ai_addrlen,
         },
+        // Immutable state (configuration)
         .config = {
             .ident = getpid(),
-            .max_packets = config->count,
+            .packet_size = config->icmp_payload_size,
             .preload = config->preload,
-            // .timout_s = config->timeout_secs,
-            // .linger_s = config->linger_secs,
-            .payload_fill_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",
+            .hex_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",
+            .linger_s = 0, // TODO
+            .timout_s = 0, // TODO
         },
+        // Mutable state (statistics)
+        .stats = {
+            .tavg = 0,
+            .tmax = 0,
+            .tmin = 0,
+        },
+        // Ping runtime modes
+        .modes = 0,
     };
 
     ctx.mode_verbose = config->rtf_flood;

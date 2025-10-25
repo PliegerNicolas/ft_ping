@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 02:07:45 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 05:52:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,9 +23,9 @@ void    sigint_handler(int sig) {
 
 /* * =============================== STATIC =============================== * */
 
-static inline bool  enough_packets_sent(const pingctx_t *pctx) {
+static inline bool  enough_probes_sent(const pingctx_t *pctx) {
     assert(pctx);
-    return pctx->config.max_packets && (pctx->probes.sent >= pctx->config.max_packets);
+    return pctx && pctx->config.max_probes && (pctx->probes.sent >= pctx->config.max_probes);
 }
 
 /* * ============================== EXTERNAL ============================== * */
@@ -34,15 +34,20 @@ exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno) {
     assert(pctx);
     assert(last_errno);
 
-    uint8_t buffer[ICMP_MAX_PAYLOAD_SIZE] = {0}; // Malloc this, keep on stack, init only once outside of ping_run() ?
-    size_t  bufflen = 56;
+    if (!pctx || !last_errno)
+        return EC_ERROR;
 
-    set_icmp_echo_packet(pctx, buffer, bufflen);
+    icmp_message_t  icmp_msg = {0};
+    compose_icmp_message(pctx, &icmp_msg, last_errno);
+
+    for (size_t i = 0; i < icmp_msg.msglen; i++)
+        printf("%02X ", icmp_msg.msg[i]);
+    printf("\n");
 
     ping_stop = false;
     signal(SIGINT, sigint_handler);
     while(!ping_stop) {
-        if (enough_packets_sent(pctx))
+        if (enough_probes_sent(pctx))
             break;
 
         printf("Simulating probe sent...\n");

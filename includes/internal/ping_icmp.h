@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 01:56:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 06:10:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,7 @@
 
 /* Annexe headers */
 # include "ping_error.h"
-# include "ping_config.h"
+# include "ping_options.h"
 # include "ping.h"
 
 /* *************************************************************************** */
@@ -47,32 +47,37 @@
 
 /* Protocols: IPv4 (RFC791), ICMP (RFC792) */
 
-/** @note RFC791: total size is 16 bits. */
-# define IPV4_DATAGRAM_SIZE (UINT16_MAX)
-/** @note Factual max payload size. May causes fragmentation when > Maximum transmission unit (MTU). */
-# define ICMPV4_MAX_PAYLOAD_SIZE (IPV4_DATAGRAM_SIZE - sizeof(struct ip) - sizeof(struct icmphdr))
+# define IP4_HEADER_SIZE (sizeof(struct ip))
+# define IP4_MAX_PAYLOAD_SIZE (UINT16_MAX - IP4_HEADER_SIZE)
+
+# define ICMP4_HEADER_SIZE (sizeof(struct icmphdr))
+# define ICMP4_MAX_MESSAGE_SIZE (IP4_MAX_PAYLOAD_SIZE)
+# define ICMP4_MIN_MESSAGE_SIZE (ICMP4_HEADER_SIZE + sizeof(struct timespec))
+# define ICMP4_MAX_PAYLOAD_SIZE (ICMP4_MAX_MESSAGE_SIZE - ICMP4_HEADER_SIZE)
+# define ICMP4_MIN_PAYLOAD_SIZE (sizeof(struct timespec))
 
 /* Protocols: IPv6 (RFC8200), and ICMPv6 (RFC4443) */
 
-/** @note RFC8200: total payload size is 16 bits. Header is 40 bytes. */
-# define IPV6_DATAGRAM_SIZE ((uint32_t)((uint32_t)UINT16_MAX + (uint32_t)sizeof(struct ip6_hdr)))
-/** @note Factual max payload size. May causes fragmentation when > Maximum transmission unit (MTU). */
-# define ICMPV6_MAX_PAYLOAD_SIZE (UINT16_MAX - sizeof(struct icmp6_hdr))
+# define IP6_HEADER_SIZE (sizeof(struct ip6_hdr))
+# define IP6_MAX_PAYLOAD_SIZE (UINT16_MAX)
+
+# define ICMP6_HEADER_SIZE (sizeof(struct icmp6_hdr))
+# define ICMP6_MAX_MESSAGE_SIZE (IP6_MAX_PAYLOAD_SIZE)
+# define ICMP6_MIN_MESSAGE_SIZE (ICMP6_HEADER_SIZE + sizeof(struct timespec))
+# define ICMP6_MAX_PAYLOAD_SIZE (ICMP6_MAX_MESSAGE_SIZE - ICMP6_HEADER_SIZE)
+# define ICMP6_MIN_PAYLOAD_SIZE (sizeof(struct timespec))
 
 /* Protocols: common */
 
-/** @note Max ICMP payload size for all available ICMP protocols */
-# define ICMP_MAX_PAYLOAD_SIZE (MAX(ICMPV4_MAX_PAYLOAD_SIZE, ICMPV6_MAX_PAYLOAD_SIZE))
-/** @note Max ICMP payload size for all available ICMP protocols */
-# define ICMP_MIN_PAYLOAD_SIZE (ICMP_TIMESTAMP_SIZE)
+# define ICMP_MAX_MESSAGE_SIZE (MAX(ICMP4_MAX_MESSAGE_SIZE, ICMP6_MAX_MESSAGE_SIZE))
+# define ICMP_MIN_MESSAGE_SIZE (MIN(ICMP4_MIN_MESSAGE_SIZE, ICMP6_MIN_MESSAGE_SIZE))
+# define ICMP_MAX_PAYLOAD_SIZE (MAX(ICMP4_MAX_PAYLOAD_SIZE, ICMP6_MAX_PAYLOAD_SIZE))
+# define ICMP_MIN_PAYLOAD_SIZE (MIN(ICMP4_MIN_PAYLOAD_SIZE, ICMP6_MIN_PAYLOAD_SIZE))
 
-/** @note Stored at the start of ICMP payload to allow statement RTT calculation via the echo reply. */
-# define ICMP_TIMESTAMP_SIZE (sizeof(struct timespec))
+// # define ICMP_DEFAULT_PAYLOAD_SIZE (64)
 
-# define ICMP_DEFAULT_PAYLOAD_SIZE (64)
-
-// # define MAX_PATTERN_SIZE (16)
-// # define MAX_WAIT_SEC (10)
+// // # define MAX_PATTERN_SIZE (16)
+// // # define MAX_WAIT_SEC (10)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -87,10 +92,19 @@ typedef struct ping_context_s pingctx_t; // cf. ping.h
 
 /* * =============================== STRUCTS =============================== * */
 
-typedef union icmphdr_union {
-    struct icmphdr      v4;
-    struct icmp6_hdr    v6;
-} icmphdr_union_t;
+/**
+ * @warning As ICMP_MAX_MESSAGE_SIZE is big, try to initialize this only once.
+ *          It is heavy on the stack.
+*/
+typedef struct icmp_message {
+    int     ai_family;
+    union {
+        struct icmphdr      v4;
+        struct icmp6_hdr    v6;
+    } hdr;
+    size_t  msglen;
+    uint8_t msg[ICMP_MAX_MESSAGE_SIZE];
+} icmp_message_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -111,7 +125,7 @@ uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
 
 // packet.c
 
-size_t          set_icmp_echo_packet(const pingctx_t *pctx, uint8_t *buffer, const size_t bufflen);
+int             compose_icmp_message(const pingctx_t *pctx, icmp_message_t *icmp_msg, int *last_errno);
 
 
 #endif // PING_ICMP_H

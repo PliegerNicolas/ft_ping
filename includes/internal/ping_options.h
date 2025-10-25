@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 04:04:18 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 06:11:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,6 @@
 /* Non libc */
 
 /* Annexe headers */
-# include "ping_config.h"
 # include "ping_utils.h"
 # include "ping_error.h"
 
@@ -39,9 +38,24 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
-typedef struct config_s config_t; // cf. ft_ping.h
-
 /* * ================================ ENUMS ================================ * */
+
+/**
+ * @brief Specifies the different launch modes controlling the application's main behaviour.
+ * @note Intended to be used with `config_t.pcntlr_flag`.
+*/
+typedef enum prog_cntlr_flag_e {
+    PROG_CNTLR_DEFAULT  = 0,
+    PROG_CNTLR_HELP     = 1,
+    PROG_CNTLR_VERSION  = 2,
+    PROG_CNTLR_USAGE    = 3,
+} prog_cntlr_flag_t;
+
+/** @note Intended to be used with `config_t.ip_timestamp_flag`. */
+typedef enum ip_timestamp_flag_e {
+    IP_TIMESTAMP_TSADDR     = 0,
+    IP_TIMESTAMP_TSONLY     = 1,
+} ip_timestamp_flag_t;
 
 typedef enum positional_argument_requirement_e {
     ARG_NONE        = 0,
@@ -57,6 +71,40 @@ typedef enum option_type_e {
 } option_type_t;
 
 /* * =============================== STRUCTS =============================== * */
+
+/* Config */
+
+/**
+ * @brief Holds the runtime configuration of the program.
+*/
+typedef struct config_s {
+    const char          *host_operand;
+
+    int                 preload;
+    int                 max_sent_probes;
+    int                 timeout_secs;
+    // int                 interval_secs;
+    int                 linger_secs;
+    int                 icmp_payload_size;
+    const char          *hex_pattern;
+    uint8_t             hop_limit; // ttl
+    uint8_t             type_of_system; // tos
+    ip_timestamp_flag_t ip_timestamp_flag;
+
+    prog_cntlr_flag_t   pcntlr_flag;
+    union {
+        uint16_t runtime_flags; // Access all bitmask flags at once.
+        struct { // Or access them per value.
+            uint16_t    rtf_ipv4:1;
+            uint16_t    rtf_ipv6:1;
+            uint16_t    rtf_verbose:1;
+            uint16_t    rtf_flood:1;
+            uint16_t    rtf_numeric:1;
+            uint16_t    rtf_ignore_routing:1;
+            uint16_t    rtf_debug:1;
+        };
+    };
+} config_t;
 
 /* Option */
 
@@ -109,6 +157,10 @@ typedef struct picked_option_spec_s {
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
+
+/* config.c */
+
+void                    init_default_config(config_t *restrict config);
 
 /* args.c */
 

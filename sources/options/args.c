@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 20:34:37 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:21:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/25 06:11:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,7 @@ config_t    parse_args(int argc, char *argv[]) {
     config_t            config;
 
     assert(option_specs);
-    init_config(&config);
+    init_default_config(&config);
 
     if (argc <= 1)
         return config;
