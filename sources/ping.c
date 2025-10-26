@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/21 04:14:09 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 02:14:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -77,7 +77,7 @@ exit_codes_t    ping(const config_t *config) {
                 break;
             // TODO: add more
             default:
-                ping_error(EC_ERROR, last_errno, "%s", strerror(last_errno));
+                ping_error(EC_ERROR, last_errno, "internal error");
                 break;
         }
     }

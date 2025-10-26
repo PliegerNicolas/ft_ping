@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 18:10:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 05:52:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 02:12:02 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,18 +31,12 @@ static inline bool  enough_probes_sent(const pingctx_t *pctx) {
 /* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno) {
-    assert(pctx);
-    assert(last_errno);
+    assert(pctx && last_errno);
 
     if (!pctx || !last_errno)
         return EC_ERROR;
 
     icmp_message_t  icmp_msg = {0};
-    compose_icmp_message(pctx, &icmp_msg, last_errno);
-
-    for (size_t i = 0; i < icmp_msg.msglen; i++)
-        printf("%02X ", icmp_msg.msg[i]);
-    printf("\n");
 
     ping_stop = false;
     signal(SIGINT, sigint_handler);
@@ -50,7 +44,37 @@ exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno) {
         if (enough_probes_sent(pctx))
             break;
 
-        printf("Simulating probe sent...\n");
+        if (compose_icmp_echo_message(pctx, &icmp_msg) < 0) {
+            *last_errno = errno;
+            break;
+        }
+
+        ssize_t sent_bytes = sendto(
+            pctx->socket->fd,
+            icmp_msg.msg,
+            icmp_msg.msglen,
+            0,
+            (struct sockaddr*)&pctx->dest.addr,
+            pctx->dest.addrlen
+        );
+
+        printf("Bytes prepared: %ld, sent: %ld\n", icmp_msg.msglen, sent_bytes);
+
+        char    tmpbuff[2048] = {0};
+        struct sockaddr_in  src_addr;
+        socklen_t           addrlen = sizeof(src_addr);
+        ssize_t recv_bytes = recvfrom(
+            pctx->socket->fd,
+            tmpbuff,
+            sizeof(tmpbuff),
+            0,
+            (struct sockaddr*)&src_addr,
+            &addrlen
+        );
+
+        printf("Received %ld bytes\n", recv_bytes);
+
+        // printf("Simulating probe sent...\n");
         pctx->probes.sent +=1;
         sleep(1);
     }

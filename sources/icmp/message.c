@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/25 04:08:33 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 06:19:49 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/26 00:38:45 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/26 02:49:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,11 +14,10 @@
 
 /* * =============================== STATIC =============================== * */
 
-/* Headers */
+/* ICMP header */
 
-static struct icmphdr   init_icmp4_echo_hdr(const pingctx_t *pctx) {
+static struct icmphdr   build_icmp4_hdr(const pingctx_t *pctx) {
     assert(pctx);
-
     return (struct icmphdr) {
         .type = ICMP_ECHO,
         .code = 0,
@@ -28,27 +27,34 @@ static struct icmphdr   init_icmp4_echo_hdr(const pingctx_t *pctx) {
     };
 }
 
-static struct icmp6_hdr   init_icmp6_echo_hdr(const pingctx_t *pctx) {
+static struct icmp6_hdr build_icmp6_hdr(const pingctx_t *pctx) {
     assert(pctx);
-
-    struct icmp6_hdr    hdr = {
+    return (struct icmp6_hdr) {
         .icmp6_type = ICMP6_ECHO_REQUEST,
         .icmp6_code = 0,
-        .icmp6_dataun = {{0}},
+        .icmp6_dataun.icmp6_un_data16 = {
+            htons(pctx->config.ident), // id
+            htons(pctx->probes.sent + 1), // sequence
+        },
         .icmp6_cksum = htons(0),
     };
-
-    hdr.icmp6_dataun.icmp6_un_data16[0] = htons(pctx->config.ident); // echo.id
-    hdr.icmp6_dataun.icmp6_un_data16[1] = htons(pctx->probes.sent + 1); // echo.sequence
-
-    return hdr;
 }
 
-/* ICMP message */
+/* ICMP padding */
 
-static size_t   set_padding_in_icmp_msg(const char *hex_pattern, uint8_t *buffer, const size_t bufflen) {
-    assert(buffer);
-    assert(hex_pattern && strchr_non_hex(hex_pattern) == NULL);
+static int  set_timestamp_in_icmp_msg(struct timespec *ts, uint8_t *buffer, const size_t bufflen) {
+    assert(ts && buffer);
+
+    if (bufflen >= sizeof(ts) && clock_gettime(CLOCK_MONOTONIC, ts) < 0) {
+        (void)errno;
+        return -1;
+    }
+    return 0;
+}
+
+static void set_padding_in_icmp_msg(const char *hex_pattern, uint8_t *buffer, const size_t bufflen) {
+    assert(buffer && hex_pattern);
+    assert(strchr_non_hex(hex_pattern) == NULL);
 
     size_t  hex_pattern_len = strlen(hex_pattern);
     size_t  written_bytes = 0, hex_pattern_idx = 0;
@@ -62,85 +68,83 @@ static size_t   set_padding_in_icmp_msg(const char *hex_pattern, uint8_t *buffer
         hex_pattern_idx = (hex_pattern_idx + 2) % hex_pattern_len;
         written_bytes += 1;
     }
-
-    return written_bytes;
 }
+
 
 /* * ============================== EXTERNAL ============================== * */
 
-int compose_icmp_message(const pingctx_t *pctx, icmp_message_t *icmp_msg, int *last_errno) {
-    assert(pctx);
-    assert(icmp_msg);
-    assert(last_errno);
-
+/**
+ * @brief Build an ICMP echo message.
+ * @note Supports both IPv4 and IPv6
+ * @return 0 on success (populates passed `icmp_message_t`) or -1 on failure (errno set).
+*/
+int compose_icmp_echo_message(const pingctx_t *pctx, icmp_message_t *icmp_msg) {
+    assert(pctx && icmp_msg);
     assert(pctx->socket->ai_family == AF_INET || pctx->socket->ai_family == AF_INET6);
-    assert(pctx->config.packet_size >= ICMP_MIN_MESSAGE_SIZE && pctx->config.packet_size <= ICMP_MAX_MESSAGE_SIZE);
 
-    if (!(pctx->socket->ai_family == AF_INET || pctx->socket->ai_family == AF_INET6))
-        return -1;
-    if (pctx->config.packet_size < ICMP_MIN_MESSAGE_SIZE || pctx->config.packet_size > ICMP_MAX_MESSAGE_SIZE)
-        return -1;
+    // ICMP message structure: [ICMP_HDR][PAYLOAD?]
+    //                     <=> [ICMP_HDR][(TIMESTAMP?)(PADDING?)]
 
-    size_t  target_msglen = pctx->config.packet_size;
-    size_t  hdr_position = 0;
-    
+    size_t  hdr_size, payload_size;
+    uint8_t *hdr_start, *timestamp_start, *padding_start, *padding_end;
+
+    memset(icmp_msg, 0, sizeof(*icmp_msg));
     icmp_msg->ai_family = pctx->socket->ai_family;
+
+    // Build ICMP header.
     switch (icmp_msg->ai_family) {
         case AF_INET:
-            icmp_msg->hdr.v4 = init_icmp4_echo_hdr(pctx);
-            // Copy ICMP header (with cksum set at 0) at the start of the ICMP message.
-            if (target_msglen < sizeof(icmp_msg->hdr.v4))
-                return -1;
-            hdr_position = icmp_msg->msglen;
-            memcpy(icmp_msg->msg + icmp_msg->msglen, &icmp_msg->hdr.v4, sizeof(icmp_msg->hdr.v4));
-            icmp_msg->msglen += sizeof(icmp_msg->hdr.v4);
+            icmp_msg->hdr.v4 = build_icmp4_hdr(pctx);
+            hdr_start = icmp_msg->msg;
+            timestamp_start = hdr_start + sizeof(icmp_msg->hdr.v4);
             break;
         case AF_INET6:
-            icmp_msg->hdr.v6 = init_icmp6_echo_hdr(pctx);
-            // Copy ICMP header (with cksum set at 0) at the start of the ICMP message.
-            if (target_msglen < sizeof(icmp_msg->hdr.v6))
-                return -1;
-            hdr_position = icmp_msg->msglen;
-            memcpy(icmp_msg->msg + icmp_msg->msglen, &icmp_msg->hdr.v6, sizeof(icmp_msg->hdr.v6));
-            icmp_msg->msglen += sizeof(icmp_msg->hdr.v6);
+            icmp_msg->hdr.v6 = build_icmp6_hdr(pctx);
+            hdr_start = icmp_msg->msg;
+            timestamp_start = hdr_start + sizeof(icmp_msg->hdr.v6);
             break;
         default:
+            errno = EAFNOSUPPORT;
             return -1;
     }
 
-    // Set timestamp as first element of payload. It helps us keep the ICMP packet stateless. It's maybe set a bit early.
-    {
-        struct timespec ts;
-        if (target_msglen - icmp_msg->msglen < sizeof(ts))
-            return (*icmp_msg = (icmp_message_t){0}), -1;
-        if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0) {
-            *last_errno = errno;
-            return -1;
-        }
-        memcpy(icmp_msg->msg + icmp_msg->msglen, &ts, sizeof(ts));
-        icmp_msg->msglen += sizeof(ts);   
+    hdr_size = timestamp_start - hdr_start;
+    payload_size = pctx->config.payload_size;
+    padding_start = timestamp_start + sizeof(icmp_msg->ts);
+    padding_end = padding_start + payload_size;
+    icmp_msg->msglen = hdr_size + payload_size;
+
+    // Check if ICMP message buffer is big enough.
+    if (icmp_msg->msglen > sizeof(icmp_msg->msg)) {
+        errno = EMSGSIZE;
+        return -1;
     }
 
-    // Pad the rest of the message with a repeating hex_pattern. It helps with debugging.
-    icmp_msg->msglen += set_padding_in_icmp_msg(pctx->config.hex_pattern, icmp_msg->msg + icmp_msg->msglen, target_msglen - icmp_msg->msglen);
+    // Populate ICMP msg with computed field.
+    memcpy(hdr_start, &icmp_msg->hdr, timestamp_start - hdr_start);
+    if (set_timestamp_in_icmp_msg(&icmp_msg->ts, timestamp_start, icmp_msg->msglen - (timestamp_start - hdr_start)) < 0) // Skips if not enough space
+        return -1;
+    set_padding_in_icmp_msg(pctx->config.hex_pattern, padding_start, icmp_msg->msglen - (padding_end - padding_start)); // Skips if not enough space
 
+    // Compute checksum
     switch (icmp_msg->ai_family) {
         case AF_INET:
             // Calculate the checksum now that the payload is filled as expected.
             icmp_msg->hdr.v4.checksum = htons(compute_checksum(icmp_msg->msg, icmp_msg->msglen));
-            // Overwrite the previous header with the one containing the expected checksum value now that it has been calculated.
-            memcpy(icmp_msg->msg + hdr_position, &icmp_msg->hdr.v4, sizeof(icmp_msg->hdr.v4));
+            // Set the computed checksum also in the ICMP message.
+            memcpy(hdr_start + offsetof(struct icmphdr, checksum), &icmp_msg->hdr.v4.checksum, sizeof(icmp_msg->hdr.v4.checksum));
             break;
         case AF_INET6:
-            // TODO: calc checksum for IPv6
+            // Ignored assuming the kernel will calculate it for us if kept at 0.
             break;
         default:
+            errno = EAFNOSUPPORT;
             return -1;
     }
 
-    for (size_t i = 0; i < icmp_msg->msglen; i++)
-        printf("%02X ", icmp_msg->msg[i]);
-    printf("\n");
-
+    // for (size_t i = 0; i < icmp_msg->msglen; i++)
+    //     printf("%02X ", icmp_msg->msg[i]);
+    // printf("\n");
+    
     return 0;
 }

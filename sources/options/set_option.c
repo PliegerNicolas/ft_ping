@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 21:07:31 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:21:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 00:42:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -51,8 +51,7 @@ static picked_option_spec_t set_short_options_until_arg_required(const option_sp
 /* * ============================== EXTERNAL ============================== * */
 
 bool    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg) {
-    assert(option_specs);
-    assert(config);
+    assert(option_specs && config);
     assert(parsed_option.extended_name && (parsed_option.type == OPT_SHORT || parsed_option.type == OPT_LONG));
 
     picked_option_spec_t    picked_opt_spec = {0};

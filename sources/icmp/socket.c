@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:39:19 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 05:37:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 00:41:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -115,8 +115,7 @@ static int  set_icmp_socket_options(const config_t *restrict config, const sock_
  * @return `sock.fd >= 0` indicates success, otherwise failure.
 */
 sock_t  build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype, int *last_errno) {
-    assert(config);
-    assert(last_errno);
+    assert(config && last_errno);
 
     sock_t  sock = {
         .fd = -1,

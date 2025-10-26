@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 05:57:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 02:48:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -73,9 +73,8 @@
 /* * ============================== EXTERNAL ============================== * */
 
 pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const struct addrinfo *ai) {
-    assert(config);
-    assert(sock && sock->fd >= 0);
-    assert(ai);
+    assert(config && sock && ai);
+    assert(sock->fd >= 0);
 
     pingctx_t   ctx = {
         // Socket
@@ -88,7 +87,7 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
         // Immutable state (configuration)
         .config = {
             .ident = getpid(),
-            .packet_size = config->icmp_payload_size,
+            .payload_size = config->icmp_payload_size >= 0 ? config->icmp_payload_size : ICMP_DEFAULT_PAYLOAD_SIZE,
             .preload = config->preload,
             .hex_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",
             .linger_s = 0, // TODO
@@ -104,6 +103,7 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
         .modes = 0,
     };
 
+    // modes bitmask
     ctx.mode_verbose = config->rtf_flood;
     ctx.mode_flood = config->rtf_flood;
     ctx.mode_numeric = config->rtf_numeric;

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 06:09:44 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 02:48:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,7 +67,7 @@ typedef struct ping_context_s {
         unsigned        timout_s; /**< Ignored if ?. Matches `config_t.timeout_secs. Stop pinging after `timeout` seconds. */
         unsigned        linger_s; /**< Ignored if ?. Matches `config_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */
         unsigned        preload; /**< Ignored if 0. Matches `config_t.preload`. Spams `preload` probes before adopting normal behaviour. */
-        unsigned        packet_size;
+        int             payload_size;
         const char      *hex_pattern;
     } config;
     struct {

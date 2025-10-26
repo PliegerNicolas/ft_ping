@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 06:10:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/26 02:46:43 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,7 +74,7 @@
 # define ICMP_MAX_PAYLOAD_SIZE (MAX(ICMP4_MAX_PAYLOAD_SIZE, ICMP6_MAX_PAYLOAD_SIZE))
 # define ICMP_MIN_PAYLOAD_SIZE (MIN(ICMP4_MIN_PAYLOAD_SIZE, ICMP6_MIN_PAYLOAD_SIZE))
 
-// # define ICMP_DEFAULT_PAYLOAD_SIZE (64)
+# define ICMP_DEFAULT_PAYLOAD_SIZE (56)
 
 // // # define MAX_PATTERN_SIZE (16)
 // // # define MAX_WAIT_SEC (10)
@@ -97,13 +97,14 @@ typedef struct ping_context_s pingctx_t; // cf. ping.h
  *          It is heavy on the stack.
 */
 typedef struct icmp_message {
-    int     ai_family;
+    int             ai_family;
     union {
         struct icmphdr      v4;
         struct icmp6_hdr    v6;
     } hdr;
-    size_t  msglen;
-    uint8_t msg[ICMP_MAX_MESSAGE_SIZE];
+    struct timespec ts;
+    size_t          msglen;
+    uint8_t         msg[ICMP_MAX_MESSAGE_SIZE];
 } icmp_message_t;
 
 /* *************************************************************************** */
@@ -125,7 +126,7 @@ uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
 
 // packet.c
 
-int             compose_icmp_message(const pingctx_t *pctx, icmp_message_t *icmp_msg, int *last_errno);
+int             compose_icmp_echo_message(const pingctx_t *pctx, icmp_message_t *icmp_msg);
 
 
 #endif // PING_ICMP_H
