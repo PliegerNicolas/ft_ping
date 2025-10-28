@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/28 07:38:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/28 07:53:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -108,8 +108,9 @@ typedef struct icmp_echo_message_builder_s {
     } header;
     size_t  header_len;
     // Message
-    size_t  message_len;
     size_t  padding_offset;
+    size_t  payload_len;
+    size_t  message_len;
     uint8_t message[ICMP_MAX_MESSAGE_SIZE]; // Can be problematic for some machines as it's big on stack.
 } icmp_echo_msg_builder_t;
 

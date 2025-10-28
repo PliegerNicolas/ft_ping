@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/28 05:34:26 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/28 07:45:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/28 07:54:02 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -69,6 +69,7 @@ static int  upsert_icmp_echo_message_header(struct icmp_echo_message_builder_s *
                 return -1;   
         }
         self->padding_offset += self->header_len;
+        self->message_len = self->header_len + self->payload_len;
     } else {
         switch (ai_family) {
             case AF_INET:
@@ -141,7 +142,7 @@ static void upsert_icmp_echo_message_padding(struct icmp_echo_message_builder_s 
 }
 
 static int  upsert_icmp_echo_message_cksum(struct icmp_echo_message_builder_s *self, const int ai_family) {
-    assert(self && self->header_len > 0);
+    assert(self);
 
     switch (ai_family) {
         case AF_INET:
@@ -171,7 +172,8 @@ void    init_icmp_echo_message_builder(icmp_echo_msg_builder_t *bldr, const size
     if (bldr) {
         *bldr = (icmp_echo_msg_builder_t) {
             .message = {0},
-            .message_len = MIN(msg_len, sizeof(((icmp_echo_msg_builder_t*)0)->message)),
+            .message_len = 0,
+            .payload_len = MIN(msg_len, sizeof(((icmp_echo_msg_builder_t*)0)->message)),
             .padding_offset = 0,
             .header = {{0}},
             .header_len = 0,
