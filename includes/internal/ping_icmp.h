@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/26 02:46:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/28 07:38:48 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,20 +92,26 @@ typedef struct ping_context_s pingctx_t; // cf. ping.h
 
 /* * =============================== STRUCTS =============================== * */
 
-/**
- * @warning As ICMP_MAX_MESSAGE_SIZE is big, try to initialize this only once.
- *          It is heavy on the stack.
-*/
-typedef struct icmp_message {
-    int             ai_family;
+# define HEADER_START 0
+# define TIMESTAMP_START(icmp_echo_msg_builder) (icmp_echo_msg_builder->header_len)
+# define PADDING_START
+typedef struct icmp_echo_message_builder_s {
+    // Builders
+    int     (*upsert_header)(struct icmp_echo_message_builder_s *self, const int ai_family, const uint16_t ident);
+    int     (*upsert_timestamp)(struct icmp_echo_message_builder_s *self);
+    void    (*upsert_padding)(struct icmp_echo_message_builder_s *self, const char *hex_pattern);
+    int     (*upsert_cksum)(struct icmp_echo_message_builder_s *self, const int ai_family);
+    // ICMP header
     union {
         struct icmphdr      v4;
         struct icmp6_hdr    v6;
-    } hdr;
-    struct timespec ts;
-    size_t          msglen;
-    uint8_t         msg[ICMP_MAX_MESSAGE_SIZE];
-} icmp_message_t;
+    } header;
+    size_t  header_len;
+    // Message
+    size_t  message_len;
+    size_t  padding_offset;
+    uint8_t message[ICMP_MAX_MESSAGE_SIZE]; // Can be problematic for some machines as it's big on stack.
+} icmp_echo_msg_builder_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -113,20 +119,20 @@ typedef struct icmp_message {
 
 // addrinfo.c
 
-struct addrinfo build_icmp_addrinfo_hints(const config_t *config);
-bool            is_addrinfo_icmp_capable(const int ai_family, const int ai_socktype, const int ai_protocol);
+struct addrinfo         build_icmp_addrinfo_hints(const config_t *config);
+bool                    is_addrinfo_icmp_capable(const int ai_family, const int ai_socktype, const int ai_protocol);
 
 // socket.c
 
-sock_t          build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype, int *last_errno);
+sock_t                  build_icmp_socket(const config_t *restrict config, const int ai_family, const int ai_socktype, int *last_errno);
 
 // checksum.c
 
-uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
+uint16_t                compute_checksum(const uint8_t *buffer, size_t len);
 
-// packet.c
+// message.c
 
-int             compose_icmp_echo_message(const pingctx_t *pctx, icmp_message_t *icmp_msg);
+void                    init_icmp_echo_message_builder(icmp_echo_msg_builder_t *bldr, const size_t msg_len);
 
 
 #endif // PING_ICMP_H

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/26 02:48:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/28 07:32:23 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -87,6 +87,7 @@ pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const 
         // Immutable state (configuration)
         .config = {
             .ident = getpid(),
+            .max_probes = config->max_sent_probes,
             .payload_size = config->icmp_payload_size >= 0 ? config->icmp_payload_size : ICMP_DEFAULT_PAYLOAD_SIZE,
             .preload = config->preload,
             .hex_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",

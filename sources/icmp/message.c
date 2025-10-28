@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/26 00:38:45 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/26 02:49:11 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/28 05:34:26 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/28 07:45:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,137 +14,171 @@
 
 /* * =============================== STATIC =============================== * */
 
-/* ICMP header */
-
-static struct icmphdr   build_icmp4_hdr(const pingctx_t *pctx) {
-    assert(pctx);
+static struct icmphdr   build_icmp4_header(uint16_t ident) {
     return (struct icmphdr) {
         .type = ICMP_ECHO,
         .code = 0,
-        .un.echo.id = htons(pctx->config.ident),
-        .un.echo.sequence = htons(pctx->probes.sent + 1),
+        .un.echo.id = htons(ident),
+        .un.echo.sequence = htons(1),
         .checksum = htons(0),
     };
 }
 
-static struct icmp6_hdr build_icmp6_hdr(const pingctx_t *pctx) {
-    assert(pctx);
-    return (struct icmp6_hdr) {
+static struct icmp6_hdr   build_icmp6_header(uint16_t ident) {
+    struct icmp6_hdr    hdr = {
         .icmp6_type = ICMP6_ECHO_REQUEST,
         .icmp6_code = 0,
-        .icmp6_dataun.icmp6_un_data16 = {
-            htons(pctx->config.ident), // id
-            htons(pctx->probes.sent + 1), // sequence
-        },
+        .icmp6_dataun = {{0}},
         .icmp6_cksum = htons(0),
     };
+    hdr.icmp6_id = htons(ident);
+    hdr.icmp6_seq = htons(1);
+    return hdr;
 }
-
-/* ICMP padding */
-
-static int  set_timestamp_in_icmp_msg(struct timespec *ts, uint8_t *buffer, const size_t bufflen) {
-    assert(ts && buffer);
-
-    if (bufflen >= sizeof(ts) && clock_gettime(CLOCK_MONOTONIC, ts) < 0) {
-        (void)errno;
-        return -1;
-    }
-    return 0;
-}
-
-static void set_padding_in_icmp_msg(const char *hex_pattern, uint8_t *buffer, const size_t bufflen) {
-    assert(buffer && hex_pattern);
-    assert(strchr_non_hex(hex_pattern) == NULL);
-
-    size_t  hex_pattern_len = strlen(hex_pattern);
-    size_t  written_bytes = 0, hex_pattern_idx = 0;
-    uint8_t high_byte = 0, low_byte = 0;
-
-    while (written_bytes < bufflen) {
-        high_byte = hex_char_to_byte(hex_pattern[hex_pattern_idx]);
-        low_byte = hex_char_to_byte(hex_pattern[(hex_pattern_idx + 1) % hex_pattern_len]);
-        buffer[written_bytes] = (high_byte << 4) | low_byte;
-
-        hex_pattern_idx = (hex_pattern_idx + 2) % hex_pattern_len;
-        written_bytes += 1;
-    }
-}
-
 
 /* * ============================== EXTERNAL ============================== * */
 
-/**
- * @brief Build an ICMP echo message.
- * @note Supports both IPv4 and IPv6
- * @return 0 on success (populates passed `icmp_message_t`) or -1 on failure (errno set).
-*/
-int compose_icmp_echo_message(const pingctx_t *pctx, icmp_message_t *icmp_msg) {
-    assert(pctx && icmp_msg);
-    assert(pctx->socket->ai_family == AF_INET || pctx->socket->ai_family == AF_INET6);
+/* ************************************************************************** */
+/*                                    ECHO                                    */
+/* ************************************************************************** */
 
-    // ICMP message structure: [ICMP_HDR][PAYLOAD?]
-    //                     <=> [ICMP_HDR][(TIMESTAMP?)(PADDING?)]
+/* * =============================== STATIC =============================== * */
 
-    size_t  hdr_size, payload_size;
-    uint8_t *hdr_start, *timestamp_start, *padding_start, *padding_end;
+static int  upsert_icmp_echo_message_header(struct icmp_echo_message_builder_s *self, const int ai_family, const uint16_t ident) {
+    assert(self);
+    assert(ai_family == AF_INET || ai_family == AF_INET6);
+    assert(ident != 0);
 
-    memset(icmp_msg, 0, sizeof(*icmp_msg));
-    icmp_msg->ai_family = pctx->socket->ai_family;
-
-    // Build ICMP header.
-    switch (icmp_msg->ai_family) {
-        case AF_INET:
-            icmp_msg->hdr.v4 = build_icmp4_hdr(pctx);
-            hdr_start = icmp_msg->msg;
-            timestamp_start = hdr_start + sizeof(icmp_msg->hdr.v4);
-            break;
-        case AF_INET6:
-            icmp_msg->hdr.v6 = build_icmp6_hdr(pctx);
-            hdr_start = icmp_msg->msg;
-            timestamp_start = hdr_start + sizeof(icmp_msg->hdr.v6);
-            break;
-        default:
-            errno = EAFNOSUPPORT;
-            return -1;
+    if (ident == 0) {
+        errno = EINVAL; // ident should not be 0.
+        return -1;
     }
 
-    hdr_size = timestamp_start - hdr_start;
-    payload_size = pctx->config.payload_size;
-    padding_start = timestamp_start + sizeof(icmp_msg->ts);
-    padding_end = padding_start + payload_size;
-    icmp_msg->msglen = hdr_size + payload_size;
+    if (self->header_len == 0) {
+        switch(ai_family) {
+            case AF_INET:
+                self->header.v4 = build_icmp4_header(ident);
+                self->header_len = sizeof(self->header.v4);   
+                break;
+            case AF_INET6:
+                self->header.v6 = build_icmp6_header(ident);
+                self->header_len = sizeof(self->header.v6);
+                break;
+            default:
+                errno = EAFNOSUPPORT;
+                return -1;   
+        }
+        self->padding_offset += self->header_len;
+    } else {
+        switch (ai_family) {
+            case AF_INET:
+                if (self->header_len != sizeof(self->header.v4)) {
+                    errno = EINVAL;
+                    return -1;
+                }
+                self->header.v4.un.echo.sequence = htons(ntohs(self->header.v4.un.echo.sequence) + 1);
+                break;
+            case AF_INET6:
+                if (self->header_len != sizeof(self->header.v6)) {
+                    errno = EINVAL;
+                    return -1;
+                }
+                self->header.v6.icmp6_seq = htons(ntohs(self->header.v6.icmp6_seq) + 1);
+                break;
+            default:
+                errno = EAFNOSUPPORT;
+                return -1;
+        }
+    }
 
-    // Check if ICMP message buffer is big enough.
-    if (icmp_msg->msglen > sizeof(icmp_msg->msg)) {
+    if (self->header_len > self->message_len || self->header_len > sizeof(self->message)) {
         errno = EMSGSIZE;
         return -1;
     }
 
-    // Populate ICMP msg with computed field.
-    memcpy(hdr_start, &icmp_msg->hdr, timestamp_start - hdr_start);
-    if (set_timestamp_in_icmp_msg(&icmp_msg->ts, timestamp_start, icmp_msg->msglen - (timestamp_start - hdr_start)) < 0) // Skips if not enough space
-        return -1;
-    set_padding_in_icmp_msg(pctx->config.hex_pattern, padding_start, icmp_msg->msglen - (padding_end - padding_start)); // Skips if not enough space
+    memcpy(self->message, &self->header, self->header_len);
+    return 0;
+}
 
-    // Compute checksum
-    switch (icmp_msg->ai_family) {
+static int  upsert_icmp_echo_message_timestamp(struct icmp_echo_message_builder_s *self) {
+    assert(self && self->header_len > 0);
+
+    if (self->header_len == 0) {
+        errno = EINVAL; // Header should be initialized first.
+        return -1;
+    }
+
+    struct timespec ts;
+    size_t          timestamp_pos = self->header_len;
+
+    // Not enough space to set a timestamp; skip it.
+    if (timestamp_pos + sizeof(ts) > self->message_len)
+        return 0;
+
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0)
+        return -1; // Sets errno via clock_gettime.
+
+    self->padding_offset = self->header_len + sizeof(ts);
+    memcpy(self->message + self->header_len, &ts, sizeof(ts));
+    return 0;
+}
+
+static void upsert_icmp_echo_message_padding(struct icmp_echo_message_builder_s *self, const char *hex_pattern) {
+    assert(self && hex_pattern);
+    assert(strchr_non_hex(hex_pattern) == NULL);
+
+    size_t  hex_pattern_len = strlen(hex_pattern);
+    size_t  padding_idx = self->padding_offset;
+    size_t  hex_pattern_idx = 0;
+
+    while (padding_idx < self->message_len) {
+        const uint8_t   high_byte = hex_char_to_byte(hex_pattern[hex_pattern_idx]);
+        const uint8_t   low_byte = hex_char_to_byte(hex_pattern[(hex_pattern_idx + 1) % hex_pattern_len]);
+        self->message[padding_idx] = (high_byte << 4) | low_byte;
+        hex_pattern_idx = (hex_pattern_idx + 2) % hex_pattern_len;
+        padding_idx += 1;
+    }
+}
+
+static int  upsert_icmp_echo_message_cksum(struct icmp_echo_message_builder_s *self, const int ai_family) {
+    assert(self && self->header_len > 0);
+
+    switch (ai_family) {
         case AF_INET:
-            // Calculate the checksum now that the payload is filled as expected.
-            icmp_msg->hdr.v4.checksum = htons(compute_checksum(icmp_msg->msg, icmp_msg->msglen));
-            // Set the computed checksum also in the ICMP message.
-            memcpy(hdr_start + offsetof(struct icmphdr, checksum), &icmp_msg->hdr.v4.checksum, sizeof(icmp_msg->hdr.v4.checksum));
+            self->header.v4.checksum = htons(compute_checksum(self->message, self->message_len));
+            memcpy(self->message + offsetof(struct icmphdr, checksum), &self->header.v4.checksum, sizeof(self->header.v4.checksum));
             break;
         case AF_INET6:
-            // Ignored assuming the kernel will calculate it for us if kept at 0.
+            self->header.v6.icmp6_cksum = 0; // TODO: check if sufficient.
+            // memcpy(self->message + offsetof(struct icmp6_hdr, icmp6_cksum), &self->header.v6.icmp6_cksum, sizeof(self->header.v6.icmp6_cksum));
             break;
         default:
             errno = EAFNOSUPPORT;
             return -1;
     }
 
-    // for (size_t i = 0; i < icmp_msg->msglen; i++)
-    //     printf("%02X ", icmp_msg->msg[i]);
-    // printf("\n");
-    
     return 0;
+}
+
+/* * ============================== EXTERNAL ============================== * */
+
+void    init_icmp_echo_message_builder(icmp_echo_msg_builder_t *bldr, const size_t msg_len) {
+    assert(bldr);
+    assert(msg_len <= sizeof(((icmp_echo_msg_builder_t*)0)->message));
+
+    // Our ICMP message structure: [ICMP_HDR][PAYLOAD?] <=> [ICMP_HDR][(TIMESTAMP?)(PADDING?)]
+
+    if (bldr) {
+        *bldr = (icmp_echo_msg_builder_t) {
+            .message = {0},
+            .message_len = MIN(msg_len, sizeof(((icmp_echo_msg_builder_t*)0)->message)),
+            .padding_offset = 0,
+            .header = {{0}},
+            .header_len = 0,
+            .upsert_header = &upsert_icmp_echo_message_header,
+            .upsert_timestamp = &upsert_icmp_echo_message_timestamp,
+            .upsert_padding = &upsert_icmp_echo_message_padding,
+            .upsert_cksum = &upsert_icmp_echo_message_cksum,
+        };   
+    }
 }
