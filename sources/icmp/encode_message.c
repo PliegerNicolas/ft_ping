@@ -1,18 +1,20 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   message.c                                          :+:      :+:    :+:   */
+/*   encode_message.c                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/28 05:34:26 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/28 07:54:02 by nplieger         ###   ########.fr       */
+/*   Created: 2025/10/29 06:23:04 by nplieger          #+#    #+#             */
+/*   Updated: 2025/10/29 06:26:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping_icmp.h"
 
 /* * =============================== STATIC =============================== * */
+
+/* ICMP headers */
 
 static struct icmphdr   build_icmp4_header(uint16_t ident) {
     return (struct icmphdr) {
@@ -36,13 +38,7 @@ static struct icmp6_hdr   build_icmp6_header(uint16_t ident) {
     return hdr;
 }
 
-/* * ============================== EXTERNAL ============================== * */
-
-/* ************************************************************************** */
-/*                                    ECHO                                    */
-/* ************************************************************************** */
-
-/* * =============================== STATIC =============================== * */
+/* Upsert */
 
 static int  upsert_icmp_echo_message_header(struct icmp_echo_message_builder_s *self, const int ai_family, const uint16_t ident) {
     assert(self);
@@ -143,6 +139,9 @@ static void upsert_icmp_echo_message_padding(struct icmp_echo_message_builder_s 
 
 static int  upsert_icmp_echo_message_cksum(struct icmp_echo_message_builder_s *self, const int ai_family) {
     assert(self);
+
+    // This function traverses the whole message every time.
+    // We could consider some optimistic optimizations but it's not currently worth my time.
 
     switch (ai_family) {
         case AF_INET:
