@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/28 07:59:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/29 18:39:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -132,9 +132,12 @@ sock_t                  build_icmp_socket(const config_t *restrict config, const
 
 uint16_t                compute_checksum(const uint8_t *buffer, size_t len);
 
-// message.c
+// encode_message.c
 
 void                    init_icmp_echo_message_builder(icmp_echo_msg_builder_t *bldr, const size_t msg_len);
 
+// decode_messabe.c
+
+int                     decode_icmp_echo_reply(const struct msghdr *resp);
 
 #endif // PING_ICMP_H

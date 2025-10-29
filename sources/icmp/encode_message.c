@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/29 06:23:04 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/29 06:26:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/29 17:51:02 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -141,7 +141,7 @@ static int  upsert_icmp_echo_message_cksum(struct icmp_echo_message_builder_s *s
     assert(self);
 
     // This function traverses the whole message every time.
-    // We could consider some optimistic optimizations but it's not currently worth my time.
+    // We could consider some optimisations as some data never changes (padding for example).
 
     switch (ai_family) {
         case AF_INET:

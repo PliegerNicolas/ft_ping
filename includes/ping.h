@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/26 02:48:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2025/10/29 17:43:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -97,8 +97,6 @@ typedef struct ping_context_s {
 /* *************************************************************************** */
 
 /* Global variables */
-
-extern volatile sig_atomic_t    ping_stop;
 
 /* Functions */
 
