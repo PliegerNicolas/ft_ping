@@ -1,0 +1,73 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   socket_options.c                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/03 00:22:26 by nplieger          #+#    #+#             */
+/*   Updated: 2026/02/12 21:36:53 by nplieger         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "ping_icmp.h"
+
+/* * =============================== STATIC =============================== * */
+
+/* * ============================== EXTERNAL ============================== * */
+
+bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
+    assert(sock);
+    assert(sock->fd >= 0);
+
+    // Set receive timeout, to controle the ping loop.
+    struct timeval  tv = { .tv_sec = 1, .tv_usec = 0 };
+    if (setsockopt(sock->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0)
+        return false;
+
+    // Set send timeout, to prevent blocking forever on sends.
+    if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
+        return false;
+
+    // Enable debugging if option set (`options_t.rtf_debug`).
+    if (options->rtf_debug && setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int)) < 0)
+        return false;
+
+    // Bypass routing table if option set.
+    if (options->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
+        return false;
+
+    // TODO: ip timestamp
+
+    // Set IP specific socket options.
+    switch (sock->ai_family) {
+        case AF_INET:
+            // Set hop limit (TTL) if option set.
+            if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &options->time_to_live, sizeof(options->time_to_live)) < 0)
+                return false;
+            // Set type of service if option set.
+            if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TOS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
+                return false;
+            break;
+        case AF_INET6:
+            // Set hop limit (TTL) if option set.
+            if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &options->time_to_live, sizeof(options->time_to_live)) < 0)
+                return false;
+            // Set type of service if option set.
+            if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_TCLASS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
+                return false;
+            // Enable automatic checksum calculation for ICMPv6.
+            // On Linux with IPPROTO_ICMPV6, the kernel handles this automatically.
+            // Attempting to set IPV6_CHECKSUM explicitly may cause EINVAL.
+            /*
+            if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_CHECKSUM, &(int){offsetof(struct icmp6_hdr, icmp6_cksum)}, sizeof(int)) < 0)
+                return false;
+            */
+            break;
+        default:
+            errno = EAFNOSUPPORT;
+            return false;
+    }
+
+    return true;
+}

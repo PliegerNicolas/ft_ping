@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/23 07:52:33 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/01/13 23:49:14 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@
 /* * ============================== EXTERNAL ============================== * */
 
 // 2. **Resolve provided `host_operand` and select best matching desttination address.**. ICMP operates over IP, so only IPv4 (AF_INET) or IPv6 (AF_INET6) addresses are valid.
-// 3. **Create and configure the source socket based on parsed options.** Use `SOCK_RAW` for full control, or `SOCK_DGRAM` as a fallback for unprivileged operation.
+// 3. **Create and optionsure the source socket based on parsed options.** Use `SOCK_RAW` for full control, or `SOCK_DGRAM` as a fallback for unprivileged operation.
 // 4. **Build the ICMP Echo Request message**. If not provided by the OS network stack, build the IP datagram using this ICMP message as its payload.
 // 5. **Send the IP datagram to the target**.
 // 6. **Wait for a reply or any other halting condition.**
@@ -30,12 +30,11 @@
 // 8. **Repeat until the end condition is met or a SIGINT is received (Ctrl+C)**.
 
 int main(int argc, char *argv[]) {
-    const config_t  config = parse_args(argc, argv);
+    const options_t  options = parse_options(argc, argv);
 
-    switch (config.pcntlr_flag) {
+    switch (options.pcntlr_flag) {
         case PROG_CNTLR_DEFAULT:
-            return ping(&config);
-            // return ping(&config);
+            return ping(&options);
         case PROG_CNTLR_HELP:
             fprintf(stdout, "TODO: print_help()\n");
             return EC_SUCCESS;
@@ -46,6 +45,6 @@ int main(int argc, char *argv[]) {
             fprintf(stdout, "TODO: print_version()\n");
             return EC_SUCCESS;
         default:
-            ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", config.pcntlr_flag);
+            ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", options.pcntlr_flag);
     }
 }

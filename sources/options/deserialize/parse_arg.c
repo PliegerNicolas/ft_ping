@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   option.c                                           :+:      :+:    :+:   */
+/*   parse_arg.c                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/07 21:02:04 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:21:31 by nplieger         ###   ########.fr       */
+/*   Created: 2026/01/13 23:45:33 by nplieger          #+#    #+#             */
+/*   Updated: 2026/01/13 23:45:56 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-parsed_opt_t    parse_option(char *arg) {
+parsed_opt_t    parse_arg(char *arg) {
     parsed_opt_t    parsed_option = { .extended_name = NULL, .type = OPT_UNKNOWN };
 
     if (!arg)

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/28 07:32:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/11 22:57:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,100 +14,73 @@
 
 /* * =============================== STATIC =============================== * */
 
-// int set_currtime(struct timespec *ts, int *last_errno) {
-//     assert(ts);
-//     assert(last_errno);
-//     if (clock_gettime(CLOCK_MONOTONIC, ts) == 0)
-//         return 0;
-//     *last_errno = errno;
-//     return -1;
-// }
-
-// /**
-//  * @return `0` if lhts == rhts; `1` if lhts > rhts; `-1` if lths < rhts;
-// */
-// int timespec_cmp(const struct timespec *lhts, const struct timespec *rhts) {
-//     assert(lhts);
-//     assert(rhts);
-//     if (lhts->tv_sec != rhts->tv_sec)
-//         return (lhts->tv_sec > rhts->tv_sec) ? 1 : -1;
-//     if (lhts->tv_nsec != rhts->tv_nsec)
-//         return (lhts->tv_nsec > rhts->tv_nsec) ? 1 : -1;
-//     return 0;
-// }
-
-// int timespec_add(const struct timespec *ts, int seconds, int *last_errno) {
-//     assert(ts);
-//     assert(last_errno);
-
-//     TIME_MAX
-    
-
-//     *last_errno = EOVERFLOW;
-// }
-
-// static struct timespec  timespec_sub(struct timespec *out, struct timespec *in) {
-    
-// }
-
-// static struct timespec   calc_timeout_time(const int timeout_s) {
-//     struct timespec now;
-
-//     if (clock_gettime(, &ts) < 0) {
-//         exit(1); // TODO
-//     }
-
-    
-// }
-
-// static struct timespec   calc_linger_time(const int linger_s) {
-//     struct timespec now;
-
-//     if (clock_gettime(, &ts) < 0) {
-//         exit(1); // TODO
-//     }
-
-    
-// }
-
 /* * ============================== EXTERNAL ============================== * */
 
-pingctx_t   init_ping_context(const config_t *config, const sock_t *sock, const struct addrinfo *ai) {
-    assert(config && sock && ai);
-    assert(sock->fd >= 0);
+/** @note Assumes `pctx->stats.start_time` has been set. */
+bool    ping_timed_out(const pingctx_t *pctx) {
+    assert(pctx);
 
-    pingctx_t   ctx = {
-        // Socket
+    if (pctx->config.timeout_s == 0)
+        return false;
+
+    const double    elapsed_ms = timespec_to_ms(timespec_sub(now(), pctx->stats.start_time));
+    const double    timeout_ms = (double)pctx->config.timeout_s * 1000.0;
+    return elapsed_ms >= timeout_ms;
+}
+
+/**
+ * @note Return value is ceiled up.
+ * @note Assumes `pctx->stats.last_sent_probe_time` has been set.
+*/
+int ping_linger_time_left_ms(const pingctx_t *pctx) {
+    assert(pctx);
+
+    if (pctx->config.linger_s == 0)
+        return 0;
+
+    const double elapsed_ms = timespec_to_ms(timespec_sub(now(), pctx->stats.last_sent_probe_time));
+    const double linger_ms = (double)pctx->config.linger_s * 1000.0;
+    return linger_ms >= elapsed_ms ? (int)CEIL(linger_ms - elapsed_ms) : 0;
+}
+
+bool    enough_probes_sent(const pingctx_t *pctx) {
+    return !pctx || (pctx->config.max_probes && (pctx->probes.sent >= pctx->config.max_probes));
+}
+
+pingctx_t   build_ping_context(
+    const options_t *options,
+    const sock_t *sock,
+    const struct sockaddr *addr,
+    const socklen_t addrlen
+) {
+    assert(sock);
+    assert(options);
+    assert(addr);
+
+    struct sockaddr_storage std_addr = {0};
+
+    if (addrlen <= sizeof(std_addr))
+        memcpy(&std_addr, addr, addrlen);
+
+    return (pingctx_t){
         .socket = sock,
-        // Destination address
         .dest = {
-            .addr = *((struct sockaddr_storage *)ai->ai_addr),
-            .addrlen = ai->ai_addrlen,
+            .addr = std_addr,
+            .addrlen = addrlen,
         },
-        // Immutable state (configuration)
         .config = {
-            .ident = getpid(),
-            .max_probes = config->max_sent_probes,
-            .payload_size = config->icmp_payload_size >= 0 ? config->icmp_payload_size : ICMP_DEFAULT_PAYLOAD_SIZE,
-            .preload = config->preload,
-            .hex_pattern = config->hex_pattern ? config->hex_pattern : "0123456789abcdef",
-            .linger_s = 0, // TODO
-            .timout_s = 0, // TODO
+            .ident = getpid() & 0xFFFF,
+            .max_probes = options->count,
+            .timeout_s = options->timeout_s,
+            .linger_s = options->linger_s,
+            .preload = options->preload,
+            .payload_size = options->size,
+            .hex_pattern = options->hex_pattern,
         },
-        // Mutable state (statistics)
-        .stats = {
-            .tavg = 0,
-            .tmax = 0,
-            .tmin = 0,
-        },
-        // Ping runtime modes
-        .modes = 0,
+        .probes = {0},
+        .stats = {{0}},
+        .mode_verbose = options->rtf_verbose,
+        .mode_flood = options->rtf_flood,
+        .mode_numeric = options->rtf_numeric,
     };
-
-    // modes bitmask
-    ctx.mode_verbose = config->rtf_flood;
-    ctx.mode_flood = config->rtf_flood;
-    ctx.mode_numeric = config->rtf_numeric;
-
-    return ctx;
 }

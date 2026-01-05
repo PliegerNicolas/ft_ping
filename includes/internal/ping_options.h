@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/25 06:11:22 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/11 23:17:43 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,7 +42,7 @@
 
 /**
  * @brief Specifies the different launch modes controlling the application's main behaviour.
- * @note Intended to be used with `config_t.pcntlr_flag`.
+ * @note Intended to be used with `options_t.pcntlr_flag`.
 */
 typedef enum prog_cntlr_flag_e {
     PROG_CNTLR_DEFAULT  = 0,
@@ -51,7 +51,7 @@ typedef enum prog_cntlr_flag_e {
     PROG_CNTLR_USAGE    = 3,
 } prog_cntlr_flag_t;
 
-/** @note Intended to be used with `config_t.ip_timestamp_flag`. */
+/** @note Intended to be used with `options_t.ip_timestamp_flag`. */
 typedef enum ip_timestamp_flag_e {
     IP_TIMESTAMP_TSADDR     = 0,
     IP_TIMESTAMP_TSONLY     = 1,
@@ -72,41 +72,40 @@ typedef enum option_type_e {
 
 /* * =============================== STRUCTS =============================== * */
 
-/* Config */
+/* Options */
 
 /**
- * @brief Holds the runtime configuration of the program.
+ * @brief Holds the runtime options of the program.
 */
-typedef struct config_s {
-    const char          *host_operand;
+typedef struct options_s {
+    prog_cntlr_flag_t   pcntlr_flag;            // How the program should globally behave for it's lifetime.
+    const char          *host_operand;          // The target host to ping (hostname or IP address).
+    unsigned int        count;                  // Number of ICMP packets to send for the program's lifetime.
+    int                 timeout_s;              // Time the program should run since start, in seconds.
+    int                 linger_s;               // Maximum time to wait for a ICMP packet reply, in seconds.
+    // int                 interval_s;             // Minimum time to wait between sending each ICMP packet, in seconds.
+    unsigned int        preload;                // Flood <preload> packets. Then send the rest normally.
+    unsigned int        size;                   // Size in bytes of the ICMP packet's payload.
+    const char          *hex_pattern;           // Pattern with which to fill the remaining bytes of the ICMP packet's payload
+    uint8_t             time_to_live;           // Number of hops (TTL) an ICMP packet can traverse before expiring. It prevents looping forever in case of routing errors.
+    uint8_t             type_of_service;        // A bitmask suggesting the packet's network priority (TOS/DSCP). Interpretation is router-dependent.
+    ip_timestamp_flag_t ip_timestamp_flag;      // How the timestamp should be recorded in the IP header.
 
-    int                 preload;
-    int                 max_sent_probes;
-    int                 timeout_secs;
-    // int                 interval_secs;
-    int                 linger_secs;
-    int                 icmp_payload_size;
-    const char          *hex_pattern;
-    uint8_t             hop_limit; // ttl
-    uint8_t             type_of_system; // tos
-    ip_timestamp_flag_t ip_timestamp_flag;
-
-    prog_cntlr_flag_t   pcntlr_flag;
     union {
-        uint16_t runtime_flags; // Access all bitmask flags at once.
-        struct { // Or access them per value.
-            uint16_t    rtf_ipv4:1;
-            uint16_t    rtf_ipv6:1;
-            uint16_t    rtf_verbose:1;
-            uint16_t    rtf_flood:1;
-            uint16_t    rtf_numeric:1;
-            uint16_t    rtf_ignore_routing:1;
-            uint16_t    rtf_debug:1;
+        uint16_t runtime_flags;                 // Access all bitmask flags at once.
+        struct {                                // Or access them per value.
+            uint16_t    rtf_ipv4:1;             // Use IPv4 protocol only.
+            uint16_t    rtf_ipv6:1;             // Use IPv6 protocol only.
+            uint16_t    rtf_verbose:1;          // Enable verbose output.
+            uint16_t    rtf_flood:1;            // Enable flood mode (send packets as fast as possible. Display is adapted accordingly)
+            uint16_t    rtf_numeric:1;          // Do not resolve hostname. Host operand is treated as a numeric.
+            uint16_t    rtf_ignore_routing:1;   // Bypass the routing table, sending packets directly to hosts on local network interfaces.
+            uint16_t    rtf_debug:1;            // Set the SO_DEBUG socket option.
         };
     };
-} config_t;
+} options_t;
 
-/* Option */
+/* Options parsing */
 
 /**
  * @param name The argument after removing leading dashes.
@@ -137,7 +136,7 @@ typedef struct positional_argument_s {
 
 /* Option specs */
 
-typedef bool    (*set_option_fn)(config_t *config, const matched_opt_t matched_opt, const posarg_t posarg);
+typedef bool    (*set_option_fn)(options_t *config, const matched_opt_t matched_opt, const posarg_t posarg);
 
 typedef struct option_spec_s {
     const char          *long_names[OPTION_MAX_LONG_NAMES];
@@ -158,34 +157,32 @@ typedef struct picked_option_spec_s {
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* config.c */
+parsed_opt_t            parse_arg(char *arg);
 
-void                    init_default_config(config_t *restrict config);
+/* ./default.c */
 
-/* args.c */
+void                    set_default_options(options_t *restrict options);
 
-config_t                parse_args(int argc, char *argv[]);
+/* ./parse_args.c */
 
-/* option_specs.c */
+options_t                parse_options(int argc, char *argv[]);
+
+/* ./specs.c */
 
 const option_spec_t     *get_options();
 
-/* option.c */
-
-parsed_opt_t            parse_option(char *arg);
-
-/* posarg.c */
+/* ./parsing/posarg.c */
 
 bool                    is_argument_expected(const posarg_req_t posarg_requirement);
 bool                    is_posarg_requirement_satisfied(const posarg_t posarg);
 
-/* pick_option.c */
+/* ./parsing/pick_option.c */
 
 picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[], const char *extended_short_opt_name);
 picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[], char *extended_long_opt_name);
 
-/* set_option.c */
+/* ./parsing/set_option.c */
 
-bool                    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg);
+bool                    set_options(const option_spec_t option_specs[], options_t *config, const parsed_opt_t parsed_option, const char *next_arg);
 
 #endif // PING_OPTIONS_H
