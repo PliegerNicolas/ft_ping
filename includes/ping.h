@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/29 17:43:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/11 20:47:28 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,11 @@
 
 # ifndef DEBUG
 #  define DEBUG 0
+# endif
+
+// For getaddrinfo() & co.
+# ifndef _DEFAULT_SOURCE
+#  define _DEFAULT_SOURCE
 # endif
 
 /* *************************************************************************** */
@@ -55,59 +60,50 @@
 
 /* * =============================== STRUCTS =============================== * */
 
-typedef struct ping_context_s {
-    const sock_t    *socket;
-    struct {
-        const struct sockaddr_storage   addr;
-        const socklen_t                 addrlen;
-    } dest;
-    const struct {
-        pid_t           ident;
-        unsigned        max_probes;
-        unsigned        timout_s; /**< Ignored if ?. Matches `config_t.timeout_secs. Stop pinging after `timeout` seconds. */
-        unsigned        linger_s; /**< Ignored if ?. Matches `config_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */
-        unsigned        preload; /**< Ignored if 0. Matches `config_t.preload`. Spams `preload` probes before adopting normal behaviour. */
-        int             payload_size;
-        const char      *hex_pattern;
-    } config;
-    struct {
-        unsigned    sent;
-        // duplicats ?
-        unsigned    received;
-        unsigned    failed;
-        unsigned    timed_out;
-    } probes;
-    struct {
-        size_t  tmin;
-        size_t  tmax;
-        size_t  tavg;
-    } stats;
-    union {
-        uint8_t modes; // Access all bitmask flags at once.
-        struct { // Or access them per value.
-            uint8_t    mode_verbose:1;
-            uint8_t    mode_flood:1;
-            uint8_t    mode_numeric:1;
-        };
-    };
-} pingctx_t;
+/* *************************************************************************** */
+/* *                            GLOBAL VARIABLES                             * */
+/* *************************************************************************** */
+
+extern volatile sig_atomic_t    g_stop_probing;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* Global variables */
+/* ./ping.c */
 
-/* Functions */
+exit_codes_t    ping(const options_t *config);
 
-// ping.c
+/* ./ping_run.c */
 
-exit_codes_t    ping(const config_t *config);
-pingctx_t       init_ping_context(const config_t *config, const sock_t *sock, const struct addrinfo *ai);
-exit_codes_t    ping_run(pingctx_t *pctx, int *last_errno);
+exit_codes_t    ping_run(pingctx_t *pctx);
 
-// privileges.c
+/* ./ping_context.c */
+
+pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
+bool            ping_timed_out(const pingctx_t *pctx);
+int             ping_linger_time_left_ms(const pingctx_t *pctx);
+bool            enough_probes_sent(const pingctx_t *pctx);
+
+/* signal.c */
+
+void            sigint_handler(int signum);
+bool            probing_stopped_manually();
+
+/* ./privileges.c */
 
 void            drop_privileges();
+
+/* ./cmds/help.c */
+
+void            put_help();
+
+/* ./cmds/usage.c */
+
+void            put_usage();
+
+/* ./cmds/version.c */
+
+void            put_version();
 
 #endif // PING_H

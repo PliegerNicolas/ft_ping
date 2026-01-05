@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 01:17:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/01 17:41:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,6 +27,7 @@
 # include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
 # include <stdlib.h> // FOR: strtol()
 # include <ctype.h> // FOR: isspace()
+# include <time.h> // FOR: struct timespec, clock_gettime(), ...
 
 /* Non libc */
 
@@ -38,6 +39,9 @@
 
 # define MAX(a, b) ((a) > (b) ? (a) : (b))
 # define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+# define CEIL(x) ((int)(x) + ((x) > (int)(x)))
+# define FLOOR(x) ((int)(x))
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -67,30 +71,36 @@ typedef struct socket_s {
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* string.c */
+/* ./string.c */
 
-bool        is_empty_str(const char *str);
-size_t      count_leading_chars(const char *arg, const char c, const size_t max);
-char        *split_str_by_char(char *str, const char c);
-const char  *strnbrk(const char *s, const char *chars, size_t len);
-const char  *strrnws(const char *s, size_t len);
-const char  *strrnnws(const char *s, size_t len);
+bool            is_empty_str(const char *str);
+size_t          count_leading_chars(const char *arg, const char c, const size_t max);
+char            *split_str_by_char(char *str, const char c);
+const char      *strnbrk(const char *s, const char *chars, size_t len);
+const char      *strrnws(const char *s, size_t len);
+const char      *strrnnws(const char *s, size_t len);
 
-/* int.c */
+/* ./int.c */
 
-const char  *parse_int(const char *s, int *out);
+const char      *parse_int(const char *s, int *out);
 
-/* char.c */
+/* ./char.c */
 
-bool        is_digit_char(const int c);
-bool        is_alpha_char(const int c);
-bool        is_hex_char(const int c);
-int         to_lower(const int c);
-uint8_t     hex_char_to_byte(const int c);
+bool            is_digit_char(const int c);
+bool            is_alpha_char(const int c);
+bool            is_hex_char(const int c);
+int             to_lower(const int c);
+uint8_t         hex_char_to_byte(const int c);
 
-/* hex.c */
+/* ./hex.c */
 
-const char  *strchr_non_hex(const char *s);
-void        hexstr_to_bytes(const char *hexstr, uint8_t *bytes_buffer, size_t max_bytes);
+const char      *strchr_non_hex(const char *s);
+
+/* ./time.c */
+
+struct timespec now();
+struct timespec timespec_sub(struct timespec right_operand, struct timespec left_operand);
+double          timespec_to_ms(struct timespec ts);
+int             calc_remaining_ms(const struct timespec *start, double duration_ms);
 
 #endif // PING_UTILS_H

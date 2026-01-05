@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 21:07:31 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/26 00:42:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/01/13 23:38:32 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ static inline bool  has_next_arg_been_consumed(const bool posarg_is_next_arg, co
     return posarg_is_next_arg && posarg_consumed;
 }
 
-static picked_option_spec_t set_short_options_until_arg_required(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option) {
+static picked_option_spec_t set_short_options_until_arg_required(const option_spec_t option_specs[], options_t *options, const parsed_opt_t parsed_option) {
     assert(parsed_option.type == OPT_SHORT);
 
     picked_option_spec_t    last_picked_option_spec = {0};
@@ -42,7 +42,7 @@ static picked_option_spec_t set_short_options_until_arg_required(const option_sp
 
         const matched_opt_t matched_option = { .name = last_picked_option_spec.matched_option_name, .type = OPT_SHORT };
         const posarg_t  posarg = { .arg = NULL, .requirement = ARG_NONE };
-        last_picked_option_spec.option_spec->set_option(config, matched_option, posarg);
+        last_picked_option_spec.option_spec->set_option(options, matched_option, posarg);
     }
     
     return last_picked_option_spec;
@@ -50,8 +50,8 @@ static picked_option_spec_t set_short_options_until_arg_required(const option_sp
 
 /* * ============================== EXTERNAL ============================== * */
 
-bool    set_options(const option_spec_t option_specs[], config_t *config, const parsed_opt_t parsed_option, const char *next_arg) {
-    assert(option_specs && config);
+bool    set_options(const option_spec_t option_specs[], options_t *options, const parsed_opt_t parsed_option, const char *next_arg) {
+    assert(option_specs && options);
     assert(parsed_option.extended_name && (parsed_option.type == OPT_SHORT || parsed_option.type == OPT_LONG));
 
     picked_option_spec_t    picked_opt_spec = {0};
@@ -59,7 +59,7 @@ bool    set_options(const option_spec_t option_specs[], config_t *config, const 
     switch(parsed_option.type) {
         case OPT_SHORT:
             // picked_opt_spec = pick_short_option_spec(option_specs, parsed_option.extended_name);
-            picked_opt_spec = set_short_options_until_arg_required(option_specs, config, parsed_option);
+            picked_opt_spec = set_short_options_until_arg_required(option_specs, options, parsed_option);
             break;
         case OPT_LONG:
             picked_opt_spec = pick_long_option_spec(option_specs, parsed_option.extended_name);
@@ -77,7 +77,7 @@ bool    set_options(const option_spec_t option_specs[], config_t *config, const 
     const matched_opt_t matched_option = { .name = picked_opt_spec.matched_option_name, .type = picked_opt_spec.type };
     const posarg_t      posarg = { .arg = selected_posarg, .requirement = picked_opt_spec.extracted_posarg.requirement };
     
-    const bool          consumed_posarg = picked_opt_spec.option_spec->set_option(config, matched_option, posarg);
+    const bool          consumed_posarg = picked_opt_spec.option_spec->set_option(options, matched_option, posarg);
 
     // printf("matched_option: %s (type: %d)\n", matched_option.name, matched_option.type);
     // printf("posarg: %s (req: %d)\n", posarg.arg, posarg.requirement);

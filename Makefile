@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2025/10/29 21:39:14 by nplieger         ###   ########.fr        #
+#    Updated: 2026/02/11 20:42:20 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -59,24 +59,31 @@ SOURCES_FILE_NAMES	:=	main \
 						ping \
 						ping_run \
 						ping_context \
+						signal \
 						privileges \
-						options/config \
-						options/args \
+						options/default \
+						options/options \
 						options/specs \
-						options/option \
-						options/pick_option \
-						options/set_option \
-						options/posarg \
+						options/deserialize/parse_arg \
+						options/deserialize/pick_option \
+						options/deserialize/posarg \
+						options/deserialize/set_option \
 						icmp/socket \
-						icmp/addrinfo \
-						icmp/encode_message \
+						icmp/socket_options \
+						icmp/addrinfo_hint \
 						icmp/checksum \
+						icmp/echo_request_builder \
+						icmp/echo_response_parser \
 						utils/string \
 						utils/char \
 						utils/hex \
 						utils/int \
+						utils/time \
 						error/base \
 						error/options \
+						cmds/help \
+						cmds/usage \
+						cmds/version
 
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))
@@ -195,7 +202,7 @@ all: $(ARTEFACT_NAME)
 $(ARTEFACT_NAME): $(OBJECTS)
 	@$(call linkage_message)
 	@$(CC) $(CFLAGS) $(HEADERS) -o $@ $(OBJECTS) $(LD_FLAGS) $(LIBFT_MINI_LD_FLAGS)
-	@$(call enable_net_capabilities,$(ARTEFACT_NAME))
+# 	@$(call enable_net_capabilities,$(ARTEFACT_NAME))
 # 	@$(call enable_setuid_flag,$(ARTEFACT_NAME))
 	@$(call make_successful)
 
