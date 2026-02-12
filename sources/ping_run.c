@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/08 13:43:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 23:57:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,6 +46,8 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         .events = POLLIN,
         .revents = 0,
     };
+    
+    put_ping_request_line(pctx);
     
     // send ICMP request
     if (!send_icmp_msg(pctx, icmpmsg_bldr))

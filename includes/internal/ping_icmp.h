@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/11 23:17:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 23:54:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -143,6 +143,8 @@ typedef struct ping_context_s {
     struct {
         const struct sockaddr_storage addr;
         const socklen_t addrlen;
+        const char *host_operand;
+        char ip[INET6_ADDRSTRLEN];
     } dest;
     const ping_ctx_config_t config;
     ping_ctx_probes_t probes;

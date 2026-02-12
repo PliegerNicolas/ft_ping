@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/02/11 20:42:20 by nplieger         ###   ########.fr        #
+#    Updated: 2026/02/12 23:28:36 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -81,9 +81,10 @@ SOURCES_FILE_NAMES	:=	main \
 						utils/time \
 						error/base \
 						error/options \
-						cmds/help \
-						cmds/usage \
-						cmds/version
+						out/help \
+						out/usage \
+						out/version \
+						out/ping_report
 
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/11 22:57:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 23:54:38 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,15 +58,16 @@ pingctx_t   build_ping_context(
     assert(addr);
 
     struct sockaddr_storage std_addr = {0};
-
     if (addrlen <= sizeof(std_addr))
         memcpy(&std_addr, addr, addrlen);
 
-    return (pingctx_t){
+    pingctx_t   pctx = {
         .socket = sock,
         .dest = {
             .addr = std_addr,
             .addrlen = addrlen,
+            .host_operand = options->host_operand,
+            .ip = {0},
         },
         .config = {
             .ident = getpid() & 0xFFFF,
@@ -83,4 +84,18 @@ pingctx_t   build_ping_context(
         .mode_flood = options->rtf_flood,
         .mode_numeric = options->rtf_numeric,
     };
+
+    switch (sock->ai_family) {
+        case AF_INET:
+            inet_ntop(sock->ai_family, &((struct sockaddr_in *)&pctx.dest.addr)->sin_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
+            break;
+        case AF_INET6:
+            inet_ntop(sock->ai_family, &((struct sockaddr_in6 *)&pctx.dest.addr)->sin6_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
+            break;
+        default:
+            errno = EAFNOSUPPORT;
+            break;
+    }
+
+    return pctx;
 }

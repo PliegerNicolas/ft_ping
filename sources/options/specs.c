@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 21:55:03 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 22:20:37 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -276,9 +276,9 @@ const option_spec_t *get_options() {
         // `options_t.interval_s`
         // { { "interval" }, "i", ARG_REQUIRED, "stop after sending NUMBER packets", set_interval_opt }, // ❌ TODO: in ping
         // `options_t.size`
-        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt }, // ❌ TODO: in ping
+        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt }, // ✅
         // `options_t.pattern`
-        { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt }, // TODO: in ping
+        { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ❓ TODO: in ping
         // `options_t.time_to_live`
         { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, "specify N as time-to-live", set_time_to_live_opt }, // ✅
         // `options_t.type_of_service`
@@ -287,8 +287,8 @@ const option_spec_t *get_options() {
         { { "ip-timestamp" }, NULL, ARG_REQUIRED, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt }, // ❓
         // `options_t.runtime_flags`
         { { "verbose" }, "v", ARG_NONE, "verbose output", set_verbose_opt }, // ❌
-        { { "ipv4" }, "4", ARG_NONE, "use IPv4", set_ipv4_opt }, // ❌
-        { { "ipv6" }, "6", ARG_NONE, "use IPv6", set_ipv6_opt }, // ❌
+        { { "ipv4" }, "4", ARG_NONE, "use IPv4", set_ipv4_opt }, // ✅
+        { { "ipv6" }, "6", ARG_NONE, "use IPv6", set_ipv6_opt }, // ✅
         { { "flood" }, "f", ARG_NONE, "flood ping (root only)", set_flood_opt }, // ❌ TODO: in ping
         { { "numeric" }, "n", ARG_NONE, "do not resolve host addresses", set_numeric_opt }, // ❌ TODO: in ping
         { { "ignore-routing" }, "r", ARG_NONE, "send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
