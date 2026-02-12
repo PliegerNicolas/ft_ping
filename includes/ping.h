@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/11 20:47:28 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 23:55:45 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,7 @@
 # include <unistd.h> // FOR: setuid(), getuid(), ...
 # include <poll.h> // FOR: poll()...
 # include <signal.h> // FOR: signal()...
+# include <arpa/inet.h> // FOR: inet_ntop()...
 
 /* Non libc */
 
@@ -94,16 +95,21 @@ bool            probing_stopped_manually();
 
 void            drop_privileges();
 
-/* ./cmds/help.c */
+/* ./out/help.c */
 
 void            put_help();
 
-/* ./cmds/usage.c */
+/* ./out/usage.c */
 
 void            put_usage();
 
-/* ./cmds/version.c */
+/* ./out/version.c */
 
 void            put_version();
+
+
+/* ./out/ping_report.c */
+
+void            put_ping_request_line(const pingctx_t *pctx);
 
 #endif // PING_H

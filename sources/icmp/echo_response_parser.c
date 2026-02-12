@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 21:50:34 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/12 23:47:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -110,22 +110,9 @@ static bool  validate_icmp_echo_response(
             break;
     }
 
-    printf("has_valid_cksum: %d (original_cksum: %d, computed_cksum: %d)\n", has_valid_cksum, original_cksum, computed_cksum);
-    printf("has_valid_type: %d\n", has_valid_type);
-    printf("has_valid_code: %d\n", has_valid_code);
-    printf("has_valid_ident: %d\n", has_valid_ident);
-    printf("has_valid_seqnum: %d\n", has_valid_seqnum);
-
     return has_valid_cksum && has_valid_type && has_valid_code && has_valid_ident && has_valid_seqnum;
 }
 
-// TODO: tmp
-static void put_icmp_msg(uint8_t *icmp_msg, size_t icmp_msg_len) {
-    printf("Received ICMP msg (len=%zu):\n", icmp_msg_len);
-    for (size_t i = 0; i < icmp_msg_len; ++i)
-        printf("%02x ", (unsigned char)icmp_msg[i]);
-    printf("\n");
-}
 /* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    parse_icmp_echo_response(const pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) {
@@ -159,8 +146,6 @@ exit_codes_t    parse_icmp_echo_response(const pingctx_t *pctx, const icmpmsg_t 
     icmp_msg = strip_iphdr(recvmsg_buffer, &recv_bytes, pctx->socket->ai_family, icmpmsg_bldr->message_len);
     if (!icmp_msg)
         return EC_ERROR;
-
-    put_icmp_msg(icmp_msg, recv_bytes);
 
     return validate_icmp_echo_response(pctx, icmp_msg, recv_bytes, icmpmsg_bldr) ? EC_SUCCESS : EC_NO_REPLY;
 }

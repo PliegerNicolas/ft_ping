@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 22:03:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/02/13 00:39:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,16 +53,11 @@ exit_codes_t    ping(const options_t *options) {
 
         //TODO keep info in between ping attempts (probes sent specifically)
         pingctx_t pctx = build_ping_context(options, &sock, ai->ai_addr, ai->ai_addrlen);
-        // printf("ai_family: %d, ai_socktype: %d, ai_protocol: %d\n", pctx.socket->ai_family, pctx.socket->ai_socktype, pctx.socket->ai_protocol);
         exit_code = ping_run(&pctx);
         close(sock.fd);
 
         if (exit_code == EC_SUCCESS)
             break;
-
-        // char ip_str[INET6_ADDRSTRLEN];
-        // getnameinfo(ai->ai_addr, ai->ai_addrlen, ip_str, sizeof(ip_str), NULL, 0, NI_NUMERICHOST);
-        // printf("ai_family: %d, ai_socktype: %d, ai_protocol: %d, IP: %s\n", ai->ai_family, ai->ai_socktype, ai->ai_protocol, ip_str);
     }
 
     freeaddrinfo(ai_list);
