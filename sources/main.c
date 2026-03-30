@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/01/13 23:49:14 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/10 23:39:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,14 +36,11 @@ int main(int argc, char *argv[]) {
         case PROG_CNTLR_DEFAULT:
             return ping(&options);
         case PROG_CNTLR_HELP:
-            fprintf(stdout, "TODO: print_help()\n");
-            return EC_SUCCESS;
+            return put_help(), EC_SUCCESS;
         case PROG_CNTLR_USAGE:
-            fprintf(stdout, "TODO: print_usage()\n");
-            return EC_SUCCESS;
+            return put_usage(), EC_SUCCESS;
         case PROG_CNTLR_VERSION:
-            fprintf(stdout, "TODO: print_version()\n");
-            return EC_SUCCESS;
+            return put_version(), EC_SUCCESS;
         default:
             ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", options.pcntlr_flag);
     }

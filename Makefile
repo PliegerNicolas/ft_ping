@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/02/12 23:28:36 by nplieger         ###   ########.fr        #
+#    Updated: 2026/03/30 19:47:39 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -21,7 +21,7 @@ CC					:=	gcc
 CFLAGS				:=	-Wall -Wextra -Werror
 
 # Linkage
-LD_FLAGS			:=
+LD_FLAGS			:= -lm
 
 # Artefact
 ARTEFACT_NAME		:=	$(NAME)
@@ -79,6 +79,7 @@ SOURCES_FILE_NAMES	:=	main \
 						utils/hex \
 						utils/int \
 						utils/time \
+						utils/rtt \
 						error/base \
 						error/options \
 						out/help \

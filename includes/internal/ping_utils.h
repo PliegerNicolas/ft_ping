@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/01 17:41:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/30 19:36:28 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 # include <stddef.h> // FOR: NULL, size_t
 # include <assert.h> // FOR: assert()
 # include <limits.h> // FOR: INT_MAX, INT_MIN
+# include <float.h> // FOR: DBL_MAX, DBL_MIN
 # include <errno.h> // FOR: errno, EINVAL, EPERM, ...
 # include <stdint.h> // FOR: uint8_t, ...
 # include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
@@ -79,6 +80,7 @@ char            *split_str_by_char(char *str, const char c);
 const char      *strnbrk(const char *s, const char *chars, size_t len);
 const char      *strrnws(const char *s, size_t len);
 const char      *strrnnws(const char *s, size_t len);
+size_t          find_start_of_prev_word(const char *str, const size_t start_idx, const size_t max_lookahead);
 
 /* ./int.c */
 
@@ -102,5 +104,11 @@ struct timespec now();
 struct timespec timespec_sub(struct timespec right_operand, struct timespec left_operand);
 double          timespec_to_ms(struct timespec ts);
 int             calc_remaining_ms(const struct timespec *start, double duration_ms);
+
+/* ./stats.c */
+
+double          calc_cumulative_rtt_avg(const double prev_avg_rtt, const double new_rtt, const size_t count);
+double          calc_cumulative_rtt_smean(const double prev_smean, const double new_rtt, const size_t count);
+double          calc_rtt_stddev(const double smean, const double mean, const size_t count);
 
 #endif // PING_UTILS_H

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/13 00:39:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/30 19:05:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -63,3 +63,7 @@ exit_codes_t    ping(const options_t *options) {
     freeaddrinfo(ai_list);
     return exit_code;
 }
+
+
+// first ping x2 average rtt that's weard => due to kernel overhead on retrieval. My current solution ius ok but would be more precise to use embedded timestamp from the pkg.
+// some ctrl+c fks it up.

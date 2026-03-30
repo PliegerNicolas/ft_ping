@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/11 23:17:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/15 00:04:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,6 +31,12 @@
 
 # define OPTIONS_LENGTH (19)
 # define OPTION_MAX_LONG_NAMES (5)
+
+#define POSARG_TYPE_LIST \
+    X(ARG_TYPE_NONE, "NONE") \
+    X(ARG_TYPE_NBR, "NUM") \
+    X(ARG_TYPE_STR, "STR") \
+    X(ARG_TYPE_ENUM, "ENUM")
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -62,6 +68,12 @@ typedef enum positional_argument_requirement_e {
     ARG_OPTIONAL    = 1,
     ARG_REQUIRED    = 2,
 } posarg_req_t;
+
+typedef enum positional_argument_type_e {
+    #define X(name, str) name,
+    POSARG_TYPE_LIST
+    #undef X
+} posarg_type_t;
 
 typedef enum option_type_e {
     OPT_SHORT,
@@ -142,6 +154,7 @@ typedef struct option_spec_s {
     const char          *long_names[OPTION_MAX_LONG_NAMES];
     const char          *short_names;
     const posarg_req_t  posarg_req;
+    const posarg_type_t posarg_type;
     const char          *description;
     const set_option_fn set_option;
 } option_spec_t;
