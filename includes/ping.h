@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 23:55:45 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/30 19:35:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,6 +33,7 @@
 # include <poll.h> // FOR: poll()...
 # include <signal.h> // FOR: signal()...
 # include <arpa/inet.h> // FOR: inet_ntop()...
+# include <ctype.h> // FOR: isspace()
 
 /* Non libc */
 
@@ -85,6 +86,7 @@ pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, 
 bool            ping_timed_out(const pingctx_t *pctx);
 int             ping_linger_time_left_ms(const pingctx_t *pctx);
 bool            enough_probes_sent(const pingctx_t *pctx);
+void            update_stats(pingctx_t *pctx);
 
 /* signal.c */
 
@@ -110,6 +112,8 @@ void            put_version();
 
 /* ./out/ping_report.c */
 
-void            put_ping_request_line(const pingctx_t *pctx);
+void            put_ping_init_line(const pingctx_t *pctx);
+void            put_ping_reply_line(const pingctx_t *pctx);
+void            put_ping_statistics(const pingctx_t *pctx);
 
 #endif // PING_H

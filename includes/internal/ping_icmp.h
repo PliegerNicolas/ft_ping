@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 23:54:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/30 19:29:08 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -133,9 +133,11 @@ typedef struct ping_context_probes_s {
 typedef struct ping_context_stats_s {
     struct timespec start_time;
     struct timespec last_sent_probe_time;
-    size_t          tmin;
-    size_t          tmax;
-    size_t          tavg;
+    struct timespec last_received_probe_time;
+    double          rtt_min;
+    double          rtt_max;
+    double          rtt_avg;
+    double          rtt_smean;
 } ping_ctx_stats_t;
 
 typedef struct ping_context_s {

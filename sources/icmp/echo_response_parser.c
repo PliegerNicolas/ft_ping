@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 23:47:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/15 00:01:48 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,7 +66,7 @@ static bool  validate_icmp_echo_response(
 
     icmphdr_t   *assumed_icmphdr = (icmphdr_t *)icmp_msg;
     uint16_t    original_cksum, computed_cksum;
-    bool        has_valid_cksum, has_valid_type, has_valid_code, has_valid_ident, has_valid_seqnum;
+    bool        has_valid_cksum = false, has_valid_type = false, has_valid_code = false, has_valid_ident = false, has_valid_seqnum = false;
 
     // ICMP message length.
     if (recv_bytes != icmpmsg_bldr->message_len)

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 20:54:27 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/19 19:21:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/15 00:16:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -79,4 +79,12 @@ const char  *strrnnws(const char *s, size_t len) {
         if (!isspace((unsigned char)s[i]))
             return s + i;
     return s;
+}
+
+size_t  find_start_of_prev_word(const char *str, const size_t start_idx, const size_t max_lookahead) {
+    size_t scan_idx = start_idx;
+
+    while (scan_idx > 0 && start_idx - scan_idx < max_lookahead && !isspace(str[scan_idx]))
+        --scan_idx;
+    return scan_idx > 0 && isspace(str[scan_idx]) ? scan_idx + 1 : start_idx;
 }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 23:54:38 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/30 20:36:41 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,6 +47,15 @@ bool    enough_probes_sent(const pingctx_t *pctx) {
     return !pctx || (pctx->config.max_probes && (pctx->probes.sent >= pctx->config.max_probes));
 }
 
+void    update_stats(pingctx_t *pctx) {
+    const double rtt = timespec_to_ms(timespec_sub(pctx->stats.last_received_probe_time, pctx->stats.last_sent_probe_time));
+
+    pctx->stats.rtt_min = MIN(pctx->stats.rtt_min, rtt);
+    pctx->stats.rtt_max = MAX(pctx->stats.rtt_max, rtt);
+    pctx->stats.rtt_avg = calc_cumulative_rtt_avg(pctx->stats.rtt_avg, rtt, pctx->probes.received);
+    pctx->stats.rtt_smean = calc_cumulative_rtt_smean(pctx->stats.rtt_smean, rtt, pctx->probes.received);
+}
+
 pingctx_t   build_ping_context(
     const options_t *options,
     const sock_t *sock,
@@ -79,7 +88,14 @@ pingctx_t   build_ping_context(
             .hex_pattern = options->hex_pattern,
         },
         .probes = {0},
-        .stats = {{0}},
+        .stats = {
+            .last_received_probe_time = {0, 0},
+            .last_sent_probe_time = {0, 0},
+            .rtt_min = DBL_MAX,
+            .rtt_max = DBL_MIN,
+            .rtt_avg = 0.0,
+            .rtt_smean = 0.0,
+        },
         .mode_verbose = options->rtf_verbose,
         .mode_flood = options->rtf_flood,
         .mode_numeric = options->rtf_numeric,

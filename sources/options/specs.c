@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 22:20:37 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/03/15 22:31:34 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -262,37 +262,37 @@ bool    set_debug_opt(options_t *options, const matched_opt_t matched_opt, const
 const option_spec_t *get_options() {
     static const option_spec_t  options[OPTIONS_LENGTH] = {
         // `options_t.pcntlr_flag`
-        { { "help" }, "h?", ARG_NONE, "give this help list", set_help_opt }, // ❌
-        { { "version" }, "V", ARG_NONE, "print program version", set_version_opt }, // ❌
-        { { "usage" }, NULL, ARG_NONE, "give a short usage message", set_usage_opt }, // ❌
+        { { "help" }, "h?", ARG_NONE, ARG_TYPE_NONE, "Give this help list", set_help_opt }, // ✅
+        { { "version" }, "V", ARG_NONE, ARG_TYPE_NONE, "Print program version", set_version_opt }, // ✅
+        { { "usage" }, NULL, ARG_NONE, ARG_TYPE_NONE, "Give a short usage message", set_usage_opt }, // ✅
         // `options_t.preload`
-        { { "preload" }, "l", ARG_REQUIRED, "send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // ❌ TODO: in ping
+        { { "preload" }, "l", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // ❌ TODO: in ping
         // `options_t.count`
-        { { "count" }, "c", ARG_REQUIRED, "stop after sending NUMBER ICMP packets", set_count_opt }, // ❌ TODO: in ping
+        { { "count" }, "c", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after sending NUMBER ICMP packets", set_count_opt }, // ✅
         // `options_t.timeout_s`
-        { { "timeout" }, "w", ARG_REQUIRED, "stop after N seconds", set_timeout_opt }, // ❌ TODO: in ping
+        { { "timeout" }, "w", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after N seconds", set_timeout_opt }, // ❌ TODO: in ping
         // `options_t.linger_s`
-        { { "linger" }, "W", ARG_REQUIRED, "number of seconds to wait for a response", set_linger_opt }, // ❌ TODO: in ping
+        { { "linger" }, "W", ARG_REQUIRED, ARG_TYPE_NBR, "Number of seconds to wait for a response", set_linger_opt }, // ❌ TODO: in ping
         // `options_t.interval_s`
-        // { { "interval" }, "i", ARG_REQUIRED, "stop after sending NUMBER packets", set_interval_opt }, // ❌ TODO: in ping
+        // { { "interval" }, "i", ARG_REQUIRED, "Stop after sending NUMBER packets", set_interval_opt }, // ❌ TODO: in ping
         // `options_t.size`
-        { { "size" }, "s", ARG_REQUIRED, "send NUMBER data octets", set_size_opt }, // ✅
+        { { "size" }, "s", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER data octets", set_size_opt }, // ✅
         // `options_t.pattern`
-        { { "pattern" }, "p", ARG_REQUIRED, "fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ❓ TODO: in ping
+        { { "pattern" }, "p", ARG_REQUIRED, ARG_TYPE_STR, "Fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ❓ TODO: in ping
         // `options_t.time_to_live`
-        { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, "specify N as time-to-live", set_time_to_live_opt }, // ✅
+        { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, ARG_TYPE_NBR, "Specify N as time-to-live", set_time_to_live_opt }, // ✅
         // `options_t.type_of_service`
-        { { "tos" }, "T", ARG_REQUIRED, "set type of service (TOS) to NUM", set_type_of_service_opt }, // ✅
+        { { "tos" }, "T", ARG_REQUIRED, ARG_TYPE_NBR, "Set type of service (TOS) to NUM", set_type_of_service_opt }, // ✅
         // `options_t.ip_timestamp_flag`
-        { { "ip-timestamp" }, NULL, ARG_REQUIRED, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt }, // ❓
+        { { "ip-timestamp" }, NULL, ARG_REQUIRED, ARG_TYPE_ENUM, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt }, // ❓
         // `options_t.runtime_flags`
-        { { "verbose" }, "v", ARG_NONE, "verbose output", set_verbose_opt }, // ❌
-        { { "ipv4" }, "4", ARG_NONE, "use IPv4", set_ipv4_opt }, // ✅
-        { { "ipv6" }, "6", ARG_NONE, "use IPv6", set_ipv6_opt }, // ✅
-        { { "flood" }, "f", ARG_NONE, "flood ping (root only)", set_flood_opt }, // ❌ TODO: in ping
-        { { "numeric" }, "n", ARG_NONE, "do not resolve host addresses", set_numeric_opt }, // ❌ TODO: in ping
-        { { "ignore-routing" }, "r", ARG_NONE, "send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
-        { { "debug" }, "d", ARG_NONE, "set the SO_DEBUG option", set_debug_opt }, // ✅
+        { { "verbose" }, "v", ARG_NONE, ARG_TYPE_NONE, "Verbose output", set_verbose_opt }, // ❌
+        { { "ipv4" }, "4", ARG_NONE, ARG_TYPE_NONE, "Use IPv4", set_ipv4_opt }, // ✅
+        { { "ipv6" }, "6", ARG_NONE, ARG_TYPE_NONE, "Use IPv6", set_ipv6_opt }, // ✅
+        { { "flood" }, "f", ARG_NONE, ARG_TYPE_NONE, "Flood ping (root only)", set_flood_opt }, // ❌ TODO: in ping
+        { { "numeric" }, "n", ARG_NONE, ARG_TYPE_NONE, "Do not resolve host addresses", set_numeric_opt }, // ❌ TODO: in ping
+        { { "ignore-routing" }, "r", ARG_NONE, ARG_TYPE_NONE, "Send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
+        { { "debug" }, "d", ARG_NONE, ARG_TYPE_NONE, "Set the SO_DEBUG option", set_debug_opt }, // ✅
     };
     return options;
 }

@@ -5,17 +5,95 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/02/11 20:39:23 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/11 20:46:35 by nplieger         ###   ########.fr       */
+/*   Created: 2026/03/12 21:09:59 by nplieger          #+#    #+#             */
+/*   Updated: 2026/03/15 00:16:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping.h"
 
+#define SHORT_OPT_FORMATTING_CHARS 4    // "  " + "-" + ",".
+#define LONG_OPT_FORMATTING_CHARS 4     // " " + "--" + " ".
+
+#define SHORT_OPT_COL_WIDTH 6           // Including potential padding, hyphens and separators.
+#define LONG_OPT_COL_WIDTH 24           // Including potential padding, hyphens and separators.
+#define OPT_DESCRIPTION_COL_WIDTH 50
+
+#define MAX_SHORT_OPT_LEN (SHORT_OPT_COL_WIDTH - SHORT_OPT_FORMATTING_CHARS)
+#define MAX_LONG_OPT_LEN (LONG_OPT_COL_WIDTH - LONG_OPT_FORMATTING_CHARS)
+
+#define MAX_WORD_WRAP_LOOKAHEAD ((int)(OPT_DESCRIPTION_COL_WIDTH * 0.25))
+
 /* * =============================== STATIC =============================== * */
+
+static void put_short_options(const char *short_options) {
+    if (!short_options) {
+        printf("%*s", SHORT_OPT_COL_WIDTH, "");
+        return;
+    }
+
+    int right_padding = MAX(SHORT_OPT_COL_WIDTH - SHORT_OPT_FORMATTING_CHARS - MIN(strlen(short_options), MAX_SHORT_OPT_LEN), 0);
+    printf("  -%.*s,%*s", MAX_SHORT_OPT_LEN, short_options, right_padding, "");
+}
+
+static void put_long_option(const char *long_option) {
+    if (!long_option) {
+        printf("%*s", LONG_OPT_COL_WIDTH, "");
+        return;
+    }
+
+    int right_padding = MAX(LONG_OPT_COL_WIDTH - LONG_OPT_FORMATTING_CHARS - MIN(strlen(long_option), MAX_LONG_OPT_LEN), 0);
+    printf(" --%.*s%*s ", MAX_LONG_OPT_LEN, long_option, right_padding, "");
+}
+
+static void put_option_description(const char *description) {
+    size_t  desc_len = strlen(description);
+    int     chars_to_write = 0;
+    bool    unwrapping = false;
+
+    while (desc_len > 0) {
+        chars_to_write = MIN(OPT_DESCRIPTION_COL_WIDTH, desc_len);
+
+        if (chars_to_write == OPT_DESCRIPTION_COL_WIDTH)
+            chars_to_write = find_start_of_prev_word(description, chars_to_write, MAX_WORD_WRAP_LOOKAHEAD);
+
+        if (unwrapping)
+            printf("%*s", SHORT_OPT_COL_WIDTH + LONG_OPT_COL_WIDTH, "");
+        printf("%-.*s\n", chars_to_write, description);
+
+        description += chars_to_write;
+        desc_len -= chars_to_write;
+        unwrapping = true;
+    }
+}
+
+static void put_help_line(const char *short_options, const char *long_option, const char *description) {
+    assert(description);
+    assert(short_options || long_option);
+
+    put_short_options(short_options);
+    put_long_option(long_option);
+    put_option_description(description);
+}
 
 /* * ============================== EXTERNAL ============================== * */
 
+static char *help_intro =
+    "Usage: ft_ping [OPTION...] HOST ...\n"
+    "Send ICMP ECHO_REQUEST packets to network hosts.\n";
+static char *help_outro =
+    "Any long option specificities apply also to it's corresponding short option(s).\n"
+    "Options marked with (root only) are available only to superuser.\n";
+
 void    put_help() {
-    
+    const option_spec_t *options = get_options();
+
+    printf("%s\n", help_intro);
+    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
+        const option_spec_t *opt = &options[i];
+        const char *short_options = opt->short_names;
+        const char *long_options = opt->long_names[0];
+        put_help_line(short_options, long_options, opt->description);
+    }
+    printf("\n%s", help_outro);
 }
