@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/03/30 19:47:39 by nplieger         ###   ########.fr        #
+#    Updated: 2026/04/07 23:02:47 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -74,6 +74,8 @@ SOURCES_FILE_NAMES	:=	main \
 						icmp/checksum \
 						icmp/echo_request_builder \
 						icmp/echo_response_parser \
+						iphdr/auciliary_data \
+						iphdr/size \
 						utils/string \
 						utils/char \
 						utils/hex \

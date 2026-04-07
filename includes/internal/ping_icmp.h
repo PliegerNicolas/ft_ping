@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 19:29:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 23:54:39 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,6 +40,7 @@
 /* Annexe headers */
 # include "ping_error.h"
 # include "ping_options.h"
+# include "ping_iphdr.h"
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -49,10 +50,7 @@
 // - ICMP message: ICMP header + ICMP payload.
 // - ICMP packet: IP header + ICMP message + ICMP payload.
 
-/* Protocols: IPv4 (RFC791), ICMP (RFC792) */
-
-# define IP4_HEADER_SIZE (sizeof(struct iphdr))
-# define IP4_MAX_PAYLOAD_SIZE (UINT16_MAX - IP4_HEADER_SIZE)
+/* Protocols: ICMP (RFC792) */
 
 # define ICMP4_HEADER_SIZE (sizeof(struct icmphdr))
 # define ICMP4_MAX_MESSAGE_SIZE (IP4_MAX_PAYLOAD_SIZE)
@@ -61,10 +59,7 @@
 # define ICMP4_MIN_PAYLOAD_SIZE (0)
 # define ICMP4_MAX_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_MAX_MESSAGE_SIZE)
 
-/* Protocols: IPv6 (RFC8200), and ICMPv6 (RFC4443) */
-
-# define IP6_HEADER_SIZE (sizeof(struct ip6_hdr))
-# define IP6_MAX_PAYLOAD_SIZE (UINT16_MAX)
+/* Protocols: and ICMPv6 (RFC4443) */
 
 # define ICMP6_HEADER_SIZE (sizeof(struct icmp6_hdr))
 # define ICMP6_MAX_PAYLOAD_SIZE (ICMP6_MAX_MESSAGE_SIZE - ICMP6_HEADER_SIZE)
@@ -103,63 +98,9 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
-typedef struct options_s options_t; // cf. ping_options.h
-typedef struct ping_context_s pingctx_t; // cf. ping.h
-
 /* * ================================ ENUMS ================================ * */
 
 /* * =============================== STRUCTS =============================== * */
-
-/* Ping context */
-
-typedef struct ping_context_config_s {
-    uint16_t        ident;
-    unsigned        max_probes;
-    unsigned        timeout_s;      /**< Ignored if ?. Matches `options_t.timeout_secs. Stop pinging after `timeout` seconds. */
-    unsigned        linger_s;       /**< Ignored if ?. Matches `options_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */
-    unsigned        preload;        /**< Ignored if 0. Matches `options_t.preload`. Spams `preload` probes before adopting normal behaviour. */
-    int             payload_size;
-    const char      *hex_pattern;
-} ping_ctx_config_t;
-
-typedef struct ping_context_probes_s {
-    unsigned    sent;
-    // TODO: duplicats ?
-    unsigned    received;
-    unsigned    failed;
-    unsigned    timed_out;
-} ping_ctx_probes_t;
-
-typedef struct ping_context_stats_s {
-    struct timespec start_time;
-    struct timespec last_sent_probe_time;
-    struct timespec last_received_probe_time;
-    double          rtt_min;
-    double          rtt_max;
-    double          rtt_avg;
-    double          rtt_smean;
-} ping_ctx_stats_t;
-
-typedef struct ping_context_s {
-    const sock_t    *socket;
-    struct {
-        const struct sockaddr_storage addr;
-        const socklen_t addrlen;
-        const char *host_operand;
-        char ip[INET6_ADDRSTRLEN];
-    } dest;
-    const ping_ctx_config_t config;
-    ping_ctx_probes_t probes;
-    ping_ctx_stats_t stats;
-    union {
-        uint8_t modes; // Access all bitmask flags at once.
-        struct { // Or access them per value.
-            uint8_t    mode_verbose:1;
-            uint8_t    mode_flood:1;
-            uint8_t    mode_numeric:1;
-        };
-    };
-} pingctx_t;
 
 /* ICMP request */
 
@@ -201,7 +142,7 @@ void            upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingc
 
 /* ./icmp_response_parser.c */
 
-exit_codes_t    parse_icmp_echo_response(const pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr);
+exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr, const uint8_t *icmp_msg, const size_t icmp_msg_len);
 
 /* ./checksum.c */
 

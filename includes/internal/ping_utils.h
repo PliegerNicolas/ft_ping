@@ -6,12 +6,17 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 19:36:28 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 23:04:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef PING_UTILS_H
 # define PING_UTILS_H
+
+// _POSIX_C_SOURCE for POSIX (struct timespec, getaddrinfo, etc.)
+# ifndef _POSIX_C_SOURCE
+#  define _POSIX_C_SOURCE 200809L
+# endif
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
