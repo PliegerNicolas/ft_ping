@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:57 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/20 00:18:54 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 22:16:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,39 +41,50 @@ void    init_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx
 
     switch(pctx->socket->ai_family) {
         case AF_INET:  
-            // Header content.
+            // ICMP header - content
             builder->data.header.v4.type = ICMP_ECHO;
             builder->data.header.v4.code = 0;
             builder->data.header.v4.un.echo.id = htons(pctx->config.ident); 
             builder->data.header.v4.un.echo.sequence = htons(0); // Useless htons call but it makes it clearer.
             builder->data.header.v4.checksum = 0;
-            // Header size
+            // ICMP header - size
             builder->data.header_len = ICMP4_HEADER_SIZE;
             // Payload
             builder->message_len = MIN(sizeof(builder->data.header.v4) + pctx->config.payload_size, ICMP4_MAX_MESSAGE_SIZE);
             memset(icmp_msg_cursor, 0, builder->message_len);
+            // Payload - ICMP header
             memcpy(icmp_msg_cursor, &builder->data.header.v4, builder->data.header_len);
             icmp_msg_cursor += builder->data.header_len;
             break;
         case AF_INET6:
-            // Header content.
+            // ICMP header - content
             builder->data.header.v6.icmp6_type = ICMP6_ECHO_REQUEST;
             builder->data.header.v6.icmp6_code = 0;
             builder->data.header.v6.icmp6_id = htons(pctx->config.ident);
             builder->data.header.v6.icmp6_seq = htons(0); // Useless htons call but it makes it clearer.
             builder->data.header.v6.icmp6_cksum = 0;
-            // Header size
+            // ICMP header - size
             builder->data.header_len = ICMP6_HEADER_SIZE;
             // Payload
             builder->message_len = MIN(sizeof(builder->data.header.v6) + pctx->config.payload_size, ICMP6_MAX_MESSAGE_SIZE);
             memset(icmp_msg_cursor, 0, builder->message_len);
+            // Payload - ICMP header
             memcpy(icmp_msg_cursor, &builder->data.header.v6, builder->data.header_len);
             icmp_msg_cursor += builder->data.header_len;
             break;
         default:
+            errno = EAFNOSUPPORT;
             break;
     }
 
+    // Payload - timestamp
+    if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
+        struct timespec ts = now();
+        memcpy(icmp_msg_cursor, &ts, sizeof(ts));
+        icmp_msg_cursor += sizeof(ts);
+    }
+
+    // Payload - hex pattern (attempt to fill any left over byte).
     const size_t    pattern_len = builder->message_len - (icmp_msg_cursor - builder->message);
     fill_with_hex_pattern(icmp_msg_cursor, pattern_len, pctx->config.hex_pattern);
 };

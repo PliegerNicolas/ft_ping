@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/03 00:22:26 by nplieger          #+#    #+#             */
-/*   Updated: 2026/02/12 21:36:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 22:22:56 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     if (options->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
         return false;
 
-    // TODO: ip timestamp
+    // Enable receiving packet timestamp via ancillary data (SO_TIMESTAMPNS for struct timespec).
+    if (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMPNS, &(int){1}, sizeof(int)) < 0)
+        return false;
 
     // Set IP specific socket options.
     switch (sock->ai_family) {
@@ -48,6 +50,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
             // Set type of service if option set.
             if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TOS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
                 return false;
+            // Enable receiving TTL/Hop Limit of incoming packets, when possible.
+            if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVTTL, &(int){1}, sizeof(int)) < 0)
+                return false;
             break;
         case AF_INET6:
             // Set hop limit (TTL) if option set.
@@ -55,6 +60,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
                 return false;
             // Set type of service if option set.
             if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_TCLASS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
+                return false;
+            // Enable receiving TTL/Hop Limit of incoming packets, when possible.
+            if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVHOPLIMIT, &(int){1}, sizeof(int)) < 0)
                 return false;
             // Enable automatic checksum calculation for ICMPv6.
             // On Linux with IPPROTO_ICMPV6, the kernel handles this automatically.

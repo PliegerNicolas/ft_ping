@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/02/12 22:33:30 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 20:36:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 23:07:44 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,13 +41,12 @@ void    put_ping_reply_line(const pingctx_t *pctx) {
     }
 
     // ttl: retrieve from response.
-    printf("%zu bytes from %s: icmp_seq=%u ttl=%u time=%0.3f ms\n", icmp_msg_bytes, pctx->dest.ip, seq_num, 0, ms);
+    printf("%zu bytes from %s: icmp_seq=%u ttl=%u time=%0.3f ms\n", icmp_msg_bytes, pctx->dest.ip, seq_num, pctx->stats.last_received_ttl, ms);
 }
 
 void    put_ping_statistics(const pingctx_t *pctx) {
-    (void)pctx;
-    // size_t  packet_loss_percent = pctx->probes.sent > 0 ? pctx->probes.received * 100 / pctx->probes.sent : 0;
-    // size_t  packet_received_percent = pctx->probes.sent > 0 ? pctx->probes.received * 100 / pctx->probes.sent : 0; 
+    assert(pctx);
+
     const size_t    lost_packets = pctx->probes.sent - pctx->probes.received;
     const size_t    packet_loss_percentage = pctx->probes.sent > 0 ? lost_packets * 100 / pctx->probes.sent : 0;
     const double    rtt_stddev = calc_rtt_stddev(pctx->stats.rtt_smean, pctx->stats.rtt_avg, pctx->probes.received);

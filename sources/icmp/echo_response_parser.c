@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/15 00:01:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/08 00:18:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,62 +14,24 @@
 
 /* * =============================== STATIC =============================== * */
 
-static size_t   get_iphdr_size(const int ai_family) {
-    assert(ai_family == AF_INET || ai_family == AF_INET6);
-
-    switch (ai_family) {
-        case AF_INET:
-            return IP4_HEADER_SIZE;
-        case AF_INET6:
-            return IP6_HEADER_SIZE;
-        default:
-            errno = EAFNOSUPPORT;
-            return 0;
-    }
-}
-
-/** @note Sometimes the local ip stack responds including the IP header. So we strip it when possible as it isn't needed. */
-static uint8_t  *strip_iphdr(uint8_t *recv_buf, size_t *recv_bytes, const int ai_family, const size_t expected_icmp_msg_len) {
-    assert(recv_buf && recv_bytes);
-    assert(ai_family == AF_INET || ai_family == AF_INET6);
-
-    uint8_t         *icmp_msg = recv_buf;
-    const size_t    iphdr_size = get_iphdr_size(ai_family);
-
-    if (*recv_bytes < expected_icmp_msg_len)
-        return NULL;
-
-    const bool      has_iphdr = *recv_bytes == expected_icmp_msg_len + iphdr_size;
-    const bool      has_valid_length = *recv_bytes == expected_icmp_msg_len || has_iphdr;
-
-    if (!has_valid_length)
-        return NULL;
-    else if (has_iphdr) {
-        *recv_bytes -= iphdr_size;
-        icmp_msg += iphdr_size;
-    }
-
-    return icmp_msg;
-}
-
 /* Validate ICMP request */
 
 static bool  validate_icmp_echo_response(
     const pingctx_t *pctx,
+    const icmpmsg_t *icmpmsg_bldr,
     const uint8_t *icmp_msg,
-    const size_t recv_bytes,
-    const icmpmsg_t *icmpmsg_bldr
+    const size_t icmp_msg_len
 ) {
     assert(pctx);
-    assert(icmp_msg);
     assert(icmpmsg_bldr);
+    assert(icmp_msg);
+    assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
     icmphdr_t   *assumed_icmphdr = (icmphdr_t *)icmp_msg;
     uint16_t    original_cksum, computed_cksum;
     bool        has_valid_cksum = false, has_valid_type = false, has_valid_code = false, has_valid_ident = false, has_valid_seqnum = false;
 
-    // ICMP message length.
-    if (recv_bytes != icmpmsg_bldr->message_len)
+    if (icmp_msg_len == 0 || icmp_msg_len >= ICMP_MAX_MESSAGE_SIZE)
         return false;
 
     switch(pctx->socket->ai_family) {
@@ -77,7 +39,7 @@ static bool  validate_icmp_echo_response(
             // Checksum
             original_cksum = assumed_icmphdr->v4.checksum;
             assumed_icmphdr->v4.checksum = 0;
-            computed_cksum = compute_checksum(icmp_msg, recv_bytes);
+            computed_cksum = compute_checksum(icmp_msg, icmp_msg_len);
             assumed_icmphdr->v4.checksum = original_cksum;
             has_valid_cksum = (computed_cksum == original_cksum);
             // Type
@@ -110,42 +72,42 @@ static bool  validate_icmp_echo_response(
             break;
     }
 
+    // printf("DEBUG: ICMP response validation: cksum %s, type %s, code %s, ident %s, seqnum %s\n",
+    //     has_valid_cksum ? "valid" : "invalid",
+    //     has_valid_type ? "valid" : "invalid",
+    //     has_valid_code ? "valid" : "invalid",
+    //     has_valid_ident ? "valid" : "invalid",
+    //     has_valid_seqnum ? "valid" : "invalid"
+    // );
+
     return has_valid_cksum && has_valid_type && has_valid_code && has_valid_ident && has_valid_seqnum;
+}
+
+static struct timespec  extract_timestamp_from_icmp_payload(const uint8_t *icmp_msg, const size_t icmp_msg_len) {
+    assert(icmp_msg);
+    
+    struct timespec last_sent_icmp_msg = {0};
+    const size_t    icmp_hdr_size = 8; // ICMP header is always 8 bytes for Echo Reply
+
+    if (icmp_msg_len < icmp_hdr_size + sizeof(last_sent_icmp_msg))
+        return last_sent_icmp_msg;
+
+    // The timestamp is in the ICMP payload, which starts exactly after the 8-byte ICMP header.
+    memcpy(&last_sent_icmp_msg, icmp_msg + icmp_hdr_size, sizeof(last_sent_icmp_msg));
+    return last_sent_icmp_msg;
 }
 
 /* * ============================== EXTERNAL ============================== * */
 
-exit_codes_t    parse_icmp_echo_response(const pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) {
+exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr, const uint8_t *icmp_msg, const size_t icmp_msg_len) {
     assert(pctx);
+    assert(icmpmsg_bldr);
+    assert(icmp_msg);
+    assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
-    uint8_t         recvmsg_buffer[ICMP_MAX_MESSAGE_SIZE] = {0};
-    uint8_t         ctrlmsg_buffer[ICMP_MSG_CONTROL_SIZE] = {0};
-    struct msghdr   msg = {
-        .msg_name = (struct sockaddr*)&pctx->dest.addr,
-        .msg_namelen = pctx->dest.addrlen,
-        .msg_iov = &(struct iovec){
-            .iov_base = (void*)recvmsg_buffer,
-            .iov_len = sizeof(recvmsg_buffer),
-        },
-        .msg_iovlen = 1,
-        .msg_control = ctrlmsg_buffer,
-        .msg_controllen = sizeof(ctrlmsg_buffer),
-        .msg_flags = 0,
-    };
-
-    uint8_t *icmp_msg = NULL;
-    size_t  recv_bytes = 0;
-
-    {
-        const ssize_t   recv_bytes_or_error = recvmsg(pctx->socket->fd, &msg, 0); // TODO: flags
-        if (recv_bytes_or_error < 0)
-            return EC_ERROR;
-        recv_bytes = recv_bytes_or_error;
+    const exit_codes_t e_code = validate_icmp_echo_response(pctx, icmpmsg_bldr, icmp_msg, icmp_msg_len) ? EC_SUCCESS : EC_NO_REPLY;
+    if (e_code == EC_SUCCESS) {
+        pctx->stats.last_sent_probe_time = extract_timestamp_from_icmp_payload(icmp_msg, icmp_msg_len);
     }
-
-    icmp_msg = strip_iphdr(recvmsg_buffer, &recv_bytes, pctx->socket->ai_family, icmpmsg_bldr->message_len);
-    if (!icmp_msg)
-        return EC_ERROR;
-
-    return validate_icmp_echo_response(pctx, icmp_msg, recv_bytes, icmpmsg_bldr) ? EC_SUCCESS : EC_NO_REPLY;
+    return e_code;
 }

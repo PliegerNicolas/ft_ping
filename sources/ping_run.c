@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 20:31:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/08 00:17:44 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,6 +36,20 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
     assert(pctx);
     assert(icmpmsg_bldr);
 
+    uint8_t         recvmsg_buffer[ICMP_MAX_MESSAGE_SIZE] = {0};
+    uint8_t         ctrlmsg_buffer[ICMP_MSG_CONTROL_SIZE] = {0};
+    struct msghdr   msg = {
+        .msg_name = (struct sockaddr*)&pctx->dest.addr,
+        .msg_namelen = pctx->dest.addrlen,
+        .msg_iov = &(struct iovec){
+            .iov_base = (void*)recvmsg_buffer,
+            .iov_len = sizeof(recvmsg_buffer),
+        },
+        .msg_iovlen = 1,
+        .msg_control = ctrlmsg_buffer,
+        .msg_controllen = sizeof(ctrlmsg_buffer),
+        .msg_flags = 0,
+    };
     struct pollfd   pollset = {
         .fd = pctx->socket->fd,
         .events = POLLIN,
@@ -60,8 +74,6 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         if (probing_stopped_manually())
             return pctx->probes.received > 0 ? EC_SUCCESS : EC_NO_REPLY;
 
-        printf("linger_until: %d\n", linger_until);
-
         if (poll(&pollset, 1, linger_until) < 0) {
             if (errno == EINTR) { // We have to do this because we have a custom SIGINT handler.
                 g_stop_probing = true;
@@ -69,10 +81,28 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
                 return (pctx->probes.failed += 1), EC_ERROR;
             }
         }
+        
         if (!poll_data_on_socket(pollset.revents))
             continue;
-            
-        switch (parse_icmp_echo_response(pctx, icmpmsg_bldr)) {
+
+        const ssize_t   recv_result = recvmsg(pctx->socket->fd, &msg, 0);
+        if (recv_result < 0)
+            return (pctx->probes.failed += 1), EC_ERROR;
+        size_t    recv_bytes = (size_t)recv_result;
+        const size_t    expected_icmp_msg_len = icmpmsg_bldr->message_len;
+        const size_t    iphdr_size = get_iphdr_size(pctx->socket->ai_family);
+
+        parse_msghdr_anciliary_data(pctx, &msg);
+        if (recv_bytes == (expected_icmp_msg_len + iphdr_size)) {
+            parse_iphdr_anciliary_data(pctx, msg.msg_iov[0].iov_base);
+            // Strip the IP header: always prepended by the kernel for AF_INET + SOCK_RAW.
+            msg.msg_iov[0].iov_base = (uint8_t *)msg.msg_iov[0].iov_base + iphdr_size;
+            msg.msg_iov[0].iov_len -= iphdr_size;
+        } else if (recv_bytes != expected_icmp_msg_len) {
+            return (pctx->probes.failed += 1), EC_ERROR;
+        }
+        
+        switch (parse_icmp_echo_response(pctx, icmpmsg_bldr, msg.msg_iov[0].iov_base, msg.msg_iov[0].iov_len)) {
             case EC_SUCCESS:
                 pctx->stats.last_received_probe_time = now();
                 pctx->probes.received += 1;

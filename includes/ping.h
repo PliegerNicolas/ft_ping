@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 19:35:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/07 23:05:23 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,11 @@
 #  define DEBUG 0
 # endif
 
-// For getaddrinfo() & co.
+// _POSIX_C_SOURCE for POSIX (struct timespec, getaddrinfo, etc.)
+# ifndef _POSIX_C_SOURCE
+#  define _POSIX_C_SOURCE 200809L
+# endif
+// _DEFAULT_SOURCE for BSD/Linux (ICMP headers, etc.)
 # ifndef _DEFAULT_SOURCE
 #  define _DEFAULT_SOURCE
 # endif
