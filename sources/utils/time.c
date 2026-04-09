@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/08 20:52:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 22:21:09 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 21:49:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,10 +35,10 @@ double  timespec_to_ms(struct timespec ts) {
     return ((double)ts.tv_sec * 1000.0) + ((double)ts.tv_nsec / 1000000.0);
 }
 
-/** @note This function returns a `CLOCK_MONOTONIC` based `struct timespec`. */
+/** @note This function returns a `CLOCK_REALTIME` based `struct timespec`. */
 struct timespec now() {
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    clock_gettime(CLOCK_REALTIME, &ts);
     return ts;
 }
 

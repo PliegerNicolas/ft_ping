@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:57 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 22:16:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 20:32:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,7 +78,7 @@ void    init_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx
     }
 
     // Payload - timestamp
-    if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
+    if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(pctx->stats.last_sent_probe_time)) {
         struct timespec ts = now();
         memcpy(icmp_msg_cursor, &ts, sizeof(ts));
         icmp_msg_cursor += sizeof(ts);
@@ -100,8 +100,14 @@ void    upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pc
             // Header
             builder->data.header.v4.un.echo.sequence = htons(ntohs(builder->data.header.v4.un.echo.sequence) + 1);
             builder->data.header.v4.checksum = 0;
-            icmp_msg_cursor += 0;
             memcpy(icmp_msg_cursor, &builder->data.header.v4, builder->data.header_len);
+            icmp_msg_cursor += builder->data.header_len;
+            // Payload - timestamp
+            if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
+                struct timespec ts = now();
+                memcpy(icmp_msg_cursor, &ts, sizeof(ts));
+                icmp_msg_cursor += sizeof(ts);
+            }
             // Checksum
             builder->data.header.v4.checksum = compute_checksum(builder->message, builder->message_len);
             memcpy(builder->message + offsetof(typeof(builder->data.header.v4), checksum), &builder->data.header.v4.checksum, sizeof(builder->data.header.v4.checksum));
@@ -110,8 +116,14 @@ void    upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pc
             // Header
             builder->data.header.v6.icmp6_seq = htons(ntohs(builder->data.header.v6.icmp6_seq) + 1);
             builder->data.header.v6.icmp6_cksum = 0;
-            icmp_msg_cursor += 0;
             memcpy(icmp_msg_cursor, &builder->data.header.v6, builder->data.header_len);
+            icmp_msg_cursor += builder->data.header_len;
+            // Payload - timestamp
+            if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
+                struct timespec ts = now();
+                memcpy(icmp_msg_cursor, &ts, sizeof(ts));
+                icmp_msg_cursor += sizeof(ts);
+            }
             // Checksum
             /*
             *   We do not set the the cksum as the kernel and networkstack takes care of it automatically.
