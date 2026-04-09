@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/08 00:17:44 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 22:32:15 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,11 +57,11 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
     };
     
     // send ICMP request
+    pctx->stats.last_sent_probe_time = now();
     if (!send_icmp_msg(pctx, icmpmsg_bldr))
         return EC_ERROR;
     pctx->probes.sent += 1;
-    pctx->stats.last_sent_probe_time = now();
-    pctx->stats.last_received_probe_time = pctx->stats.last_sent_probe_time;
+    pctx->stats.last_received_probe_time = (struct timespec){0};
     
     while(42) {
         const int   linger_until = ping_linger_time_left_ms(pctx);
@@ -88,23 +88,29 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         const ssize_t   recv_result = recvmsg(pctx->socket->fd, &msg, 0);
         if (recv_result < 0)
             return (pctx->probes.failed += 1), EC_ERROR;
-        size_t    recv_bytes = (size_t)recv_result;
+
+        pctx->stats.last_received_probe_time = (struct timespec){0};
+        parse_msghdr_anciliary_data(pctx, &msg);
+        if (pctx->stats.last_received_probe_time.tv_sec == 0)
+            pctx->stats.last_received_probe_time = now();
+
+        const size_t    recv_bytes = (size_t)recv_result;
         const size_t    expected_icmp_msg_len = icmpmsg_bldr->message_len;
         const size_t    iphdr_size = get_iphdr_size(pctx->socket->ai_family);
+        const uint8_t   *recv_icmp_msg = msg.msg_iov[0].iov_base;
+        size_t          recv_icmp_msg_len = recv_bytes;
 
-        parse_msghdr_anciliary_data(pctx, &msg);
-        if (recv_bytes == (expected_icmp_msg_len + iphdr_size)) {
-            parse_iphdr_anciliary_data(pctx, msg.msg_iov[0].iov_base);
+        if (recv_icmp_msg_len == (expected_icmp_msg_len + iphdr_size)) {
+            parse_iphdr_anciliary_data(pctx, recv_icmp_msg);
             // Strip the IP header: always prepended by the kernel for AF_INET + SOCK_RAW.
-            msg.msg_iov[0].iov_base = (uint8_t *)msg.msg_iov[0].iov_base + iphdr_size;
-            msg.msg_iov[0].iov_len -= iphdr_size;
-        } else if (recv_bytes != expected_icmp_msg_len) {
+            recv_icmp_msg += iphdr_size;
+            recv_icmp_msg_len -= iphdr_size;
+        } else if (recv_icmp_msg_len != expected_icmp_msg_len) {
             return (pctx->probes.failed += 1), EC_ERROR;
         }
         
-        switch (parse_icmp_echo_response(pctx, icmpmsg_bldr, msg.msg_iov[0].iov_base, msg.msg_iov[0].iov_len)) {
+        switch (parse_icmp_echo_response(pctx, icmpmsg_bldr, recv_icmp_msg, recv_icmp_msg_len)) {
             case EC_SUCCESS:
-                pctx->stats.last_received_probe_time = now();
                 pctx->probes.received += 1;
                 update_stats(pctx);
                 return EC_SUCCESS;
@@ -137,16 +143,14 @@ exit_codes_t    ping_main_loop(pingctx_t *pctx, icmpmsg_t *icmpmsg_bldr) {
             break;
 
         upsert_icmp_echo_request_builder(icmpmsg_bldr, pctx);
-
         const exit_codes_t  ecode = ping_probe_loop(pctx, icmpmsg_bldr);
         if (ecode != EC_SUCCESS)
             return ecode; // not sure
-
         put_ping_reply_line(pctx);
+
         sleep(1);
     }
     signal(SIGINT, SIG_DFL);
-
     put_ping_statistics(pctx);
     return pctx->probes.received > 0 ? EC_SUCCESS : EC_NO_REPLY;
 }

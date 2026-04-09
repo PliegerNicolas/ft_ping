@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/02/12 22:33:30 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 23:07:44 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 22:39:39 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,42 +17,42 @@
 /* * ============================== EXTERNAL ============================== * */
 
 void    put_ping_init_line(const pingctx_t *pctx) {
+    assert(pctx);
+
+    const char      *host_operand = pctx->dest.host_operand;
+    const char      *ip_str = pctx->dest.ip;
+    const size_t    icmp_payload_size = pctx->config.payload_size; // Stored as an int. We know it's always positive through options validation.
+    const size_t    packet_size = icmp_payload_size + get_icmphdr_size(pctx->socket->ai_family) + get_iphdr_size(pctx->socket->ai_family);
+    const uint16_t  ident = pctx->config.ident;
+
     if (pctx->mode_verbose) {
-        printf("PING %s (%s): %d data bytes, id %#x = %d\n", pctx->dest.host_operand, pctx->dest.ip, pctx->config.payload_size, pctx->config.ident, pctx->config.ident);
+        printf("PING %s (%s): %ld(%ld) data bytes, id %#x = %d\n", host_operand, ip_str, icmp_payload_size, packet_size, ident, ident);
     } else {
-        printf("PING %s (%s): %d data bytes\n", pctx->dest.host_operand, pctx->dest.ip, pctx->config.payload_size);
+        printf("PING %s (%s): %ld(%ld) data bytes\n", host_operand, ip_str, icmp_payload_size, packet_size);
     }
 }
 
 void    put_ping_reply_line(const pingctx_t *pctx) {
-    const unsigned int  seq_num = MAX(pctx->probes.sent - 1, 0); // -1 as it has already been incremented.
-    const double        ms = timespec_to_ms(timespec_sub(pctx->stats.last_received_probe_time, pctx->stats.last_sent_probe_time));
-    size_t              icmp_msg_bytes = pctx->config.payload_size;
+    assert(pctx);
 
-    switch (pctx->socket->ai_family) {
-        case AF_INET:
-            icmp_msg_bytes += ICMP4_HEADER_SIZE;
-            break;
-        case AF_INET6:
-            icmp_msg_bytes += ICMP6_HEADER_SIZE;
-            break;
-        default:
-            break;
-    }
+    const size_t    icmp_payload_bytes = pctx->config.payload_size; // Stored as an int. We know it's always positive through options validation.
+    const char      *ip_str = pctx->dest.ip;
+    const size_t    sent_probes = pctx->probes.sent;
+    const size_t    ttl = pctx->stats.last_received_ttl;
+    const double    rtt = timespec_to_ms(timespec_sub(pctx->stats.last_received_probe_time, pctx->stats.last_sent_probe_time));
 
-    // ttl: retrieve from response.
-    printf("%zu bytes from %s: icmp_seq=%u ttl=%u time=%0.3f ms\n", icmp_msg_bytes, pctx->dest.ip, seq_num, pctx->stats.last_received_ttl, ms);
+    printf("%zu bytes from %s: icmp_seq=%lu ttl=%lu time=%0.3f ms\n", icmp_payload_bytes, ip_str, sent_probes, ttl, rtt);
 }
 
 void    put_ping_statistics(const pingctx_t *pctx) {
     assert(pctx);
 
     const size_t    lost_packets = pctx->probes.sent - pctx->probes.received;
-    const size_t    packet_loss_percentage = pctx->probes.sent > 0 ? lost_packets * 100 / pctx->probes.sent : 0;
+    const double    packet_loss_percentage = pctx->probes.sent > 0 ? (double)lost_packets * 100.0 / (double)pctx->probes.sent : 0.0;
     const double    rtt_stddev = calc_rtt_stddev(pctx->stats.rtt_smean, pctx->stats.rtt_avg, pctx->probes.received);
 
-    printf("--- %s ping statistics ---\n", pctx->dest.host_operand);
-    printf("%u packets transmitted, %u received, %lu%% packet loss\n", pctx->probes.sent, pctx->probes.received, packet_loss_percentage);
+    printf("\n--- %s ping statistics ---\n", pctx->dest.host_operand);
+    printf("%u packets transmitted, %u received, %g%% packet loss\n", pctx->probes.sent, pctx->probes.received, packet_loss_percentage);
     if (pctx->probes.received > 0)
         printf("round-trip min/avg/max/stddev = %0.3f/%0.3f/%0.3f/%0.3f ms\n", pctx->stats.rtt_min, pctx->stats.rtt_avg, pctx->stats.rtt_max, rtt_stddev);
 }

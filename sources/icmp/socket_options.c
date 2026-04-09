@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/03 00:22:26 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 22:22:56 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 21:51:28 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     if (options->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
         return false;
 
-    // Enable receiving packet timestamp via ancillary data (SO_TIMESTAMPNS for struct timespec).
+    // Enable receiving packet timestamp via ancillary data (SO_TIMESTAMPNS for CLOCK_REALTIME struct timespec).
     if (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMPNS, &(int){1}, sizeof(int)) < 0)
         return false;
 

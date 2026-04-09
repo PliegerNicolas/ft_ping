@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/08 00:18:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 22:31:05 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,7 @@ static bool  validate_icmp_echo_response(
     uint16_t    original_cksum, computed_cksum;
     bool        has_valid_cksum = false, has_valid_type = false, has_valid_code = false, has_valid_ident = false, has_valid_seqnum = false;
 
-    if (icmp_msg_len == 0 || icmp_msg_len >= ICMP_MAX_MESSAGE_SIZE)
+    if (icmp_msg_len == 0 || icmp_msg_len > ICMP_MAX_MESSAGE_SIZE)
         return false;
 
     switch(pctx->socket->ai_family) {
@@ -45,7 +45,7 @@ static bool  validate_icmp_echo_response(
             // Type
             has_valid_type = (assumed_icmphdr->v4.type == ICMP_ECHOREPLY);
             // Code
-            has_valid_code = (assumed_icmphdr->v6.icmp6_code == 0);
+            has_valid_code = (assumed_icmphdr->v4.code == 0);
             // Ident
             has_valid_ident = (assumed_icmphdr->v4.un.echo.id == htons(pctx->config.ident));
             // Sequence number
@@ -83,18 +83,25 @@ static bool  validate_icmp_echo_response(
     return has_valid_cksum && has_valid_type && has_valid_code && has_valid_ident && has_valid_seqnum;
 }
 
-static struct timespec  extract_timestamp_from_icmp_payload(const uint8_t *icmp_msg, const size_t icmp_msg_len) {
+static void parse_icmp_payload(pingctx_t *pctx, const uint8_t *icmp_msg, const size_t icmp_msg_len) {
+    assert(pctx);
     assert(icmp_msg);
-    
-    struct timespec last_sent_icmp_msg = {0};
-    const size_t    icmp_hdr_size = 8; // ICMP header is always 8 bytes for Echo Reply
+    assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
-    if (icmp_msg_len < icmp_hdr_size + sizeof(last_sent_icmp_msg))
-        return last_sent_icmp_msg;
+    const size_t    icmp_hdr_size = get_icmphdr_size(pctx->socket->ai_family);
+    const uint8_t   *icmp_payload_cursor = icmp_msg;
 
-    // The timestamp is in the ICMP payload, which starts exactly after the 8-byte ICMP header.
-    memcpy(&last_sent_icmp_msg, icmp_msg + icmp_hdr_size, sizeof(last_sent_icmp_msg));
-    return last_sent_icmp_msg;
+    // Skip ICMP header.
+    if (icmp_msg_len >= icmp_hdr_size)
+        icmp_payload_cursor += icmp_hdr_size;
+
+    // Extract timestamp from payload if it exists (enough space is available for it to exist).
+    if (icmp_msg_len >= (icmp_payload_cursor - icmp_msg) + sizeof(struct timespec)) {
+        struct timespec last_sent_icmp_msg;
+        memcpy(&last_sent_icmp_msg, icmp_payload_cursor, sizeof(last_sent_icmp_msg));
+        pctx->stats.last_sent_probe_time = last_sent_icmp_msg;
+        icmp_payload_cursor += sizeof(last_sent_icmp_msg);
+    }
 }
 
 /* * ============================== EXTERNAL ============================== * */
@@ -105,9 +112,9 @@ exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpm
     assert(icmp_msg);
     assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
-    const exit_codes_t e_code = validate_icmp_echo_response(pctx, icmpmsg_bldr, icmp_msg, icmp_msg_len) ? EC_SUCCESS : EC_NO_REPLY;
-    if (e_code == EC_SUCCESS) {
-        pctx->stats.last_sent_probe_time = extract_timestamp_from_icmp_payload(icmp_msg, icmp_msg_len);
-    }
-    return e_code;
+    const exit_codes_t  exit_code = validate_icmp_echo_response(pctx, icmpmsg_bldr, icmp_msg, icmp_msg_len) ? EC_SUCCESS : EC_NO_REPLY;
+    if (exit_code != EC_SUCCESS)
+        return exit_code;
+    parse_icmp_payload(pctx, icmp_msg, icmp_msg_len);
+    return EC_SUCCESS;
 }

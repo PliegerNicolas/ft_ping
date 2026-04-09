@@ -6,12 +6,17 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 23:54:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/09 20:40:41 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef PING_ICMP_H
 # define PING_ICMP_H
+
+// _POSIX_C_SOURCE for POSIX (struct timespec, getaddrinfo, etc.)
+# ifndef _POSIX_C_SOURCE
+#  define _POSIX_C_SOURCE 200809L
+# endif
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
@@ -147,5 +152,9 @@ exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpm
 /* ./checksum.c */
 
 uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
+
+/* ./size.c */
+
+size_t          get_icmphdr_size(const int ai_family);
 
 #endif // PING_ICMP_H
