@@ -6,13 +6,12 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/03/30 18:20:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/30 20:20:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 21:56:29 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping_utils.h"
-#include <math.h>
-#include <stdio.h>
+#include <math.h> // TODO: exclude math.h
 
 /* * =============================== STATIC =============================== * */
 

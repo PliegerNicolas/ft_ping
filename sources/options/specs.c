@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/15 22:31:34 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 23:37:18 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -290,7 +290,7 @@ const option_spec_t *get_options() {
         { { "ipv4" }, "4", ARG_NONE, ARG_TYPE_NONE, "Use IPv4", set_ipv4_opt }, // ✅
         { { "ipv6" }, "6", ARG_NONE, ARG_TYPE_NONE, "Use IPv6", set_ipv6_opt }, // ✅
         { { "flood" }, "f", ARG_NONE, ARG_TYPE_NONE, "Flood ping (root only)", set_flood_opt }, // ❌ TODO: in ping
-        { { "numeric" }, "n", ARG_NONE, ARG_TYPE_NONE, "Do not resolve host addresses", set_numeric_opt }, // ❌ TODO: in ping
+        { { "numeric" }, "n", ARG_NONE, ARG_TYPE_NONE, "Do not resolve host addresses", set_numeric_opt }, // ✅
         { { "ignore-routing" }, "r", ARG_NONE, ARG_TYPE_NONE, "Send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
         { { "debug" }, "d", ARG_NONE, ARG_TYPE_NONE, "Set the SO_DEBUG option", set_debug_opt }, // ✅
     };

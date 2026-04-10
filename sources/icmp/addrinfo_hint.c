@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/02 23:15:05 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 21:18:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 18:35:03 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -69,7 +69,7 @@ struct addrinfo build_icmp_addrinfo_hints(const options_t *restrict options) {
         // AI_NUMERICHOST: Not while sending. Only on reception.
         // AI_V4MAPPED: we do not desired to use IPv4 mapped addresses.
         // AI_ALL: we do not desired to use IPv4 mapped addresses.
-        // AI_ADDRoptions: interesting but the loopback address is excluded.
+        // AI_ADDR: interesting but the loopback address is excluded.
         //                For this to be usable, should add a dedicated filter based on options->host_operand.
         // AI_IDN: we do not care about languages in this implementation.
         // AI_CANONIDN: we do not care about languages in this implementation.

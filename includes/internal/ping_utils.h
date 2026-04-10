@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 23:04:47 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 23:12:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,6 +34,10 @@
 # include <stdlib.h> // FOR: strtol()
 # include <ctype.h> // FOR: isspace()
 # include <time.h> // FOR: struct timespec, clock_gettime(), ...
+# include <sys/socket.h> // For getnameinfo(), ...
+# include <arpa/inet.h> // For inet_ntop(), ...
+# include <netdb.h> // For NI_MAXHOST
+
 
 /* Non libc */
 
@@ -48,6 +52,10 @@
 
 # define CEIL(x) ((int)(x) + ((x) > (int)(x)))
 # define FLOOR(x) ((int)(x))
+
+# ifndef NI_MAXHOST
+#  define NI_MAXHOST 1025
+# endif
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -115,5 +123,10 @@ int             calc_remaining_ms(const struct timespec *start, double duration_
 double          calc_cumulative_rtt_avg(const double prev_avg_rtt, const double new_rtt, const size_t count);
 double          calc_cumulative_rtt_smean(const double prev_smean, const double new_rtt, const size_t count);
 double          calc_rtt_stddev(const double smean, const double mean, const size_t count);
+
+/* ./net.c */
+
+void            resolve_ip(const int ai_family, const struct sockaddr_storage *addr, char *ip_str, const size_t ip_str_size);
+void            resolve_fqdn(const struct sockaddr_storage *addr, const socklen_t addrlen, char *host_str, const size_t host_str_size);
 
 #endif // PING_UTILS_H

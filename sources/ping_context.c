@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 22:00:37 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 23:14:05 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -73,10 +73,11 @@ pingctx_t   build_ping_context(
     pingctx_t   pctx = {
         .socket = sock,
         .dest = {
-            .addr = std_addr,
-            .addrlen = addrlen,
-            .host_operand = options->host_operand,
-            .ip = {0},
+            .sockaddr = std_addr,
+            .sockaddr_len = addrlen,
+            .input_host = options->host_operand,
+            .resolved_fqdn = {0},
+            .resolved_ip = {0},
         },
         .config = {
             .ident = getpid() & 0xFFFF,
@@ -101,17 +102,25 @@ pingctx_t   build_ping_context(
         .mode_numeric = options->rtf_numeric,
     };
 
-    switch (sock->ai_family) {
-        case AF_INET:
-            inet_ntop(sock->ai_family, &((struct sockaddr_in *)&pctx.dest.addr)->sin_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
-            break;
-        case AF_INET6:
-            inet_ntop(sock->ai_family, &((struct sockaddr_in6 *)&pctx.dest.addr)->sin6_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
-            break;
-        default:
-            errno = EAFNOSUPPORT;
-            break;
-    }
+    // Save ai_canonname
+    // Resolve IP
+    // Resolve FQDN
+
+    resolve_ip(sock->ai_family, &pctx.dest.sockaddr, pctx.dest.resolved_ip, sizeof(pctx.dest.resolved_ip));
+    if (!pctx.mode_numeric)
+        resolve_fqdn(&pctx.dest.sockaddr, pctx.dest.sockaddr_len, pctx.dest.resolved_fqdn, sizeof(pctx.dest.resolved_fqdn));
+
+    // switch (sock->ai_family) {
+    //     case AF_INET:
+    //         inet_ntop(sock->ai_family, &((struct sockaddr_in *)&pctx.dest.sockaddr)->sin_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
+    //         break;
+    //     case AF_INET6:
+    //         inet_ntop(sock->ai_family, &((struct sockaddr_in6 *)&pctx.dest.sockaddr)->sin6_addr, pctx.dest.ip, sizeof(pctx.dest.ip));
+    //         break;
+    //     default:
+    //         errno = EAFNOSUPPORT;
+    //         break;
+    // }
 
     return pctx;
 }
