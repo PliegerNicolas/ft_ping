@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/07 23:05:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 23:36:29 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -119,5 +119,9 @@ void            put_version();
 void            put_ping_init_line(const pingctx_t *pctx);
 void            put_ping_reply_line(const pingctx_t *pctx);
 void            put_ping_statistics(const pingctx_t *pctx);
+
+/* ./out/dump.c */
+
+void            iphdr_dump(const int ai_family, const uint8_t *iphdr_buffer, const size_t iphdr_buffer_len);
 
 #endif // PING_H

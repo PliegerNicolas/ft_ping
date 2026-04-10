@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 22:32:15 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/10 22:55:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,8 +20,8 @@ static inline bool  send_icmp_msg(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr
         icmpmsg_bldr->message,
         icmpmsg_bldr->message_len,
         0,
-        (struct sockaddr*)&pctx->dest.addr,
-        pctx->dest.addrlen
+        (struct sockaddr*)&pctx->dest.sockaddr,
+        pctx->dest.sockaddr_len
     );
     return sent_bytes >= 0;
 }
@@ -39,8 +39,8 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
     uint8_t         recvmsg_buffer[ICMP_MAX_MESSAGE_SIZE] = {0};
     uint8_t         ctrlmsg_buffer[ICMP_MSG_CONTROL_SIZE] = {0};
     struct msghdr   msg = {
-        .msg_name = (struct sockaddr*)&pctx->dest.addr,
-        .msg_namelen = pctx->dest.addrlen,
+        .msg_name = (struct sockaddr*)&pctx->dest.sockaddr,
+        .msg_namelen = pctx->dest.sockaddr_len,
         .msg_iov = &(struct iovec){
             .iov_base = (void*)recvmsg_buffer,
             .iov_len = sizeof(recvmsg_buffer),
