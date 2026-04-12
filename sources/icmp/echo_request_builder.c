@@ -6,28 +6,37 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:57 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 20:32:22 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/12 22:09:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping_icmp.h"
+#include <stdint.h>
 
 /* * =============================== STATIC =============================== * */
 
-static void fill_with_hex_pattern(uint8_t *msg, size_t msg_len, const char *hex_pattern) {
-    assert(msg && hex_pattern);
-    assert(strchr_non_hex(hex_pattern) == NULL);
+static void fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_len, const char *hex_pattern) {
+    assert(buffer);
 
-    size_t  hex_pattern_len = strlen(hex_pattern);
-    size_t  padding_idx = 0;
-    size_t  hex_pattern_idx = 0;
+    if (buffer_len == 0)
+        return;
 
-    while (padding_idx < msg_len) {
-        const uint8_t   high_byte = hex_char_to_byte(hex_pattern[hex_pattern_idx]);
-        const uint8_t   low_byte = hex_char_to_byte(hex_pattern[(hex_pattern_idx + 1) % hex_pattern_len]);
-        msg[padding_idx] = (high_byte << 4) | low_byte;
-        hex_pattern_idx = (hex_pattern_idx + 2) % hex_pattern_len;
-        padding_idx += 1;
+    uint8_t *buffer_cursor = buffer;
+    size_t  leftover_bytes = buffer_len;
+    
+    if (hex_pattern) {
+        const size_t    hex_pattern_len = strlen(hex_pattern);
+        while (leftover_bytes > 0) {
+            const size_t    expected_hex_chars = MIN(leftover_bytes * 2, hex_pattern_len);
+            const size_t    written_bytes = hexstr_to_bytearray(hex_pattern, expected_hex_chars, buffer_cursor, leftover_bytes);
+            leftover_bytes -= written_bytes;
+            buffer_cursor += written_bytes;
+        }
+    } else {
+        const size_t byte_maximum_value = UINT8_MAX + 1;
+        while (leftover_bytes > 0)
+            for (size_t i = 0; i < byte_maximum_value && leftover_bytes > 0; i++, leftover_bytes--)
+                *buffer_cursor++ = (uint8_t)i;
     }
 }
 
@@ -84,9 +93,9 @@ void    init_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx
         icmp_msg_cursor += sizeof(ts);
     }
 
-    // Payload - hex pattern (attempt to fill any left over byte).
-    const size_t    pattern_len = builder->message_len - (icmp_msg_cursor - builder->message);
-    fill_with_hex_pattern(icmp_msg_cursor, pattern_len, pctx->config.hex_pattern);
+    // Payload - hex pattern
+    const size_t    leftover_bytes = builder->message_len - (icmp_msg_cursor - builder->message);
+    fill_buffer_with_hex_pattern(icmp_msg_cursor, leftover_bytes, pctx->config.hex_pattern);
 };
 
 void    upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx) {

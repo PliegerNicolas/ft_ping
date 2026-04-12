@@ -1,45 +1,46 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   dump.c                                             :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/04/10 23:28:45 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 23:35:32 by nplieger         ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
+// /* ************************************************************************** */
+// /*                                                                            */
+// /*                                                        :::      ::::::::   */
+// /*   dump.c                                             :+:      :+:    :+:   */
+// /*                                                    +:+ +:+         +:+     */
+// /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
+// /*                                                +#+#+#+#+#+   +#+           */
+// /*   Created: 2026/04/10 23:28:45 by nplieger          #+#    #+#             */
+// /*   Updated: 2026/04/11 22:36:16 by nplieger         ###   ########.fr       */
+// /*                                                                            */
+// /* ************************************************************************** */
 
-#include "ping.h"
+// #include "ping.h"
 
-/* * =============================== STATIC =============================== * */
+// /* * =============================== STATIC =============================== * */
 
-/* * ============================== EXTERNAL ============================== * */
+// static void print_chunked(const char *str, const size_t str_len, const size_t chunk_size) {
+//     for (size_t i = 0; i < str_len; i += chunk_size)
+//         printf(" %.*s", (int)chunk_size, str + i);
+//     printf("\n");
+// };
 
-void    iphdr_dump(const int ai_family, const uint8_t *iphdr_buffer, const size_t iphdr_buffer_len) {
-    assert(ai_family == AF_INET || ai_family == AF_INET6);
-    assert(iphdr_buffer);
-    assert(iphdr_buffer_len >= get_iphdr_size(ai_family));
+// /* * ============================== EXTERNAL ============================== * */
 
-// IP Hdr Dump:
-//  4500 0054 127f 4000 3f01 b1dd ac13 0002 3625 9512 
-// Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src	Dst	Data
-//  4  5  00 0054 127f   2 0000  3f  01 b1dd 172.19.0.2  54.37.149.18 
+// void    iphdr_dump(const uint8_t *iphdr_buffer, const size_t iphdr_buffer_len) {
+//     assert(iphdr_buffer);
+//     assert(iphdr_buffer_len >= IP_MIN_HEADER_SIZE && iphdr_buffer_len <= IP_MAX_HEADER_SIZE);
 
+//     char    hex_buffer[IP_MAX_HEADER_SIZE * 2 + 1] = {0};
+//     bytearray_to_hexstr(iphdr_buffer, iphdr_buffer_len, hex_buffer, sizeof(hex_buffer));
 
-    switch(ai_family) {
-        case AF_INET:
+//     // IP Hdr Dump:
+//     //  4500 0054 127f 4000 3f01 b1dd ac13 0002 3625 9512 
+//     // Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src	Dst	Data
+//     //  4  5  00 0054 127f   2 0000  3f  01 b1dd 172.19.0.2  54.37.149.18 
 
-            break;
-        case AF_INET6:
-            break;
-        default:
-            errno = EAFNOSUPPORT;
-            break;
-    }
+//     // In hex each byte is represented by 2 chars.
 
-    printf("IP Hdr Dump:\n");
-    printf(" 4500 0054 1482 4000 3f01 afda ac13 0002 3625 9512\n");   
-    printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src	Dst	Data\n");
-    printf(" 4  5  00 0054 1482   2 0000  3f  01 afda 172.19.0.2  54.37.149.18\n");
-}
+//     printf("IP Hdr Dump:\n");
+//     print_chunked(hex_buffer, sizeof(hex_buffer) - 1, 4);
+//     printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src	Dst	Data\n");
+//     printf(" ")
+//     // printf(" 4500 0054 1482 4000 3f01 afda ac13 0002 3625 9512\n");   
+//     // printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src	Dst	Data\n");
+//     // printf(" 4  5  00 0054 1482   2 0000  3f  01 afda 172.19.0.2  54.37.149.18\n");
+// }

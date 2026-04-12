@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/09 16:12:59 by nplieger          #+#    #+#             */
-/*   Updated: 2025/10/24 01:48:03 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/12 19:00:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,4 +22,38 @@ const char  *strchr_non_hex(const char *s) {
     while (*s && is_hex_char((unsigned char)*s))
         s++;
     return *s ? s : NULL;
+}
+
+
+size_t  bytearray_to_hexstr(const uint8_t *bytes, const size_t bytes_len, char *hex_str_buffer, const size_t hex_str_buffer_len) {
+    static const char   *hex_base = "0123456789abcdef";
+
+    if (!bytes || !hex_str_buffer)
+        return 0;
+    else if (bytes_len * 2 + 1 > hex_str_buffer_len)
+        return (errno = ERANGE), 0;
+
+    for (size_t i = 0; i < bytes_len; i++) {
+        const size_t offset = i * 2;
+        hex_str_buffer[offset] = hex_base[bytes[i] >> 4];
+        hex_str_buffer[offset + 1] = hex_base[bytes[i] & 0x0F];
+    }
+    hex_str_buffer[bytes_len * 2] = '\0';
+    return bytes_len * 2;
+}
+
+size_t  hexstr_to_bytearray(const char *hex_str, const size_t hex_str_len, uint8_t *bytes_buffer, const size_t bytes_buffer_len) {
+    if (!hex_str || !bytes_buffer)
+        return 0;
+    else if ((hex_str_len + 1) / 2 > bytes_buffer_len)
+        return (errno = ERANGE), 0;
+    else if (strchr_non_hex(hex_str))
+        return (errno = EINVAL), 0;
+
+    size_t i = 0;
+    for (; i < hex_str_len / 2; i++)
+        bytes_buffer[i] = (hex_char_to_byte(hex_str[i * 2]) << 4) | hex_char_to_byte(hex_str[i * 2 + 1]);
+    if (hex_str_len % 2 != 0)
+        bytes_buffer[i++] = hex_char_to_byte(hex_str[hex_str_len - 1]) << 4;
+    return i;
 }

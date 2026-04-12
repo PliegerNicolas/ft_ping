@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:57:05 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 22:48:30 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/11 11:10:30 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,6 +49,11 @@
 # define IP6_MAX_PAYLOAD_SIZE (UINT16_MAX)
 
 /* Protocols: common */
+
+# define IP_MIN_HEADER_SIZE (MIN(IP4_HEADER_SIZE, IP6_HEADER_SIZE))
+# define IP_MAX_HEADER_SIZE (MAX(IP4_HEADER_SIZE, IP6_HEADER_SIZE))
+# define IP_MAX_PAYLOAD_SIZE (MAX(IP4_MAX_PAYLOAD_SIZE, IP6_MAX_PAYLOAD_SIZE))
+# define IP_MIN_PAYLOAD_SIZE (MIN(IP4_MIN_PAYLOAD_SIZE, IP6_MIN_PAYLOAD_SIZE))
 
 # define ICMP_MSG_CONTROL_SIZE (512)
 

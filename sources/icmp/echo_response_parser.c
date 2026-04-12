@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 22:31:05 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/12 21:56:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,13 @@ static bool  validate_icmp_echo_response(
     assert(icmpmsg_bldr);
     assert(icmp_msg);
     assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
+
+    // Debug: Dump ICMP message bytes
+    printf("==============================\n");
+    fprintf(stderr, "ICMP MSG (%zu bytes): ", icmp_msg_len);
+    for (size_t dbg_i = 0; dbg_i < icmp_msg_len; ++dbg_i)
+        fprintf(stderr, "%02x ", icmp_msg[dbg_i]);
+    fprintf(stderr, "\n");
 
     icmphdr_t   *assumed_icmphdr = (icmphdr_t *)icmp_msg;
     uint16_t    original_cksum, computed_cksum;
