@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 22:55:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/12 19:01:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -102,7 +102,7 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
 
         if (recv_icmp_msg_len == (expected_icmp_msg_len + iphdr_size)) {
             parse_iphdr_anciliary_data(pctx, recv_icmp_msg);
-            // Strip the IP header: always prepended by the kernel for AF_INET + SOCK_RAW.
+            // Strip the IP header. It is pretended for SOCK_RAW but not SOCK_DGRAM sockets.
             recv_icmp_msg += iphdr_size;
             recv_icmp_msg_len -= iphdr_size;
         } else if (recv_icmp_msg_len != expected_icmp_msg_len) {
