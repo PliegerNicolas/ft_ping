@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/23 00:24:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:38:08 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,9 +44,9 @@ static bool ping_timed_out(const pingctx_t *pctx) {
     return timespec_cmp(timespec_now(), get_global_timeout_time(pctx)) >= 0;
 }
 
-static inline bool  should_spam(const pingctx_t *pctx) {
+static inline bool  has_preloaded_bursts(const pingctx_t *pctx) {
     assert(pctx);
-    return pctx->config.preload > 0 || pctx->mode_flood;
+    return pctx->config.preload > pctx->probes.sent;
 };
 
 /* * ============================== EXTERNAL ============================== * */
@@ -181,7 +181,8 @@ exit_codes_t    ping_main_loop(pingctx_t *pctx, icmpmsg_t *icmpmsg_bldr) {
                 return ecode;
         }
 
-        wait_until_next_probe_interval(pctx);
+        if (!has_preloaded_bursts(pctx))
+            wait_until_next_probe_interval(pctx);
     }
     signal(SIGINT, SIG_DFL);
 
