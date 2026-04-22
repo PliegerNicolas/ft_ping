@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/04/10 23:35:57 by nplieger         ###   ########.fr        #
+#    Updated: 2026/04/22 22:21:46 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -81,6 +81,7 @@ SOURCES_FILE_NAMES	:=	main \
 						utils/char \
 						utils/hex \
 						utils/int \
+						utils/double \
 						utils/time \
 						utils/rtt \
 						utils/net \

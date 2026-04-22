@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:37:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:18:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -91,11 +91,16 @@
 # define ICMP_DEFAULT_TIMEOUT_S (-1) // -1 means infinite.
 # define ICMP_DEFAULT_LINGER_S (10)
 # define ICMP_DEFAULT_PRELOAD (0) // 0 means no preload.
+# define ICMP_DEFAULT_INTERVAL_S (1.0f)
 # define ICMP_DEFAULT_PAYLOAD_SIZE (64 - ICMP_MAX_HEADER_SIZE)
 # define ICMP_DEFAULT_HEX_PATTERN (NULL)
 # define ICMP_DEFAULT_TTL (0) // 0 means the kernel default TTL.
 # define ICMP_DEFAULT_TOS (0) // 0 means the kernel default TOS/DSCP.
 # define ICMP_DEFAULT_IP_TIMESTAMP_FLAG (IP_TIMESTAMP_TSADDR)
+
+# define ICMP_MIN_INTERVAL_S (0.010f)
+
+# define ICMP_MAX_LINGER_S (10)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */

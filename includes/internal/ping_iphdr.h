@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:57:05 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/11 11:10:30 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:24:48 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,6 +74,7 @@ typedef struct ping_context_config_s {
     unsigned        max_probes;
     unsigned        timeout_s;      /**< Ignored if ?. Matches `options_t.timeout_secs. Stop pinging after `timeout` seconds. */
     unsigned        linger_s;       /**< Ignored if ?. Matches `options_t.linger`. If ping should exit naturally, wait `linger` seconds more for responses. */
+    double          interval_s;     /**< Ignored if ?. Matches `options_t.interval_secs`. Minimum time to wait between probes. */
     unsigned        preload;        /**< Ignored if 0. Matches `options_t.preload`. Spams `preload` probes before adopting normal behaviour. */
     int             payload_size;
     const char      *hex_pattern;
@@ -87,10 +88,13 @@ typedef struct ping_context_probes_s {
     unsigned    timed_out;
 } ping_ctx_probes_t;
 
-typedef struct ping_context_stats_s {
-    struct timespec start_time;
+typedef struct ping_context_timers_s {
+    struct timespec global_start_time;
     struct timespec last_sent_probe_time;
     struct timespec last_received_probe_time;
+} ping_ctx_timers_t;
+
+typedef struct ping_context_stats_s {
     int             last_received_ttl;
     double          rtt_min;
     double          rtt_max;
@@ -109,6 +113,7 @@ typedef struct ping_context_s {
     } dest;
     const ping_ctx_config_t config;
     ping_ctx_probes_t probes;
+    ping_ctx_timers_t timers;
     ping_ctx_stats_t stats;
     union {
         uint8_t modes; // Access all bitmask flags at once.

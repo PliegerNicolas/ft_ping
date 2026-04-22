@@ -1,26 +1,34 @@
-// /* ************************************************************************** */
-// /*                                                                            */
-// /*                                                        :::      ::::::::   */
-// /*   dump.c                                             :+:      :+:    :+:   */
-// /*                                                    +:+ +:+         +:+     */
-// /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
-// /*                                                +#+#+#+#+#+   +#+           */
-// /*   Created: 2026/04/10 23:28:45 by nplieger          #+#    #+#             */
-// /*   Updated: 2026/04/11 22:36:16 by nplieger         ###   ########.fr       */
-// /*                                                                            */
-// /* ************************************************************************** */
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   dump.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/04/12 22:11:00 by nplieger          #+#    #+#             */
+/*   Updated: 2026/04/12 22:33:25 by nplieger         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
 
-// #include "ping.h"
+#include "ping.h"
 
-// /* * =============================== STATIC =============================== * */
+/* * =============================== STATIC =============================== * */
 
-// static void print_chunked(const char *str, const size_t str_len, const size_t chunk_size) {
-//     for (size_t i = 0; i < str_len; i += chunk_size)
-//         printf(" %.*s", (int)chunk_size, str + i);
+/* * ============================== EXTERNAL ============================== * */
+
+// void    dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size) {
+//     assert(buffer);
+
+//     if (!buffer || buffer_len == 0)
+//         return;
+
+//     for (size_t i = 0; i < buffer_len; i++) {
+//         printf("%02x", buffer[i]);
+//         if (group_size && (i + 1) % group_size == 0 && (i + 1) < buffer_len)
+//             printf(" ");
+//     }
 //     printf("\n");
-// };
-
-// /* * ============================== EXTERNAL ============================== * */
+// }
 
 // void    iphdr_dump(const uint8_t *iphdr_buffer, const size_t iphdr_buffer_len) {
 //     assert(iphdr_buffer);

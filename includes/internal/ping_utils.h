@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:01:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 22:45:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,6 +37,7 @@
 # include <sys/socket.h> // For getnameinfo(), ...
 # include <arpa/inet.h> // For inet_ntop(), ...
 # include <netdb.h> // For NI_MAXHOST
+# include <math.h> // For HUGE_VALF
 
 
 /* Non libc */
@@ -99,6 +100,10 @@ size_t          find_start_of_prev_word(const char *str, const size_t start_idx,
 
 const char      *parse_int(const char *s, int *out);
 
+/* ./double.c */
+
+const char      *parse_double(const char *s, double *out);
+
 /* ./char.c */
 
 bool            is_digit_char(const int c);
@@ -115,10 +120,12 @@ size_t          hexstr_to_bytearray(const char *hex_str, const size_t hex_str_le
 
 /* ./time.c */
 
-struct timespec now();
-struct timespec timespec_sub(struct timespec right_operand, struct timespec left_operand);
+struct timespec timespec_now();
 double          timespec_to_ms(struct timespec ts);
-int             calc_remaining_ms(const struct timespec *start, double duration_ms);
+struct timespec ms_to_timespec(const double ms);
+struct timespec timespec_add(struct timespec left_operand, struct timespec right_operand);
+struct timespec timespec_sub(struct timespec left_operand, struct timespec right_operand);
+int             timespec_cmp(struct timespec left_operand, struct timespec right_operand);
 
 /* ./stats.c */
 

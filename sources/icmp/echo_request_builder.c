@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:57 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 22:09:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 22:31:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -87,8 +87,8 @@ void    init_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx
     }
 
     // Payload - timestamp
-    if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(pctx->stats.last_sent_probe_time)) {
-        struct timespec ts = now();
+    if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(pctx->timers.last_sent_probe_time)) {
+        struct timespec ts = timespec_now();
         memcpy(icmp_msg_cursor, &ts, sizeof(ts));
         icmp_msg_cursor += sizeof(ts);
     }
@@ -113,7 +113,7 @@ void    upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pc
             icmp_msg_cursor += builder->data.header_len;
             // Payload - timestamp
             if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
-                struct timespec ts = now();
+                struct timespec ts = timespec_now();
                 memcpy(icmp_msg_cursor, &ts, sizeof(ts));
                 icmp_msg_cursor += sizeof(ts);
             }
@@ -129,7 +129,7 @@ void    upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pc
             icmp_msg_cursor += builder->data.header_len;
             // Payload - timestamp
             if (builder->message_len >= (icmp_msg_cursor - builder->message) + sizeof(struct timespec)) {
-                struct timespec ts = now();
+                struct timespec ts = timespec_now();
                 memcpy(icmp_msg_cursor, &ts, sizeof(ts));
                 icmp_msg_cursor += sizeof(ts);
             }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 23:37:18 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 23:55:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,23 @@ static int  parse_int_or_exit(const char *s, const int min, const int max) {
 
     return parsed_int;
 };
+
+static double    parse_double_or_exit(const char *s, const double min, const double max) {
+    assert(s);
+    double       parsed_double;
+    const char  *invalid_substr = parse_double(s, &parsed_double);
+
+    if (errno == EINVAL)
+        ping_error(EC_USAGE, 0, "invalid value (`%s' near `%s')", s, invalid_substr);
+
+    if ((errno == ERANGE && parsed_double == -HUGE_VAL) || parsed_double < min)
+        ping_error(EC_USAGE, 0, "option value too small: %s", s);
+
+    if ((errno == ERANGE && parsed_double == HUGE_VAL) || parsed_double > max)
+        ping_error(EC_USAGE, 0, "option value too big: %s", s);
+
+    return parsed_double;
+}
 
 /* * ========================= STATIC: SET OPTIONS ======================== * */
 
@@ -112,15 +129,14 @@ bool    set_linger_opt(options_t *options, const matched_opt_t matched_opt, cons
 
 // `options_t.interval_s`
 
-// bool    set_interval_opt(options_t *options, const matched_opt_t matched_opt, const posarg_t posarg) {
-//     assert(options);
-//     if (!is_posarg_requirement_satisfied(posarg))
-//         ping_error_options_argument_required(EC_USAGE, matched_opt);
+bool    set_interval_opt(options_t *options, const matched_opt_t matched_opt, const posarg_t posarg) {
+    assert(options);
+    if (!is_posarg_requirement_satisfied(posarg))
+        ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-//     // TODO: Need to handle double/float. To tired to do it right now. We'll see another day maybe.
-//     options->interval_secs = parse_int_or_exit(posarg.arg, 1, INT_MAX);
-//     return is_argument_expected(posarg.requirement);
-// }
+    options->interval_s = parse_double_or_exit(posarg.arg, 0.0, HUGE_VAL);
+    return is_argument_expected(posarg.requirement);
+}
 
 // `options_t.size`
 
@@ -270,11 +286,11 @@ const option_spec_t *get_options() {
         // `options_t.count`
         { { "count" }, "c", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after sending NUMBER ICMP packets", set_count_opt }, // ✅
         // `options_t.timeout_s`
-        { { "timeout" }, "w", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after N seconds", set_timeout_opt }, // ❌ TODO: in ping
+        { { "timeout" }, "w", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after N seconds", set_timeout_opt }, // ✅
         // `options_t.linger_s`
-        { { "linger" }, "W", ARG_REQUIRED, ARG_TYPE_NBR, "Number of seconds to wait for a response", set_linger_opt }, // ❌ TODO: in ping
+        { { "linger" }, "W", ARG_REQUIRED, ARG_TYPE_NBR, "Number of seconds to wait for a response", set_linger_opt }, // ✅
         // `options_t.interval_s`
-        // { { "interval" }, "i", ARG_REQUIRED, "Stop after sending NUMBER packets", set_interval_opt }, // ❌ TODO: in ping
+        { { "interval" }, "i", ARG_REQUIRED, ARG_TYPE_NBR, "wait NUMBER seconds between sending each packet", set_interval_opt }, // ✅ (TODO: add yield loop ?)
         // `options_t.size`
         { { "size" }, "s", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER data octets", set_size_opt }, // ✅
         // `options_t.pattern`

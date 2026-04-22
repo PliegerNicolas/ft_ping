@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/02/12 22:33:30 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 23:22:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 23:53:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,18 +34,22 @@ void    put_ping_init_line(const pingctx_t *pctx) {
 
 void    put_ping_reply_line(const pingctx_t *pctx) {
     assert(pctx);
+    assert(pctx->probes.sent > 0);
+    assert(timespec_cmp(pctx->timers.last_received_probe_time, (struct timespec){0}) > 0);
+    assert(timespec_cmp(pctx->timers.last_received_probe_time, pctx->timers.last_sent_probe_time) >= 0);
 
     const size_t    icmp_payload_bytes = pctx->config.payload_size; // Stored as an int. We know it's always positive through options validation.
+    const size_t    icmphdr_size = get_icmphdr_size(pctx->socket->ai_family);
     const char      *fqdn_str = pctx->dest.resolved_fqdn;
     const char      *ip_str = pctx->dest.resolved_ip;
-    const size_t    sent_probes = pctx->probes.sent;
+    const size_t    icmpseq = pctx->probes.sent - 1;
     const size_t    ttl = pctx->stats.last_received_ttl;
-    const double    rtt = timespec_to_ms(timespec_sub(pctx->stats.last_received_probe_time, pctx->stats.last_sent_probe_time));
+    const double    rtt = timespec_to_ms(timespec_sub(pctx->timers.last_received_probe_time, pctx->timers.last_sent_probe_time));
 
     if (pctx->mode_numeric)
-        printf("%zu bytes from %s: icmp_seq=%lu ttl=%lu time=%0.3f ms\n", icmp_payload_bytes, ip_str, sent_probes, ttl, rtt);
+        printf("%zu bytes from %s: icmp_seq=%zu ttl=%zu time=%0.3f ms\n", icmphdr_size + icmp_payload_bytes, ip_str, icmpseq, ttl, rtt);
     else
-        printf("%zu bytes from %s (%s): icmp_seq=%lu ttl=%lu time=%0.3f ms\n", icmp_payload_bytes, fqdn_str, ip_str, sent_probes, ttl, rtt);
+        printf("%zu bytes from %s (%s): icmp_seq=%zu ttl=%zu time=%0.3f ms\n", icmphdr_size + icmp_payload_bytes, fqdn_str, ip_str, icmpseq, ttl, rtt);
 }
 
 void    put_ping_statistics(const pingctx_t *pctx) {
