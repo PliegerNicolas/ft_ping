@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:01:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:24:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,25 @@ static inline bool  send_icmp_msg(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr
 static inline bool  poll_data_on_socket(const int poll_revents) {
     return (poll_revents & (POLLIN | POLLERR));
 }
+
+static inline bool  enough_probes_sent(const pingctx_t *pctx) {
+    assert(pctx);
+    return !pctx || (pctx->config.max_probes && (pctx->probes.sent >= pctx->config.max_probes));
+}
+
+static bool ping_timed_out(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->timers.global_start_time, (struct timespec){0}) > 0);
+    
+    if (pctx->config.timeout_s == 0)
+        return false;
+    return timespec_cmp(timespec_now(), get_global_timeout_time(pctx)) >= 0;
+}
+
+static inline bool  should_spam(const pingctx_t *pctx) {
+    assert(pctx);
+    return pctx->config.preload > 0 || pctx->mode_flood;
+};
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -57,30 +76,36 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
     };
     
     // send ICMP request
-    pctx->stats.last_sent_probe_time = now();
+    pctx->timers.last_received_probe_time = (struct timespec){0};
+    pctx->timers.last_sent_probe_time = timespec_now();
     if (!send_icmp_msg(pctx, icmpmsg_bldr))
         return EC_ERROR;
     pctx->probes.sent += 1;
-    pctx->stats.last_received_probe_time = (struct timespec){0};
-    
-    while(42) {
-        const int   linger_until = ping_linger_time_left_ms(pctx);
 
-        // Failure conditions.
-        if (ping_timed_out(pctx) || linger_until <= 0) {
+    // Assumes pctx->timers.last_sent_probe_time has been set by `init_pctx_probe_timers()`.
+    const struct timespec   probe_response_deadline = get_probe_response_linger_expiry_time(pctx);
+    struct timespec         time_left_to_linger;
+
+    while(42) {
+        time_left_to_linger = timespec_sub(probe_response_deadline, timespec_now());
+
+        if (ping_timed_out(pctx) || timespec_cmp(time_left_to_linger, (struct timespec){0}) <= 0)
             return (pctx->probes.timed_out += 1), EC_NO_REPLY;
-        }
-        // Neutral conditions.
-        if (probing_stopped_manually())
+        else if (probing_stopped_manually())
             return pctx->probes.received > 0 ? EC_SUCCESS : EC_NO_REPLY;
 
-        if (poll(&pollset, 1, linger_until) < 0) {
+        if (poll(&pollset, 1, (int)timespec_to_ms(time_left_to_linger)) < 0) {
             if (errno == EINTR) { // We have to do this because we have a custom SIGINT handler.
                 g_stop_probing = true;
             } else {
                 return (pctx->probes.failed += 1), EC_ERROR;
             }
         }
+        
+        if (ping_timed_out(pctx) || timespec_cmp(time_left_to_linger, (struct timespec){0}) <= 0)
+            return (pctx->probes.timed_out += 1), EC_NO_REPLY;
+        else if (probing_stopped_manually())
+            return pctx->probes.received > 0 ? EC_SUCCESS : EC_NO_REPLY;
         
         if (!poll_data_on_socket(pollset.revents))
             continue;
@@ -89,10 +114,10 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         if (recv_result < 0)
             return (pctx->probes.failed += 1), EC_ERROR;
 
-        pctx->stats.last_received_probe_time = (struct timespec){0};
+        pctx->timers.last_received_probe_time = (struct timespec){0};
         parse_msghdr_anciliary_data(pctx, &msg);
-        if (pctx->stats.last_received_probe_time.tv_sec == 0)
-            pctx->stats.last_received_probe_time = now();
+        if (pctx->timers.last_received_probe_time.tv_sec == 0)
+            pctx->timers.last_received_probe_time = timespec_now();
 
         const size_t    recv_bytes = (size_t)recv_result;
         const size_t    expected_icmp_msg_len = icmpmsg_bldr->message_len;
@@ -112,7 +137,7 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         switch (parse_icmp_echo_response(pctx, icmpmsg_bldr, recv_icmp_msg, recv_icmp_msg_len)) {
             case EC_SUCCESS:
                 pctx->probes.received += 1;
-                update_stats(pctx);
+                calc_rtt(pctx);
                 return EC_SUCCESS;
             case EC_NO_REPLY:
                 continue;
@@ -135,22 +160,31 @@ exit_codes_t    ping_main_loop(pingctx_t *pctx, icmpmsg_t *icmpmsg_bldr) {
     assert(icmpmsg_bldr);
 
     put_ping_init_line(pctx);
+    pctx->timers.global_start_time = timespec_now();
 
-    pctx->stats.start_time = now();
     signal(SIGINT, sigint_handler);
     while(42) {
-        if (enough_probes_sent(pctx) || ping_timed_out(pctx) || probing_stopped_manually())
+        if (enough_probes_sent(pctx) || ping_timed_out(pctx))
+            break;
+        else if (probing_stopped_manually())
             break;
 
         upsert_icmp_echo_request_builder(icmpmsg_bldr, pctx);
         const exit_codes_t  ecode = ping_probe_loop(pctx, icmpmsg_bldr);
-        if (ecode != EC_SUCCESS)
-            return ecode; // not sure
-        put_ping_reply_line(pctx);
+        switch (ecode) {
+            case EC_SUCCESS:
+                put_ping_reply_line(pctx);
+                break;
+            case EC_NO_REPLY:
+                break;
+            default:
+                return ecode;
+        }
 
-        sleep(1);
+        wait_until_next_probe_interval(pctx);
     }
     signal(SIGINT, SIG_DFL);
+
     put_ping_statistics(pctx);
     return pctx->probes.received > 0 ? EC_SUCCESS : EC_NO_REPLY;
 }
@@ -159,6 +193,8 @@ exit_codes_t    ping_run(pingctx_t *pctx) {
     assert(pctx);
 
     icmpmsg_t  icmpmsg_bldr = {0};
+
+    printf("%d\n", pctx->config.preload);
 
     init_icmp_echo_request_builder(&icmpmsg_bldr, pctx);
     return ping_main_loop(pctx, &icmpmsg_bldr);

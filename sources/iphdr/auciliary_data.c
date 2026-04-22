@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:55:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/09 22:16:37 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 23:31:23 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,7 +33,7 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, struct msghdr *msg) {
         else if (IS_CMSG(c, IPPROTO_IPV6, IPV6_HOPLIMIT) && data_len == sizeof(int))
             pctx->stats.last_received_ttl = *(int *)data;
         else if (IS_CMSG(c, SOL_SOCKET, SO_TIMESTAMPNS) && data_len == sizeof(struct timespec))
-            pctx->stats.last_received_probe_time = *(struct timespec *)data;
+            pctx->timers.last_received_probe_time = *(struct timespec *)data;
     }
     #undef IS_CMSG
     #undef CMSG_DATA_SIZE

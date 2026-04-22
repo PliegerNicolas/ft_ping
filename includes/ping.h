@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 11:55:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:25:03 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -51,11 +51,6 @@
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
-/** @note Maximum time in seconds we would wait for a reply after a ping probe has been sent. */
-# define MAX_REPLY_TIMEOUT_S (10)
-/** @note Minimum time in milliseconds between sent ping probes. */
-# define MIN_INTERVAL_MS (10)
-
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
@@ -87,10 +82,10 @@ exit_codes_t    ping_run(pingctx_t *pctx);
 /* ./ping_context.c */
 
 pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
-bool            ping_timed_out(const pingctx_t *pctx);
-int             ping_linger_time_left_ms(const pingctx_t *pctx);
-bool            enough_probes_sent(const pingctx_t *pctx);
-void            update_stats(pingctx_t *pctx);
+void            wait_until_next_probe_interval(const pingctx_t *pctx);
+struct timespec get_probe_response_linger_expiry_time(const pingctx_t *pctx);
+struct timespec get_global_timeout_time(const pingctx_t *pctx);
+void            calc_rtt(pingctx_t *pctx);
 
 /* signal.c */
 
@@ -122,6 +117,6 @@ void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
 
-// void            iphdr_dump(const uint8_t *iphdr_buffer, const size_t iphdr_buffer_len);
+// void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size);
 
 #endif // PING_H

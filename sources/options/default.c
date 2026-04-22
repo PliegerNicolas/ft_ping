@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/13 23:34:34 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:37:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/13 00:02:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,7 @@ void    set_default_options(options_t *restrict options) {
     options->count = ICMP_DEFAULT_COUNT;
     options->timeout_s = ICMP_DEFAULT_TIMEOUT_S;
     options->linger_s = ICMP_DEFAULT_LINGER_S;
-    // options->interval_s = ICMP_DEFAULT_INTERVAL_S;
+    options->interval_s = ICMP_DEFAULT_INTERVAL_S;
     options->preload = ICMP_DEFAULT_PRELOAD;
     options->size = ICMP_DEFAULT_PAYLOAD_SIZE;
     options->hex_pattern = ICMP_DEFAULT_HEX_PATTERN;

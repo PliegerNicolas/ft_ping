@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:36:50 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/23 00:24:58 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,45 +16,53 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-/** @note Assumes `pctx->stats.start_time` has been set. */
-bool    ping_timed_out(const pingctx_t *pctx) {
+/* Utils */
+
+/** @note Minimum time between each packet */
+void    wait_until_next_probe_interval(const pingctx_t *pctx) {
     assert(pctx);
 
-    if (pctx->config.timeout_s == 0)
-        return false;
+    const struct timespec   interval_wake_time = timespec_add(pctx->timers.last_sent_probe_time, ms_to_timespec(pctx->config.interval_s * 1000.0));
 
-    const double    elapsed_ms = timespec_to_ms(timespec_sub(now(), pctx->stats.start_time));
-    const double    timeout_ms = (double)pctx->config.timeout_s * 1000.0;
-    return elapsed_ms >= timeout_ms;
+    if (timespec_cmp(interval_wake_time, timespec_now()) > 0)
+        clock_nanosleep(CLOCK_REALTIME, TIMER_ABSTIME, &interval_wake_time, NULL);
 }
 
-/**
- * @note Return value is ceiled up.
- * @note Assumes `pctx->stats.last_sent_probe_time` has been set.
-*/
-int ping_linger_time_left_ms(const pingctx_t *pctx) {
+struct timespec get_probe_response_linger_expiry_time(const pingctx_t *pctx) {
     assert(pctx);
+    assert(timespec_cmp(pctx->timers.last_sent_probe_time, (struct timespec){0}) > 0);
 
-    if (pctx->config.linger_s == 0)
-        return 0;
-
-    const double elapsed_ms = timespec_to_ms(timespec_sub(now(), pctx->stats.last_sent_probe_time));
-    const double linger_ms = (double)pctx->config.linger_s * 1000.0;
-    return linger_ms >= elapsed_ms ? (int)CEIL(linger_ms - elapsed_ms) : 0;
+    if (pctx->config.linger_s == 0 || timespec_cmp(pctx->timers.last_sent_probe_time, (struct timespec){0}) <= 0)
+        return (struct timespec){0};
+    return timespec_add(pctx->timers.last_sent_probe_time, ms_to_timespec((double)pctx->config.linger_s * 1000.0));
 }
 
-bool    enough_probes_sent(const pingctx_t *pctx) {
-    return !pctx || (pctx->config.max_probes && (pctx->probes.sent >= pctx->config.max_probes));
+struct timespec get_global_timeout_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->timers.global_start_time, (struct timespec){0}) > 0);
+
+    if (pctx->config.timeout_s == 0 || timespec_cmp(pctx->timers.global_start_time, (struct timespec){0}) <= 0)
+        return (struct timespec){0};
+    return timespec_add(pctx->timers.global_start_time, ms_to_timespec((double)pctx->config.timeout_s * 1000.0));
 }
 
-void    update_stats(pingctx_t *pctx) {
-    const double rtt = timespec_to_ms(timespec_sub(pctx->stats.last_received_probe_time, pctx->stats.last_sent_probe_time));
+void    calc_rtt(pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->timers.last_received_probe_time, (struct timespec){0}) > 0);
+    assert(timespec_cmp(pctx->timers.last_received_probe_time, pctx->timers.last_sent_probe_time) >= 0);
+
+    if (timespec_cmp(pctx->timers.last_received_probe_time, pctx->timers.last_sent_probe_time) < 0)
+        return;
+
+    const double rtt = timespec_to_ms(timespec_sub(pctx->timers.last_received_probe_time, pctx->timers.last_sent_probe_time));
 
     pctx->stats.rtt_min = MIN(pctx->stats.rtt_min, rtt);
     pctx->stats.rtt_max = MAX(pctx->stats.rtt_max, rtt);
     pctx->stats.rtt_avg = calc_cumulative_rtt_avg(pctx->stats.rtt_avg, rtt, pctx->probes.received);
     pctx->stats.rtt_smean = calc_cumulative_rtt_smean(pctx->stats.rtt_smean, rtt, pctx->probes.received);
 }
+
+/* Main */
 
 pingctx_t   build_ping_context(
     const options_t *options,
@@ -83,15 +91,15 @@ pingctx_t   build_ping_context(
             .ident = getpid() & 0xFFFF,
             .max_probes = options->count,
             .timeout_s = options->timeout_s,
-            .linger_s = options->linger_s,
+            .linger_s = MAX(options->linger_s, ICMP_MAX_LINGER_S),
+            .interval_s = options->rtf_flood ? ICMP_MIN_INTERVAL_S : options->interval_s,
             .preload = options->preload,
             .payload_size = options->size,
             .hex_pattern = options->hex_pattern,
         },
         .probes = {0},
+        .timers = {{0}},
         .stats = {
-            .last_received_probe_time = {0, 0},
-            .last_sent_probe_time = {0, 0},
             .rtt_min = DBL_MAX,
             .rtt_max = DBL_MIN,
             .rtt_avg = 0.0,

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/09 16:12:59 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 19:00:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/12 23:11:15 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,18 @@ const char  *strchr_non_hex(const char *s) {
     return *s ? s : NULL;
 }
 
+/**
+ * @brief Converts an ASCII char to it's uint8_t equivalent.
+ * @return `uint8_t` value ([0;15]) where only the 4 least significant bits are populated.
+*/
+uint8_t hex_char_to_byte(const int c) {
+    assert(is_hex_char(c));
+    // objective: map ([48;57] || [97;102]) to [0; 15]
+    const int       lower = to_lower(c);
+    const int       is_letter = !is_digit_char(c);
+    const uint8_t   byte = (lower - '0') - is_letter * ('a' - '0' - 10);
+    return byte & 0x0F;
+}
 
 size_t  bytearray_to_hexstr(const uint8_t *bytes, const size_t bytes_len, char *hex_str_buffer, const size_t hex_str_buffer_len) {
     static const char   *hex_base = "0123456789abcdef";

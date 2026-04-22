@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 21:56:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/22 23:31:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,12 +27,12 @@ static bool  validate_icmp_echo_response(
     assert(icmp_msg);
     assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
-    // Debug: Dump ICMP message bytes
-    printf("==============================\n");
-    fprintf(stderr, "ICMP MSG (%zu bytes): ", icmp_msg_len);
-    for (size_t dbg_i = 0; dbg_i < icmp_msg_len; ++dbg_i)
-        fprintf(stderr, "%02x ", icmp_msg[dbg_i]);
-    fprintf(stderr, "\n");
+    // // Debug: Dump ICMP message bytes
+    // printf("==============================\n");
+    // fprintf(stderr, "ICMP MSG (%zu bytes): ", icmp_msg_len);
+    // for (size_t dbg_i = 0; dbg_i < icmp_msg_len; ++dbg_i)
+    //     fprintf(stderr, "%02x ", icmp_msg[dbg_i]);
+    // fprintf(stderr, "\n");
 
     icmphdr_t   *assumed_icmphdr = (icmphdr_t *)icmp_msg;
     uint16_t    original_cksum, computed_cksum;
@@ -106,7 +106,7 @@ static void parse_icmp_payload(pingctx_t *pctx, const uint8_t *icmp_msg, const s
     if (icmp_msg_len >= (icmp_payload_cursor - icmp_msg) + sizeof(struct timespec)) {
         struct timespec last_sent_icmp_msg;
         memcpy(&last_sent_icmp_msg, icmp_payload_cursor, sizeof(last_sent_icmp_msg));
-        pctx->stats.last_sent_probe_time = last_sent_icmp_msg;
+        pctx->timers.last_sent_probe_time = last_sent_icmp_msg;
         icmp_payload_cursor += sizeof(last_sent_icmp_msg);
     }
 }
