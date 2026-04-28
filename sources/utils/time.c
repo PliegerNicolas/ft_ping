@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/08 20:52:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/22 22:45:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/28 17:56:41 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -69,4 +69,8 @@ int timespec_cmp(struct timespec left_operand, struct timespec right_operand) {
         return -1;
     else
         return (left_operand.tv_nsec > right_operand.tv_nsec) - (left_operand.tv_nsec < right_operand.tv_nsec);
+}
+
+bool    timespec_expired(const struct timespec expiry_time) {
+    return timespec_cmp(timespec_now(), expiry_time) >= 0;
 }

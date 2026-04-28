@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/23 00:25:03 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/29 01:35:23 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,15 +82,20 @@ exit_codes_t    ping_run(pingctx_t *pctx);
 /* ./ping_context.c */
 
 pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
-void            wait_until_next_probe_interval(const pingctx_t *pctx);
-struct timespec get_probe_response_linger_expiry_time(const pingctx_t *pctx);
-struct timespec get_global_timeout_time(const pingctx_t *pctx);
+struct timespec get_remaining_timeout_time(const pingctx_t *pctx);
+struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx);
+struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx);
+bool            has_sent_enough_probes(const pingctx_t *pctx);
+bool            is_preloaded(const pingctx_t *pctx);
+bool            has_timeout_elapsed(const pingctx_t *pctx);
+bool            has_probe_interval_elapsed(const pingctx_t *pctx);
+bool            has_probe_linger_elapsed(const pingctx_t *pctx);
 void            calc_rtt(pingctx_t *pctx);
 
 /* signal.c */
 
 void            sigint_handler(int signum);
-bool            probing_stopped_manually();
+bool            is_interrupted();
 
 /* ./privileges.c */
 
@@ -112,6 +117,7 @@ void            put_version();
 /* ./out/ping_report.c */
 
 void            put_ping_init_line(const pingctx_t *pctx);
+void            put_ping_send_line(const pingctx_t *pctx);
 void            put_ping_reply_line(const pingctx_t *pctx);
 void            put_ping_statistics(const pingctx_t *pctx);
 

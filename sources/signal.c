@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/08 20:39:37 by nplieger          #+#    #+#             */
-/*   Updated: 2026/01/22 08:32:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/29 00:30:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,7 @@
 
 /* * ============================= GLOBAL VAR ============================= * */
 
-volatile sig_atomic_t    g_stop_probing = false;
+volatile sig_atomic_t    g_interrupt = false;
 
 /* * =============================== STATIC =============================== * */
 
@@ -22,9 +22,9 @@ volatile sig_atomic_t    g_stop_probing = false;
 
 void    sigint_handler(int signum) {
     (void)signum;
-    g_stop_probing = true;
+    g_interrupt = true;
 }
 
-bool    probing_stopped_manually() {
-    return g_stop_probing == true;
+bool    is_interrupted() {
+    return g_interrupt == true;
 }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:57:05 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/23 00:24:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/28 18:17:43 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,7 +89,8 @@ typedef struct ping_context_probes_s {
 } ping_ctx_probes_t;
 
 typedef struct ping_context_timers_s {
-    struct timespec global_start_time;
+    struct timespec start_time;
+    struct timespec end_time;
     struct timespec last_sent_probe_time;
     struct timespec last_received_probe_time;
 } ping_ctx_timers_t;

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/22 22:45:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/28 17:56:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -126,6 +126,7 @@ struct timespec ms_to_timespec(const double ms);
 struct timespec timespec_add(struct timespec left_operand, struct timespec right_operand);
 struct timespec timespec_sub(struct timespec left_operand, struct timespec right_operand);
 int             timespec_cmp(struct timespec left_operand, struct timespec right_operand);
+bool            timespec_expired(const struct timespec expiry_time);
 
 /* ./stats.c */
 
