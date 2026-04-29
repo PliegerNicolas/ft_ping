@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/29 01:35:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 00:49:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,20 +32,24 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Libc */
-# include <unistd.h> // FOR: setuid(), getuid(), ...
-# include <poll.h> // FOR: poll()...
-# include <signal.h> // FOR: signal()...
-# include <arpa/inet.h> // FOR: inet_ntop()...
-# include <ctype.h> // FOR: isspace()
-
-/* Non libc */
-
 /* Annexe headers */
 # include "ping_options.h"
-# include "ping_icmp.h"
-# include "ping_utils.h"
+# include "ping_context.h"
 # include "ping_error.h"
+# include "ping_icmp.h"
+# include "ping_iphdr.h"
+
+/* Libc */
+# include <signal.h>
+
+# include <sys/types.h>
+# include <sys/socket.h>
+# include <netdb.h>
+
+# include <unistd.h>
+# include <ctype.h>
+
+/* Non libc */
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -75,9 +79,9 @@ extern volatile sig_atomic_t    g_stop_probing;
 
 exit_codes_t    ping(const options_t *config);
 
-/* ./ping_run.c */
+/* ./ping_host.c */
 
-exit_codes_t    ping_run(pingctx_t *pctx);
+exit_codes_t    ping_host(pingctx_t *pctx);
 
 /* ./ping_context.c */
 
@@ -86,6 +90,7 @@ struct timespec get_remaining_timeout_time(const pingctx_t *pctx);
 struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx);
 struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx);
 bool            has_sent_enough_probes(const pingctx_t *pctx);
+bool            has_received_all_probes(const pingctx_t *pctx);
 bool            is_preloaded(const pingctx_t *pctx);
 bool            has_timeout_elapsed(const pingctx_t *pctx);
 bool            has_probe_interval_elapsed(const pingctx_t *pctx);

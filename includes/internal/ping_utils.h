@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/28 17:56:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 00:11:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,27 +22,32 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Libc */
-# include <stdbool.h> // FOR: bool
-# include <stddef.h> // FOR: NULL, size_t
-# include <assert.h> // FOR: assert()
-# include <limits.h> // FOR: INT_MAX, INT_MIN
-# include <float.h> // FOR: DBL_MAX, DBL_MIN
-# include <errno.h> // FOR: errno, EINVAL, EPERM, ...
-# include <stdint.h> // FOR: uint8_t, ...
-# include <string.h> // FOR: strlen(), strcmp(), strncmp(), strchr(), ...
-# include <stdlib.h> // FOR: strtol()
-# include <ctype.h> // FOR: isspace()
-# include <time.h> // FOR: struct timespec, clock_gettime(), ...
-# include <sys/socket.h> // For getnameinfo(), ...
-# include <arpa/inet.h> // For inet_ntop(), ...
-# include <netdb.h> // For NI_MAXHOST
-# include <math.h> // For HUGE_VALF
+/* Annexe headers. */
+# include "ping_macros.h"
 
+/* Libc */
+# include <stdbool.h>
+# include <stddef.h>
+# include <stdint.h>
+# include <float.h>
+# include <limits.h>
+
+# include <assert.h>
+# include <errno.h>
+
+# include <stdlib.h>
+# include <string.h>
+# include <ctype.h>
+
+# include <sys/socket.h>
+# include <sys/socket.h>
+# include <netdb.h>
+# include <arpa/inet.h>
+
+# include <time.h>
 
 /* Non libc */
-
-/* Annexe headers. */
+# include <math.h>
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
@@ -53,6 +58,8 @@
 
 # define CEIL(x) ((int)(x) + ((x) > (int)(x)))
 # define FLOOR(x) ((int)(x))
+
+# define TIMESPEC_ZERO ((struct timespec){0})
 
 # ifndef NI_MAXHOST
 #  define NI_MAXHOST 1025
@@ -65,13 +72,6 @@
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
 /* * ================================ ENUMS ================================ * */
-
-typedef enum exit_codes_e {
-    EC_SUCCESS  = 0,
-    EC_NO_REPLY = 1,
-    EC_ERROR    = 2,
-    EC_USAGE    = 64, // cf. <sysexits.h>
-} exit_codes_t;
 
 /* * =============================== STRUCTS =============================== * */
 

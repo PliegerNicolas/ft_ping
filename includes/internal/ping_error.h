@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/19 19:19:29 by nplieger          #+#    #+#             */
-/*   Updated: 2026/01/14 00:00:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 00:04:14 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,17 +17,18 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* libc */
-# include <stdarg.h> // FOR: va_list, va_start(), va_end(), ...
-# include <stdio.h> // FOR: printf(), fprintf(), ...
-# include <string.h> // FOR: strerror(), ...
-# include <stdlib.h> // FOR: exit(), ...
-
-/* Non libc */
-
 /* Annexe headers */
 # include "ping_options.h"
-# include "ping_utils.h"
+# include "ping_macros.h"
+
+/* libc */
+# include <stdarg.h>
+# include <stdio.h>
+# include <stdlib.h>
+
+# include <string.h>
+
+/* Non libc */
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */

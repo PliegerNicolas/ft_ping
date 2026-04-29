@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:55:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/22 23:31:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/29 23:41:38 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,11 +29,11 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, struct msghdr *msg) {
         // We do not work with enough anciliary types to justify a switch case statement.
         // Careful: data_len must always be <= of the storage type.
         if (IS_CMSG(c, IPPROTO_IP, IP_RECVTTL) && data_len == sizeof(unsigned char))
-            pctx->stats.last_received_ttl = *(unsigned char *)data;
+            pctx->state.rtt.last_received = *(unsigned char *)data;
         else if (IS_CMSG(c, IPPROTO_IPV6, IPV6_HOPLIMIT) && data_len == sizeof(int))
-            pctx->stats.last_received_ttl = *(int *)data;
+            pctx->state.rtt.last_received = *(int *)data;
         else if (IS_CMSG(c, SOL_SOCKET, SO_TIMESTAMPNS) && data_len == sizeof(struct timespec))
-            pctx->timers.last_received_probe_time = *(struct timespec *)data;
+            pctx->state.timers.last_received_probe_time = *(struct timespec *)data;
     }
     #undef IS_CMSG
     #undef CMSG_DATA_SIZE
@@ -42,15 +42,15 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, struct msghdr *msg) {
 void    parse_iphdr_anciliary_data(pingctx_t *pctx, const uint8_t *recvmsg_buffer) {
     assert(pctx && recvmsg_buffer);
 
-    switch (pctx->socket->ai_family) {
+    switch (pctx->config.socket->ai_family) {
         case AF_INET: {
                 const struct iphdr *iphdr = (const struct iphdr *)recvmsg_buffer;
-                pctx->stats.last_received_ttl = iphdr->ttl;
+                pctx->state.rtt.last_received = iphdr->ttl;
             }
             break;
         case AF_INET6: {
                 const struct ip6_hdr *iphdr = (const struct ip6_hdr *)recvmsg_buffer;
-                pctx->stats.last_received_ttl = iphdr->ip6_hlim;
+                pctx->state.rtt.last_received = iphdr->ip6_hlim;
             }
             break;
         default:

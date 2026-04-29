@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 22:59:44 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 00:41:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,7 +53,19 @@ exit_codes_t    ping(const options_t *options) {
 
         //TODO keep info in between ping attempts (probes sent specifically)
         pingctx_t pctx = build_ping_context(options, &sock, ai->ai_addr, ai->ai_addrlen);
-        exit_code = ping_run(&pctx);
+        pctx.io.iov.iov_base = pctx.io.recvbuf;
+        pctx.io.iov.iov_len = sizeof(pctx.io.recvbuf);
+        pctx.io.msg = (struct msghdr){
+            .msg_name = (struct sockaddr*)&pctx.config.dest.sockaddr,
+            .msg_namelen = pctx.config.dest.sockaddr_len,
+            .msg_control = pctx.io.ctrlbuf,
+            .msg_controllen = sizeof(pctx.io.ctrlbuf),
+            .msg_iov = &pctx.io.iov,
+            .msg_iovlen = 1,
+            .msg_flags = 0,
+        };
+
+        exit_code = ping_host(&pctx);
         close(sock.fd);
 
         if (exit_code == EC_SUCCESS)

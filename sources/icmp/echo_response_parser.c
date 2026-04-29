@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/31 12:38:52 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/22 23:31:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/29 23:39:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,7 +41,7 @@ static bool  validate_icmp_echo_response(
     if (icmp_msg_len == 0 || icmp_msg_len > ICMP_MAX_MESSAGE_SIZE)
         return false;
 
-    switch(pctx->socket->ai_family) {
+    switch(pctx->config.socket->ai_family) {
         case AF_INET:
             // Checksum
             original_cksum = assumed_icmphdr->v4.checksum;
@@ -54,7 +54,7 @@ static bool  validate_icmp_echo_response(
             // Code
             has_valid_code = (assumed_icmphdr->v4.code == 0);
             // Ident
-            has_valid_ident = (assumed_icmphdr->v4.un.echo.id == htons(pctx->config.ident));
+            has_valid_ident = (assumed_icmphdr->v4.un.echo.id == htons(pctx->config.params.ident));
             // Sequence number
             has_valid_seqnum = (assumed_icmphdr->v4.un.echo.sequence == icmpmsg_bldr->data.header.v4.un.echo.sequence);
             break;
@@ -70,7 +70,7 @@ static bool  validate_icmp_echo_response(
             // Code
             has_valid_code = (assumed_icmphdr->v6.icmp6_code == 0);
             // Ident
-            has_valid_ident = (assumed_icmphdr->v6.icmp6_id == htons(pctx->config.ident));
+            has_valid_ident = (assumed_icmphdr->v6.icmp6_id == htons(pctx->config.params.ident));
             // Sequence number
             has_valid_seqnum = (assumed_icmphdr->v6.icmp6_seq == icmpmsg_bldr->data.header.v6.icmp6_seq);
             break;
@@ -95,7 +95,7 @@ static void parse_icmp_payload(pingctx_t *pctx, const uint8_t *icmp_msg, const s
     assert(icmp_msg);
     assert(icmp_msg_len > 0 && icmp_msg_len <= ICMP_MAX_MESSAGE_SIZE);
 
-    const size_t    icmp_hdr_size = get_icmphdr_size(pctx->socket->ai_family);
+    const size_t    icmp_hdr_size = get_icmphdr_size(pctx->config.socket->ai_family);
     const uint8_t   *icmp_payload_cursor = icmp_msg;
 
     // Skip ICMP header.
@@ -106,7 +106,7 @@ static void parse_icmp_payload(pingctx_t *pctx, const uint8_t *icmp_msg, const s
     if (icmp_msg_len >= (icmp_payload_cursor - icmp_msg) + sizeof(struct timespec)) {
         struct timespec last_sent_icmp_msg;
         memcpy(&last_sent_icmp_msg, icmp_payload_cursor, sizeof(last_sent_icmp_msg));
-        pctx->timers.last_sent_probe_time = last_sent_icmp_msg;
+        pctx->state.timers.last_sent_probe_time = last_sent_icmp_msg;
         icmp_payload_cursor += sizeof(last_sent_icmp_msg);
     }
 }

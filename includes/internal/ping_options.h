@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/13 00:00:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 00:07:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,13 +17,23 @@
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
+/* Annexe headers */
+# include "ping_macros.h"
+# include "ping_error.h"
+# include "ping_utils.h"
+
 /* libc */
+# include <stdint.h>
+# include <stdbool.h>
+# include <limits.h>
+
+# include <assert.h>
+# include <errno.h>
+
+# include <string.h>
 
 /* Non libc */
-
-/* Annexe headers */
-# include "ping_utils.h"
-# include "ping_error.h"
+# include <math.h>
 
 /* *************************************************************************** */
 /* *                                  MACROS                                 * */
