@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:49:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/01 00:09:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -97,6 +97,14 @@ bool            has_probe_interval_elapsed(const pingctx_t *pctx);
 bool            has_probe_linger_elapsed(const pingctx_t *pctx);
 void            calc_rtt(pingctx_t *pctx);
 
+
+/* ./socket.c */
+
+sock_t          build_icmp_socket(const int ai_family);
+
+/* ./socket_options.c */
+
+bool            set_icmp_socket_options(const options_t *config, const sock_t *sock);
 /* signal.c */
 
 void            sigint_handler(int signum);
@@ -121,9 +129,9 @@ void            put_version();
 
 /* ./out/ping_report.c */
 
-void            put_ping_init_line(const pingctx_t *pctx);
+void            put_ping_init_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
 void            put_ping_send_line(const pingctx_t *pctx);
-void            put_ping_reply_line(const pingctx_t *pctx);
+void            put_ping_reply_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
 void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
