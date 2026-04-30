@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:49:54 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 22:21:28 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -152,7 +152,7 @@ pingctx_t   build_ping_context(
                 .linger_s = MIN(options->linger_s, ICMP_MAX_LINGER_S),
                 .interval_s = options->rtf_flood ? ICMP_MIN_INTERVAL_S : MAX(options->interval_s, ICMP_MIN_INTERVAL_S),
                 .preload = options->preload,
-                .icmp_payload_size = options->size,
+                .icmp_payload_size = MIN(options->size, ICMP_MAX_PAYLOAD_SIZE),
                 .hex_pattern = options->hex_pattern,
             },
             .mode_verbose = options->rtf_verbose,

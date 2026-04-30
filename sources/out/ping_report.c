@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/02/12 22:33:30 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/29 23:46:33 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/01 00:09:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,10 +16,11 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-void    put_ping_init_line(const pingctx_t *pctx) {
-    assert(pctx);
+void    put_ping_init_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
+    assert(pctx); // better this
+    assert(icmpmsg); // better this
 
-    const size_t    packet_size = pctx->config.params.icmp_payload_size + get_icmphdr_size(pctx->config.socket->ai_family) + get_iphdr_size(pctx->config.socket->ai_family);
+    const size_t    packet_size = icmpmsg->length + get_iphdr_size(pctx->config.socket->ai_family);
 
     if (pctx->config.mode_verbose) {
         const char *fmt = "PING %s (%s): %ld(%ld) data bytes, id %#x = %d\n";
@@ -37,11 +38,11 @@ void    put_ping_send_line(const pingctx_t *pctx) {
         putchar('.');
 }
 
-void    put_ping_reply_line(const pingctx_t *pctx) {
+void    put_ping_reply_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
     assert(pctx && pctx->state.probes.sent > 0);
     assert(timespec_cmp(pctx->state.timers.last_received_probe_time, TIMESPEC_ZERO) > 0);
 
-    const size_t    icmp_msg_size = pctx->config.params.icmp_payload_size + get_icmphdr_size(pctx->config.socket->ai_family);
+    const size_t    icmp_msg_size = pctx->config.params.icmp_payload_size + icmpmsg->header_len;
     const size_t    icmpseq = pctx->state.probes.sent - 1; // Because `pctx->probes.sent` has already been incremented by the caller.
     const double    rtt_time = timespec_to_ms(timespec_sub(pctx->state.timers.last_received_probe_time, pctx->state.timers.last_sent_probe_time));
 

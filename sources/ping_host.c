@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:57:05 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/01 00:09:54 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,16 +24,16 @@ static inline void  wait_until_next_probe_interval(const pingctx_t *pctx) {
         nanosleep(&remaining_probe_interval_time, NULL);
 }
 
-static inline bool  send_icmp_msg(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) {
+static inline bool  send_icmp_msg(pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
     assert(pctx);
     assert(pctx->config.socket->fd >= 0 && pctx->config.dest.sockaddr_len > 0);
-    assert(icmpmsg_bldr);
-    assert(icmpmsg_bldr->message_len > 0 && icmpmsg_bldr->message_len <= ICMP_MAX_MESSAGE_SIZE);
+    assert(icmpmsg);
+    assert(icmpmsg->length > ICMP_MIN_MESSAGE_SIZE && icmpmsg->length < ICMP_MAX_MESSAGE_SIZE);
 
     const ssize_t   sent_bytes = sendto(
         pctx->config.socket->fd,
-        icmpmsg_bldr->message,
-        icmpmsg_bldr->message_len,
+        icmpmsg->buffer,
+        icmpmsg->length,
         0,
         (struct sockaddr*)&pctx->config.dest.sockaddr,
         pctx->config.dest.sockaddr_len
@@ -43,11 +43,12 @@ static inline bool  send_icmp_msg(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr
 
 static exit_codes_t handle_probe_response(
     pingctx_t *pctx,
-    const icmpmsg_t *icmpmsg_bldr
+    const icmpmsg_t *icmpmsg
 ) {
     assert(pctx);
-    assert(icmpmsg_bldr && icmpmsg_bldr->message_len > 0 && icmpmsg_bldr->message_len <= ICMP_MAX_MESSAGE_SIZE);
     assert(pctx->io.msg.msg_iov && pctx->io.msg.msg_iovlen == 1);
+    assert(icmpmsg);
+    assert(icmpmsg->length > ICMP_MIN_MESSAGE_SIZE && icmpmsg->length < ICMP_MAX_MESSAGE_SIZE);
 
     const ssize_t   recv_bytes = recvmsg(pctx->config.socket->fd, &pctx->io.msg, 0);
     if (recv_bytes < 0)
@@ -59,7 +60,7 @@ static exit_codes_t handle_probe_response(
     const uint8_t   *recv_icmp_msg = pctx->io.msg.msg_iov[0].iov_base;
     size_t          recv_icmp_msg_len = (size_t)recv_bytes;
     const size_t    iphdr_size = get_iphdr_size(pctx->config.socket->ai_family);
-    const size_t    expected_icmp_msg_len = icmpmsg_bldr->message_len;
+    const size_t    expected_icmp_msg_len = icmpmsg->length;
 
     // Parse and strip the IP header. It is prepended for SOCK_RAW but not SOCK_DGRAM sockets.
     if (recv_icmp_msg_len == (expected_icmp_msg_len + iphdr_size)) {
@@ -70,7 +71,7 @@ static exit_codes_t handle_probe_response(
 
     if (recv_icmp_msg_len != expected_icmp_msg_len)
         return EC_ERROR;
-    return parse_icmp_echo_response(pctx, icmpmsg_bldr, recv_icmp_msg, recv_icmp_msg_len);
+    return parse_icmp_echo_response(pctx, icmpmsg, recv_icmp_msg, recv_icmp_msg_len);
 }
 
 static inline bool  poll_data_on_socket(const int poll_revents) {
@@ -79,16 +80,18 @@ static inline bool  poll_data_on_socket(const int poll_revents) {
 
 /* * ============================== EXTERNAL ============================== * */
 
-exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) {
+static exit_codes_t ping_probe_loop(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     assert(pctx);
     assert(pctx->config.socket->fd >= 0 && pctx->config.dest.sockaddr_len > 0);
     assert(pctx->io.pollset.fd >= 0 && pctx->io.pollset.events == POLLIN);
     assert(pctx->io.msg.msg_iov && pctx->io.msg.msg_iovlen == 1);
-    assert(icmpmsg_bldr);
-    assert(icmpmsg_bldr->message_len > 0 && icmpmsg_bldr->message_len <= ICMP_MAX_MESSAGE_SIZE);
+    assert(icmpmsg);
+    assert(icmpmsg->length > ICMP_MIN_MESSAGE_SIZE && icmpmsg->length < ICMP_MAX_MESSAGE_SIZE);
 
-    if (!send_icmp_msg(pctx, icmpmsg_bldr))
+    upsert_icmpmsg(pctx, icmpmsg);
+    if (!send_icmp_msg(pctx, icmpmsg))
         return EC_ERROR;
+
     put_ping_send_line(pctx);
     pctx->state.timers.last_received_probe_time = pctx->state.timers.last_sent_probe_time = timespec_now();
     pctx->state.probes.sent += 1;
@@ -111,7 +114,7 @@ exit_codes_t    ping_probe_loop(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr) 
         else if (has_timeout_elapsed(pctx) || has_probe_interval_elapsed(pctx))
             return (pctx->state.probes.timed_out += 1), EC_NO_REPLY;
 
-        switch (handle_probe_response(pctx, icmpmsg_bldr)) {
+        switch (handle_probe_response(pctx, icmpmsg)) {
             case EC_SUCCESS:
                 pctx->state.probes.received += 1;
                 calc_rtt(pctx);
@@ -131,11 +134,10 @@ exit_codes_t    ping_host(pingctx_t *pctx) {
     assert(pctx->io.msg.msg_iov && pctx->io.msg.msg_iovlen == 1);
 
     exit_codes_t    ecode = EC_ERROR;
-    icmpmsg_t       icmpmsg_bldr = {0};
+    icmpmsg_t       icmpmsg = init_icmpmsg(pctx);
 
     /* Init */
-    put_ping_init_line(pctx);
-    init_icmp_echo_request_builder(&icmpmsg_bldr, pctx);
+    put_ping_init_line(pctx, &icmpmsg);
     pctx->state.timers.start_time = timespec_now();
 
     signal(SIGINT, sigint_handler);
@@ -144,12 +146,10 @@ exit_codes_t    ping_host(pingctx_t *pctx) {
         if (has_sent_enough_probes(pctx) || has_timeout_elapsed(pctx) || is_interrupted())
             break;
         
-        upsert_icmp_echo_request_builder(&icmpmsg_bldr, pctx);
-
-        ecode = ping_probe_loop(pctx, &icmpmsg_bldr);
+        ecode = ping_probe_loop(pctx, &icmpmsg);
         switch (ecode) {
             case EC_SUCCESS:
-                put_ping_reply_line(pctx);
+                put_ping_reply_line(pctx, &icmpmsg);
                 break;
             case EC_NO_REPLY:
                 break;

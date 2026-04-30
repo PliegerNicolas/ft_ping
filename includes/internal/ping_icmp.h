@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:05:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/04/30 23:55:29 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,6 +47,15 @@
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
+/** @param ai_family as `int` */
+# define IS_ICMPV4(ai_family) ((int)((ai_family) == AF_INET))
+/** @param ai_family as `int` */
+# define IS_ICMPV6(ai_family) ((int)((ai_family) == AF_INET6))
+
+/** @param icmpmsg_ptr as `icmpmsg_t *` */
+# define INTERPRET_ICMPMSG_HEADER(icmpmsg_ptr) ((icmphdr_t *)(((icmpmsg_t *)(icmpmsg_ptr))->buffer))
+
+
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
@@ -65,46 +74,32 @@ typedef union icmphdr_u {
 } icmphdr_t;
 
 typedef struct icmpmsg_s {
-    /** @brief The data used to populate the ICMP message (hdr + payload). */
+    uint8_t buffer[ICMP_MAX_MESSAGE_SIZE];
+    size_t  header_len;
+    size_t  length;
     struct {
-        icmphdr_t       header;
-        size_t          header_len;
-    } data;
-    uint8_t message[ICMP_MAX_PAYLOAD_SIZE];
-    size_t  message_len;
+        uint8_t *header;
+        uint8_t *payload;
+        uint8_t *payload_timestamp;
+        uint8_t *payload_pattern;   
+    } overlay;
 } icmpmsg_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* ./addrinfo_hint.c */
+/* ./checksum.c */
 
-struct addrinfo build_icmp_addrinfo_hints(const options_t *restrict config);
+uint16_t    compute_checksum(const uint8_t *buffer, size_t len);
 
-/* ./socket.c */
+/* ./msg.c */
 
-sock_t          build_icmp_socket(const int ai_family);
-
-/* ./socket_options.c */
-
-bool            set_icmp_socket_options(const options_t *config, const sock_t *sock);
-
-/* ./echo_request_builder.c */
-
-void            init_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx);
-void            upsert_icmp_echo_request_builder(icmpmsg_t *builder, const pingctx_t *pctx);
+icmpmsg_t   init_icmpmsg(const pingctx_t *pctx);
+void        upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg);
 
 /* ./icmp_response_parser.c */
 
 exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr, const uint8_t *icmp_msg, const size_t icmp_msg_len);
-
-/* ./checksum.c */
-
-uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
-
-/* ./size.c */
-
-size_t          get_icmphdr_size(const int ai_family);
 
 #endif // PING_ICMP_H

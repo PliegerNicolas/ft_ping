@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/04/29 21:32:10 by nplieger         ###   ########.fr        #
+#    Updated: 2026/04/30 23:56:00 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -59,6 +59,7 @@ SOURCES_FILE_NAMES	:=	main \
 						ping \
 						ping_host \
 						ping_context \
+						socket \
 						signal \
 						privileges \
 						options/default \
@@ -68,13 +69,9 @@ SOURCES_FILE_NAMES	:=	main \
 						options/deserialize/pick_option \
 						options/deserialize/posarg \
 						options/deserialize/set_option \
-						icmp/socket \
-						icmp/socket_options \
-						icmp/addrinfo_hint \
+						icmp/msg \
 						icmp/checksum \
-						icmp/echo_request_builder \
 						icmp/echo_response_parser \
-						icmp/size \
 						iphdr/auciliary_data \
 						iphdr/size \
 						utils/string \
