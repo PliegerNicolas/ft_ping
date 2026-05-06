@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 21:55:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/06 12:01:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,9 @@
 
 /* Annexe headers */
 # include "ping_utils.h"
+# include "ping_options.h"
 # include "ping_macros.h"
+# include "ping_icmp.h"
 
 /* libc */
 # include <float.h>
@@ -33,11 +35,27 @@
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
+typedef uint8_t rcvd_bitmap_elem_t;
+
+# define RCVD_TRACKED_PROBES (ICMP_MAX_SEQNUM_VALUE)
+# define RCVD_BITMAP_ELEM_BITS (sizeof(rcvd_bitmap_elem_t) * CHAR_BIT)
+# define RCVD_BITMAP_SIZE ((RCVD_TRACKED_PROBES + (RCVD_BITMAP_ELEM_BITS - 1)) / (RCVD_BITMAP_ELEM_BITS))
+
+# define RCVD_BITMAP_WRAP(seqnum) ((seqnum) % RCVD_TRACKED_PROBES)
+# define RCVD_BITMAP_ARRAY_IDX(seqnum) (RCVD_BITMAP_WRAP(seqnum) / RCVD_BITMAP_ELEM_BITS)
+# define RCVD_BITMAP_ELEM_IDX(seqnum) (RCVD_BITMAP_WRAP(seqnum) % RCVD_BITMAP_ELEM_BITS)
+# define RCVD_BITMAP_BIT_VALUE(seqnum) (1 << (RCVD_BITMAP_ELEM_IDX(seqnum)))
+
+# define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] & RCVD_BITMAP_BIT_VALUE(seqnum))
+# define RCVD_BITMAP_BIT_SET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] |= RCVD_BITMAP_BIT_VALUE(seqnum))
+
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
+
+typedef struct icmpresp_s icmpresp_t;
 
 /* * ================================ ENUMS ================================ * */
 
@@ -52,14 +70,14 @@ typedef struct pingctx_s {
             const char              *input_host;
         } dest;
         struct {
-            uint16_t    ident;
-            unsigned    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
-            unsigned    timeout_s;          /** Matches `options_t.timeout_secs`. In other terms: -t, --timeout */
-            unsigned    linger_s;           /** Matches `options_t.linger`. In other terms: -l, --linger */
-            double      interval_s;         /** Matches `options_t.interval_secs`. In other terms: -i, --interval */
-            unsigned    preload;            /** Matches `options_t.preload`. In other terms: -p, --preload */
-            int         icmp_payload_size;  /** Matches `options_t.size`. In other terms: -s, --size */
-            const char  *hex_pattern;       /** Matches `options_t.pattern`. In other terms: -P, --pattern */
+            uint16_t        ident;
+            unsigned int    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
+            unsigned int    timeout_s;          /** Matches `options_t.timeout_secs`. In other terms: -t, --timeout */
+            unsigned int    linger_s;           /** Matches `options_t.linger`. In other terms: -l, --linger */
+            double          interval_s;         /** Matches `options_t.interval_secs`. In other terms: -i, --interval */
+            unsigned int    preload;            /** Matches `options_t.preload`. In other terms: -p, --preload */
+            unsigned int    icmp_payload_size;  /** Matches `options_t.size`. In other terms: -s, --size */
+            const char      *hex_pattern;       /** Matches `options_t.pattern`. In other terms: -P, --pattern */
         } params;
         union {
             uint8_t modes;  // Access all bitmask flags at once.
@@ -78,14 +96,12 @@ typedef struct pingctx_s {
         struct {
             size_t  sent;
             size_t  received;
-            size_t  timed_out;
-            // size_t  failed;
+            size_t  duplicats;
+            size_t  invalid;
         } probes;
         struct {
             struct timespec start_time;
-            struct timespec end_time;
             struct timespec last_sent_probe_time;
-            struct timespec last_received_probe_time;
         } timers;
         struct {
             int     last_received;
@@ -96,17 +112,36 @@ typedef struct pingctx_s {
         } rtt;
     } state;
     struct {
+        rcvd_bitmap_elem_t  rcvd_bitmap[RCVD_BITMAP_SIZE];
+        // We could store send timespecs here but too much effort for a third imperfect fallback solution.
+    } history;
+    struct {
         struct pollfd   pollset;
         struct iovec    iov;
         struct msghdr   msg;
         uint8_t         recvbuf[ICMP_MAX_MESSAGE_SIZE];
         uint8_t         ctrlbuf[ICMP_MSG_CONTROL_SIZE];
-        // icmpmsg_t       icmpmsg_bldr;
     } io;
 } pingctx_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
+
+/* ./ping_context.c */
+
+pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
+struct timespec get_remaining_timeout_time(const pingctx_t *pctx);
+struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx);
+struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx);
+bool            has_sent_enough_probes(const pingctx_t *pctx);
+bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
+bool            has_received_at_least_one_response(const pingctx_t *pctx);
+bool            has_received_all_responses(const pingctx_t *pctx);
+bool            is_preloaded(const pingctx_t *pctx);
+bool            has_timeout_elapsed(const pingctx_t *pctx);
+bool            has_probe_interval_elapsed(const pingctx_t *pctx);
+bool            has_probe_linger_elapsed(const pingctx_t *pctx);
+void            calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_CONTEXT_H
