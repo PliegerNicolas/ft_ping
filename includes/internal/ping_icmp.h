@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 23:55:29 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/06 11:16:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@
 /* Annexe headers */
 # include "ping_macros.h"
 # include "ping_utils.h"
+# include "ping_ip.h"
 # include "ping_options.h"
 # include "ping_context.h"
 
@@ -55,35 +56,66 @@
 /** @param icmpmsg_ptr as `icmpmsg_t *` */
 # define INTERPRET_ICMPMSG_HEADER(icmpmsg_ptr) ((icmphdr_t *)(((icmpmsg_t *)(icmpmsg_ptr))->buffer))
 
-
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
+typedef struct pingctx_s    pingctx_t;
+
 /* * ================================ ENUMS ================================ * */
+
+/* * =============================== UNIONS ================================ * */
+
+union icmphdr_u {
+    struct icmphdr      v4;
+    struct icmp6_hdr    v6;
+};
 
 /* * =============================== STRUCTS =============================== * */
 
 /* ICMP request */
 
-typedef union icmphdr_u {
-    struct icmphdr      v4;
-    struct icmp6_hdr    v6;
+typedef struct icmphdr_s {
+    union icmphdr_u header;
+    size_t          header_len;
 } icmphdr_t;
 
 typedef struct icmpmsg_s {
-    uint8_t buffer[ICMP_MAX_MESSAGE_SIZE];
-    size_t  header_len;
-    size_t  length;
+    uint8_t   buffer[ICMP_MAX_MESSAGE_SIZE];
+    size_t    length;
     struct {
         uint8_t *header;
+        size_t  header_len;
         uint8_t *payload;
         uint8_t *payload_timestamp;
         uint8_t *payload_pattern;   
     } overlay;
 } icmpmsg_t;
+
+typedef struct icmpresp_s {
+    uint8_t *body;
+    size_t  length;
+    struct {
+        uint8_t *header;
+        size_t  header_len;
+        uint8_t *payload;
+        uint8_t *payload_timestamp;
+        uint8_t *payload_pattern;
+    } overlay;
+    struct {
+        struct timespec sent_time;
+        struct timespec rcvd_time;
+    } timers;
+    struct {
+        bool    is_valid;
+        bool    is_duplicate;
+    } state;
+    struct {
+        uint8_t hop_limit;
+    } netinfo;
+} icmpresp_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -91,15 +123,21 @@ typedef struct icmpmsg_s {
 
 /* ./checksum.c */
 
-uint16_t    compute_checksum(const uint8_t *buffer, size_t len);
+uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
 
 /* ./msg.c */
 
-icmpmsg_t   init_icmpmsg(const pingctx_t *pctx);
-void        upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg);
+void            init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg);
+void            upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg);
 
-/* ./icmp_response_parser.c */
+/* ./header.c */
 
-exit_codes_t    parse_icmp_echo_response(pingctx_t *pctx, const icmpmsg_t *icmpmsg_bldr, const uint8_t *icmp_msg, const size_t icmp_msg_len);
+size_t          get_icmphdr_size(const int ai_family);
+uint16_t        extract_seqnum_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+
+/* ./resp.c */
+
+icmpresp_t      build_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, uint8_t *icmpresp_body, const size_t icmpresp_length);
+void            validate_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, icmpresp_t *icmpresp);
 
 #endif // PING_ICMP_H

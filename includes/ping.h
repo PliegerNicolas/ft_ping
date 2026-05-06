@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/01 00:09:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/06 10:34:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@
 # include "ping_context.h"
 # include "ping_error.h"
 # include "ping_icmp.h"
-# include "ping_iphdr.h"
+# include "ping_ip.h"
 
 /* Libc */
 # include <signal.h>
@@ -83,20 +83,9 @@ exit_codes_t    ping(const options_t *config);
 
 exit_codes_t    ping_host(pingctx_t *pctx);
 
-/* ./ping_context.c */
+/* ./ping_response.c */
 
-pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
-struct timespec get_remaining_timeout_time(const pingctx_t *pctx);
-struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx);
-struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx);
-bool            has_sent_enough_probes(const pingctx_t *pctx);
-bool            has_received_all_probes(const pingctx_t *pctx);
-bool            is_preloaded(const pingctx_t *pctx);
-bool            has_timeout_elapsed(const pingctx_t *pctx);
-bool            has_probe_interval_elapsed(const pingctx_t *pctx);
-bool            has_probe_linger_elapsed(const pingctx_t *pctx);
-void            calc_rtt(pingctx_t *pctx);
-
+bool            process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg);
 
 /* ./socket.c */
 
@@ -131,11 +120,13 @@ void            put_version();
 
 void            put_ping_init_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
 void            put_ping_send_line(const pingctx_t *pctx);
-void            put_ping_reply_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+void            put_ping_response_line(const pingctx_t *pctx, const icmpresp_t *icmpresp);
 void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
 
+void            debug_dump_uint8_array_as_hex(const uint8_t *array, const size_t array_len, const size_t group_size);
+void            debug_scan_icmpmsg_buffer(const int ai_family, const uint8_t *icmpmsg_buffer, const size_t icmpmsg_buffer_len);
 // void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size);
 
 #endif // PING_H

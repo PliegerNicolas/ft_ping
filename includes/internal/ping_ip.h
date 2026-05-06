@@ -1,17 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ping_iphdr.h                                       :+:      :+:    :+:   */
+/*   ping_ip.h                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/04/07 22:57:05 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 21:55:33 by nplieger         ###   ########.fr       */
+/*   Created: 2026/05/04 12:43:34 by nplieger          #+#    #+#             */
+/*   Updated: 2026/05/06 10:37:30 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PING_IPHDR_H
-# define PING_IPHDR_H
+#ifndef PING_IP_H
+# define PING_IP_H
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
@@ -19,6 +19,7 @@
 
 /* Annexe headers */
 # include "ping_context.h"
+# include "ping_icmp.h"
 
 /* libc */
 # include <stdint.h>
@@ -43,9 +44,24 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
+typedef struct pingctx_s pingctx_t;
+typedef struct icmpresp_s icmpresp_t;
+
 /* * ================================ ENUMS ================================ * */
 
+/* * =============================== UNIONS ================================ * */
+
+union iphdr_u {
+    struct iphdr    v4;
+    struct ip6_hdr  v6;
+};
+
 /* * =============================== STRUCTS =============================== * */
+
+typedef struct iphdr_s {
+    union iphdr_u *header;
+    size_t        header_len;
+} iphdr_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -53,11 +69,11 @@
 
 /* ./auciliary_data.c */
 
-void    parse_msghdr_anciliary_data(pingctx_t *pctx, struct msghdr *msg);
-void    parse_iphdr_anciliary_data(pingctx_t *pctx, const uint8_t *recvmsg_buffer);
+void    parse_msghdr_anciliary_data(pingctx_t *pctx, icmpresp_t *icmpresp);
+void    parse_iphdr_anciliary_data(const pingctx_t *pctx, const iphdr_t *iphdr, icmpresp_t *icmpresp);
 
-/* ./size.c */
+/* ./header.c */
 
 size_t  get_iphdr_size(const int ai_family);
 
-#endif // PING_IPHDR_H
+#endif // PING_IP_H

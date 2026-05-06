@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:11:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/02 15:24:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,6 +55,7 @@
 
 # define MAX(a, b) ((a) > (b) ? (a) : (b))
 # define MIN(a, b) ((a) < (b) ? (a) : (b))
+# define CLAMP(x, min, max) (MIN(MAX((x), (min)), (max)))
 
 # define CEIL(x) ((int)(x) + ((x) > (int)(x)))
 # define FLOOR(x) ((int)(x))

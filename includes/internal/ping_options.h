@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:07:50 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/02 14:55:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,7 +105,7 @@ typedef struct options_s {
     unsigned int        count;                  // Number of ICMP packets to send for the program's lifetime.
     int                 timeout_s;              // Time the program should run since start, in seconds.
     int                 linger_s;               // Maximum time to wait for a ICMP packet reply, in seconds.
-    float               interval_s;             // Minimum time to wait between sending each ICMP packet, in seconds.
+    double              interval_s;             // Minimum time to wait between sending each ICMP packet, in seconds.
     unsigned int        preload;                // Flood <preload> packets. Then send the rest normally.
     unsigned int        size;                   // Size in bytes of the ICMP packet's payload.
     const char          *hex_pattern;           // Pattern with which to fill the remaining bytes of the ICMP packet's payload

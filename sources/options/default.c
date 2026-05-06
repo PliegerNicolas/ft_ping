@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/13 23:34:34 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/13 00:02:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/02 15:37:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,7 +23,7 @@ void    set_default_options(options_t *restrict options) {
 
     options->pcntlr_flag = PROG_CNTLR_DEFAULT;
     options->host_operand = NULL;
-    options->count = ICMP_DEFAULT_COUNT;
+    options->count = ICMP_DEFAULT_MAX_PROBES;
     options->timeout_s = ICMP_DEFAULT_TIMEOUT_S;
     options->linger_s = ICMP_DEFAULT_LINGER_S;
     options->interval_s = ICMP_DEFAULT_INTERVAL_S;

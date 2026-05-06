@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:50:06 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 00:04:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/02 15:36:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,9 @@
 
 # include <netinet/ip.h>
 # include <netinet/ip6.h>
+
+# include <netinet/ip_icmp.h>
+# include <netinet/icmp6.h>
 
 /* Non libc */
 
@@ -54,6 +57,7 @@
 # define ICMP4_MAX_PAYLOAD_SIZE (ICMP4_MAX_MESSAGE_SIZE - ICMP4_HEADER_SIZE)
 # define ICMP4_MIN_PAYLOAD_SIZE (0)
 # define ICMP4_MAX_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_MAX_MESSAGE_SIZE)
+# define ICMPV4_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmphdr *)0)->un.echo.sequence)))
 
 /* Protocol: ICMPv6 (RFC4443) */
 
@@ -63,25 +67,33 @@
 # define ICMP6_MAX_PAYLOAD_SIZE (ICMP6_MAX_MESSAGE_SIZE - ICMP6_HEADER_SIZE)
 # define ICMP6_MIN_PAYLOAD_SIZE (0)
 # define ICMP6_MAX_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_MAX_MESSAGE_SIZE)
+# define ICMPV6_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmp6_hdr *)0)->icmp6_seq)))
 
 /* Protocols: common */
 
 # define ICMP_MIN_HEADER_SIZE (MIN(ICMP4_HEADER_SIZE, ICMP6_HEADER_SIZE))
 # define ICMP_MAX_HEADER_SIZE (MAX(ICMP4_HEADER_SIZE, ICMP6_HEADER_SIZE))
-# define ICMP_MAX_MESSAGE_SIZE (MAX(ICMP4_MAX_MESSAGE_SIZE, ICMP6_MAX_MESSAGE_SIZE))
 # define ICMP_MIN_MESSAGE_SIZE (MIN(ICMP4_MIN_MESSAGE_SIZE, ICMP6_MIN_MESSAGE_SIZE))
-# define ICMP_MAX_PAYLOAD_SIZE (MAX(ICMP4_MAX_PAYLOAD_SIZE, ICMP6_MAX_PAYLOAD_SIZE))
+# define ICMP_MAX_MESSAGE_SIZE (MAX(ICMP4_MAX_MESSAGE_SIZE, ICMP6_MAX_MESSAGE_SIZE))
 # define ICMP_MIN_PAYLOAD_SIZE (MIN(ICMP4_MIN_PAYLOAD_SIZE, ICMP6_MIN_PAYLOAD_SIZE))
+# define ICMP_MAX_PAYLOAD_SIZE (MAX(ICMP4_MAX_PAYLOAD_SIZE, ICMP6_MAX_PAYLOAD_SIZE))
 # define ICMP_MAX_PACKET_SIZE (MAX(ICMP4_MAX_PACKET_SIZE, ICMP6_MAX_PACKET_SIZE))
+# define ICMP_MIN_SEQNUM_VALUE (MIN(ICMPV4_MAX_SEQNUM_VALUE, ICMPV6_MAX_SEQNUM_VALUE))
+# define ICMP_MAX_SEQNUM_VALUE (MAX(ICMPV4_MAX_SEQNUM_VALUE, ICMPV6_MAX_SEQNUM_VALUE))
 
 # define ICMP_MSG_CONTROL_SIZE (512)
 
+/* Option utils */
+
+# define ICMP_INFINITE_MAX_PROBES (0)
+# define ICMP_NO_TIMEOUT (0)
+
 /* Default option values */
 
-# define ICMP_DEFAULT_COUNT (0) // 0 means infinite.
-# define ICMP_DEFAULT_TIMEOUT_S (-1) // -1 means infinite.
+# define ICMP_DEFAULT_MAX_PROBES (ICMP_INFINITE_MAX_PROBES)
+# define ICMP_DEFAULT_TIMEOUT_S (ICMP_NO_TIMEOUT)
 # define ICMP_DEFAULT_LINGER_S (10)
-# define ICMP_DEFAULT_PRELOAD (0) // 0 means no preload.
+# define ICMP_DEFAULT_PRELOAD (0)
 # define ICMP_DEFAULT_INTERVAL_S (1.0f)
 # define ICMP_DEFAULT_PAYLOAD_SIZE (64 - ICMP_MAX_HEADER_SIZE)
 # define ICMP_DEFAULT_HEX_PATTERN (NULL)
@@ -91,11 +103,19 @@
 
 /* Min option values */
 
+# define ICMP_MIN_MAX_PROBES (0)
+# define ICMP_MIN_TIMEOUT_S (1)
+# define ICMP_MIN_LINGER_S (1)
+# define ICMP_MIN_PRELOAD (0)
 # define ICMP_MIN_INTERVAL_S (0.010f)
 
 /* Max option values */
 
+# define ICMP_MAX_MAX_PROBES (UINT_MAX)
+# define ICMP_MAX_TIMEOUT_S (INT_MAX)
 # define ICMP_MAX_LINGER_S (10)
+# define ICMP_MAX_PRELOAD (UINT_MAX)
+# define ICMP_MAX_INTERVAL_S (DBL_MAX)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
