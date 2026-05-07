@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 07:19:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 12:01:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:43:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -76,14 +76,19 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     // else map to a local history if we build one ???
     
     validate_icmpresp(pctx, ref_icmpmsg, &icmpresp);
-    record_icmpresp_response(pctx, &icmpresp);
 
-    if (icmpresp.state.is_duplicate)
-        pctx->state.probes.duplicats += 1;
-    else if (!icmpresp.state.is_valid)
+    if (icmpresp.state.is_valid) {
+        record_icmpresp_response(pctx, &icmpresp);
+
+        if (icmpresp.state.is_duplicate) {
+            pctx->state.probes.duplicats += 1;
+        } else {
+            pctx->state.probes.received += 1;
+            calc_rtt(pctx, &icmpresp);
+        }
+    } else {
         pctx->state.probes.invalid += 1;
-    else
-        pctx->state.probes.received += 1;
+    }
 
     put_ping_response_line(pctx, &icmpresp);
     return true;

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 22:02:43 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 10:48:42 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:46:27 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,6 +48,25 @@ static void fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_le
 }
 
 /* * ============================== EXTERNAL ============================== * */
+
+uint16_t    extract_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
+    assert(pctx && (pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6));
+    assert(icmpmsg && icmpmsg->overlay.header && icmpmsg->overlay.header_len == get_icmphdr_size(pctx->config.socket->ai_family));
+
+    const int   ai_family = pctx->config.socket->ai_family;
+
+    switch (ai_family) {
+        case AF_INET:
+            struct icmphdr  *icmp4hdr = (struct icmphdr *)icmpmsg->overlay.header;
+            return ntohs(icmp4hdr->un.echo.sequence);
+        case AF_INET6:
+            struct icmp6_hdr  *icmp6hdr = (struct icmp6_hdr *)icmpmsg->overlay.header;
+            return ntohs(icmp6hdr->icmp6_seq);
+        default:
+            errno = EAFNOSUPPORT;
+            return 0;
+    }
+}
 
 void    init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     assert(pctx);

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 11:16:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:47:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -129,15 +129,16 @@ uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
 
 void            init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg);
 void            upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg);
+uint16_t        extract_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
 
 /* ./header.c */
 
 size_t          get_icmphdr_size(const int ai_family);
-uint16_t        extract_seqnum_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 /* ./resp.c */
 
 icmpresp_t      build_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, uint8_t *icmpresp_body, const size_t icmpresp_length);
 void            validate_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, icmpresp_t *icmpresp);
+uint16_t        extract_seqnum_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_ICMP_H

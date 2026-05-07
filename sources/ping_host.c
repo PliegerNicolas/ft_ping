@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 13:49:33 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:54:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,15 +22,6 @@
 
 static inline bool  poll_data_on_socket(const int poll_revents) {
     return (poll_revents & (POLLIN | POLLERR));
-}
-
-/* Interval */
-
-static inline void  wait_until_next_probe_interval(const pingctx_t *pctx) {
-    assert(pctx);
-    const struct timespec   remaining_probe_interval_time = get_remaining_probe_interval_time(pctx);
-    if (timespec_cmp(remaining_probe_interval_time, TIMESPEC_ZERO) > 0)
-        nanosleep(&remaining_probe_interval_time, NULL);
 }
 
 /* Response (IP + ICMP)*/
@@ -60,23 +51,81 @@ static bool send_next_icmpmsg(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     return true;
 }
 
+/* Main loop */
+
+static inline bool  should_stop_pinging(const pingctx_t *pctx) {
+    assert(pctx);
+    const bool  common_conditions = is_interrupted();
+
+    if (is_counting(pctx))
+        return common_conditions || has_sent_all_probes(pctx);
+    else
+        return common_conditions || has_global_timeout_elapsed(pctx);
+}
+
+// static inline bool  should_exit_main_loop(const pingctx_t *pctx) {
+//     assert(pctx);
+//     const bool  common_conditions = is_interrupted();
+
+//     if (is_counting(pctx)) {
+//         return common_conditions
+//             || has_sent_all_probes(pctx) && has_timeout_elapsed(pctx);
+//     } else {
+//         return common_conditions
+//             || has_timeout_elapsed(pctx);
+//     }
+// }
+
+// static inline bool  should_exit_main_loop(const pingctx_t *pctx) {
+//     assert(pctx);
+//     return is_interrupted()
+//         || (is_counting(pctx) ? (has_sent_all_probes(pctx)) : (has_timeout_elapsed(pctx)));
+// }
+
 /* Probe loop */
 
-static inline bool  should_wait_for_interval(const pingctx_t *pctx) {
+static inline bool  should_stop_probing(const pingctx_t *pctx, const uint16_t curr_seqnum) {
     assert(pctx);
-    return !is_interrupted() && (!has_timeout_elapsed(pctx));
+    const bool  common_conditions = is_interrupted();
+
+    if (is_counting(pctx)) {
+        return common_conditions
+            || has_per_probe_timeout_elapsed(pctx)
+            || has_sent_all_probes(pctx)
+            || has_response_been_processed(pctx, curr_seqnum);
+    } else {
+        return common_conditions
+            || has_global_timeout_elapsed(pctx);
+    }
+}
+
+static inline int   set_probe_poll_timeout_ms(const pingctx_t *pctx) {
+    assert(pctx);
+    const int   timeout_ms = CEIL(timespec_to_ms(get_per_probe_timeout_remaining_time(pctx)));
+    const int   interval_ms = CEIL(timespec_to_ms(get_current_interval_remaining_time(pctx)));
+    return (is_counting(pctx) || timeout_ms == 0) ? interval_ms : MIN(interval_ms, timeout_ms);
 }
 
 /* Linger loop */
 
 static inline bool  should_linger(const pingctx_t *pctx) {
     assert(pctx);
-    return !is_interrupted() && (has_sent_enough_probes(pctx) && !has_received_all_responses(pctx));
+    return is_counting(pctx)
+        && !is_interrupted()
+        && (has_sent_all_probes(pctx) && !has_received_all_responses(pctx));
 }
 
-static inline bool  exit_linger_loop(const pingctx_t *pctx) {
+static inline bool  should_stop_lingering(const pingctx_t *pctx) {
     assert(pctx);
-    return is_interrupted() || (has_received_all_responses(pctx) || has_probe_linger_elapsed(pctx));
+    assert(is_counting(pctx));
+    return is_interrupted()
+        || has_linger_window_elapsed(pctx)
+        || has_received_all_responses(pctx);
+}
+
+static inline int   set_linger_poll_timeout_ms(const pingctx_t *pctx) {
+    assert(pctx);
+    return CEIL(timespec_to_ms(get_linger_remaining_time(pctx)));
 }
 
 /* * ============================== EXTERNAL ============================== * */
@@ -92,25 +141,20 @@ static bool ping_probe(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     if (!send_next_icmpmsg(pctx, icmpmsg))
         return false;
 
+    const uint16_t  curr_seqnum = extract_seqnum_from_icmpmsg(pctx, icmpmsg);
+
     while (PING_PROBE_LOOP) { // Main exit condition: interval elapsed.
-        if (is_interrupted())
-            break;
-        else if (has_probe_interval_elapsed(pctx) || has_timeout_elapsed(pctx))
+        if (should_stop_probing(pctx, curr_seqnum))
             break;
 
-        const int   timeout_ms = CEIL(timespec_to_ms(get_remaining_timeout_time(pctx)));
-        const int   interval_ms = CEIL(timespec_to_ms(get_remaining_probe_interval_time(pctx)));
-        const int   poll_timeout_ms = timeout_ms > 0 ? MIN(interval_ms, timeout_ms) : interval_ms;
-        printf("poll_timeout_ms: %d\n", poll_timeout_ms);
         errno = 0;
+        const int   poll_timeout_ms = set_probe_poll_timeout_ms(pctx);
         if (poll(&pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return false;
         if (!poll_data_on_socket(pctx->io.pollset.revents))
             continue;
             
-        if (is_interrupted())
-            break;
-        else if (has_probe_interval_elapsed(pctx) || has_timeout_elapsed(pctx))
+        if (should_stop_probing(pctx, curr_seqnum))
             break;
 
         if (!process_probe_response(pctx, icmpmsg))
@@ -127,24 +171,20 @@ static bool ping_linger(pingctx_t * pctx, const icmpmsg_t *ref_icmpmsg) {
     assert(pctx->io.msg.msg_iov && pctx->io.msg.msg_iovlen == 1);
     assert(should_linger(pctx));
 
-    printf("Starting linger period.\n");
-
+    pctx->state.timers.linger_start_time = timespec_now();
+    
     while (PING_LINGER_LOOP) {
-        if (is_interrupted())
-            break;
-        else if (has_received_all_responses(pctx) || has_probe_linger_elapsed(pctx))
+        if (should_stop_lingering(pctx))
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = CEIL(timespec_to_ms(get_remaining_probe_linger_time(pctx)));
+        const int   poll_timeout_ms = set_linger_poll_timeout_ms(pctx);
         if (poll(&pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return false;
         if (!poll_data_on_socket(pctx->io.pollset.revents))
             continue;
 
-        if (is_interrupted())
-            break;
-        else if (has_probe_linger_elapsed(pctx))
+        if (should_stop_lingering(pctx))
             break;
 
         if (!process_probe_response(pctx, ref_icmpmsg))
@@ -169,22 +209,14 @@ exit_codes_t    ping_host(pingctx_t *pctx) {
 
     signal(SIGINT, sigint_handler);
     while (PING_MAIN_LOOP) {
-        /* Exit conditions */
-        if (is_interrupted())
-            break;
-        else if (has_sent_enough_probes(pctx))
-            break;
-        else if (has_timeout_elapsed(pctx))
+        if (should_stop_pinging(pctx))
             break;
 
         if (!ping_probe(pctx, &icmpmsg))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;   
-
-        if (should_wait_for_interval(pctx))
-            wait_until_next_probe_interval(pctx);
+            return signal(SIGINT, SIG_DFL), EC_ERROR;
     }
 
-    if (!has_timeout_elapsed(pctx) && should_linger(pctx))
+    if (should_linger(pctx))
         if (!ping_linger(pctx, &icmpmsg))
             return signal(SIGINT, SIG_DFL), EC_ERROR;
 
