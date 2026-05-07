@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 13:00:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:51:54 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,72 +14,145 @@
 
 /* * =============================== STATIC =============================== * */
 
-static inline struct timespec   get_ping_timeout_time(const pingctx_t * pctx) {
-    assert(pctx && timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-    const struct timespec   timeout_start = pctx->state.timers.start_time;
-    const struct timespec   timeout_duration = ms_to_timespec((double)pctx->config.params.timeout_s * 1000.0);
-    return timespec_add(timeout_start, timeout_duration);
-}
-
-static inline struct timespec   get_next_probe_interval_time(const pingctx_t *pctx) {
-    assert(pctx && timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    const struct timespec   interval_start = pctx->state.timers.last_sent_probe_time;
-    const struct timespec   interval_duration = ms_to_timespec(pctx->config.params.interval_s * 1000.0);
-    return timespec_add(interval_start, interval_duration);
-}
-
-static inline struct timespec   get_probe_linger_expiry_time(const pingctx_t *pctx) {
-    assert(pctx && timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    assert(has_timeout_elapsed(pctx) || !has_received_all_responses(pctx));
-    const struct timespec   linger_start = pctx->state.timers.last_sent_probe_time;
-    const struct timespec   linger_duration = ms_to_timespec((double)pctx->config.params.linger_s * 1000.0);
-    return timespec_add(linger_start, linger_duration);
-}
-
 /* * ============================== EXTERNAL ============================== * */
 
 /* Time */
 
-struct timespec get_remaining_timeout_time(const pingctx_t *pctx) {
-    assert(pctx);
-    const struct timespec   now = timespec_now();
-    const struct timespec   timeout_time = get_ping_timeout_time(pctx);
-    if (timespec_cmp(timeout_time, now) <= 0)
-        return TIMESPEC_ZERO;
-    return timespec_sub(timeout_time, now);
-}
+/**
+ * Timeout:
+ * - With '--count': Specifies the maximum time to wait for a response to each probe, starting from when the probe is sent, and applies individually to each probe;
+ * - Without '--count': Defines a global time limit for the entire ping operation, starting from when the first probe is sent, after which the process will terminate regardless of how many probes have been sent or responses received.
+*/
 
-struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx) {
-    assert(pctx);    
-    const struct timespec   now = timespec_now();
-    const struct timespec   next_interval_time = get_next_probe_interval_time(pctx);
-    if (timespec_cmp(next_interval_time, now) <= 0)
-        return TIMESPEC_ZERO;
-    return timespec_sub(next_interval_time, now);
-}
-
-struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx) {
+/** @note Refers to the `-t, --timeout` option. */
+struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx) {
     assert(pctx);
-    const struct timespec   now = timespec_now();
-    const struct timespec   linger_expiry_time = get_probe_linger_expiry_time(pctx);
-    if (timespec_cmp(linger_expiry_time, now) <= 0)
-        return TIMESPEC_ZERO;
-    return timespec_sub(linger_expiry_time, now);
-}
+    assert(!is_counting(pctx) && timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    return timespec_add(pctx->state.timers.start_time, ms_to_timespec((double)pctx->config.params.timeout_s * 1000.0));
+};
+
+/** @note Refers to the `-t, --timeout` option. */
+struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(!is_counting(pctx) && timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    return timespec_sub(get_global_timeout_expiry_time(pctx), timespec_now());
+};
+
+/** @note Refers to the `-t, --timeout` option. */
+bool    has_global_timeout_elapsed(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(!is_counting(pctx) && timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    return timespec_cmp(timespec_now(), get_global_timeout_expiry_time(pctx)) >= 0;
+};
+
+
+
+/** @note Refers to the `-t, --timeout` option. */
+struct timespec get_per_probe_timeout_expiry_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(is_counting(pctx) && timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_add(pctx->state.timers.last_sent_probe_time, ms_to_timespec((double)pctx->config.params.timeout_s * 1000.0));
+};
+
+/** @note Refers to the `-t, --timeout` option. */
+struct timespec get_per_probe_timeout_remaining_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(is_counting(pctx) && timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_sub(get_per_probe_timeout_expiry_time(pctx), timespec_now());
+};
+
+/** @note Refers to the `-t, --timeout` option. */
+bool    has_per_probe_timeout_elapsed(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(is_counting(pctx) && timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_cmp(timespec_now(), get_per_probe_timeout_expiry_time(pctx)) >= 0;
+};
+
+/**
+ * Interval:
+ * - With '--count': Sets the minimum gap between probes, but is superseded by the Timeout if a response is not received, forcing a synchronous wait before the next probe is sent;
+ * - Without '--count': Acts as a fixed cadence for continuous probing until the global Timeout is reached.
+*/
+
+/** @note Refers to the `-i, --interval` option. */
+struct timespec get_current_interval_expiry_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_add(pctx->state.timers.last_sent_probe_time, ms_to_timespec(pctx->config.params.interval_s * 1000.0));
+};
+
+/** @note Refers to the `-i, --interval` option. */
+struct timespec get_current_interval_remaining_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_sub(get_current_interval_expiry_time(pctx), timespec_now());
+};
+
+/** @note Refers to the `-i, --interval` option. */
+bool    has_current_interval_elapsed(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
+    return timespec_cmp(timespec_now(), get_current_interval_expiry_time(pctx)) >= 0;
+};
+
+/**
+ * Linger:
+ * - With '--count': Specifies the time to continue waiting for responses after the last probe is sent, starting from when the last probe is sent, and applies only if at least one probe was sent;
+ * - Without '--count': Defines a grace period to wait for responses after the global Timeout is reached.
+*/
+
+/** @note Refers to the `-l, --linger` option. */
+struct timespec get_linger_expiry_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
+    return timespec_add(pctx->state.timers.linger_start_time, ms_to_timespec((double)pctx->config.params.linger_s * 1000.0));
+};
+
+/** @note Refers to the `-l, --linger` option. */
+struct timespec get_linger_remaining_time(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
+    return timespec_sub(get_linger_expiry_time(pctx), timespec_now());
+};
+
+/** @note Refers to the `-l, --linger` option. */
+bool    has_linger_window_elapsed(const pingctx_t *pctx) {
+    assert(pctx);
+    assert(timespec_cmp(pctx->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
+    return timespec_cmp(timespec_now(), get_linger_expiry_time(pctx)) >= 0;
+};
 
 /* Questions */
 
+/** @note Refers to option `-p, --preload` */
+bool    is_preloaded(const pingctx_t *pctx) {
+    assert(pctx);
+    return pctx->state.probes.sent >= pctx->config.params.preload;
+}
+
 /** @note Refers to option `-c, --count` */
-bool    has_sent_enough_probes(const pingctx_t *pctx) {
+bool    is_counting(const pingctx_t *pctx) {
     assert(pctx);
     const bool  infinite_probes = pctx->config.params.max_probes == ICMP_INFINITE_MAX_PROBES;
-    const bool  sent_enough_probes = pctx->state.probes.sent >= pctx->config.params.max_probes;
-    return !infinite_probes && sent_enough_probes;
+    const bool  no_probes = pctx->config.params.max_probes <= 0;
+    return !no_probes && !infinite_probes;
 }
+
+/** @param seqnum Must be provided in host byte order */
+bool    has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum) {
+    assert(pctx);
+    return RCVD_BITMAP_BIT_ISSET(pctx->history.rcvd_bitmap, seqnum);
+};
 
 bool    has_sent_at_least_one_probe(const pingctx_t *pctx) {
     assert(pctx);
     return pctx->state.probes.sent > 0;
+}
+
+bool    has_sent_all_probes(const pingctx_t *pctx) {
+    assert(pctx);
+    const bool  sent_all_probes = pctx->state.probes.sent >= pctx->config.params.max_probes;
+    return is_counting(pctx) && sent_all_probes;
 }
 
 bool    has_received_at_least_one_response(const pingctx_t *pctx) {
@@ -89,37 +162,8 @@ bool    has_received_at_least_one_response(const pingctx_t *pctx) {
 
 bool    has_received_all_responses(const pingctx_t *pctx) {
     assert(pctx);
-    const bool  infinite_probes = pctx->config.params.max_probes == ICMP_INFINITE_MAX_PROBES;
     const bool  received_all_probes = pctx->state.probes.received >= pctx->config.params.max_probes;
-    return !infinite_probes && received_all_probes;
-}
-
-/** @note Refers to option `-p, --preload` */
-bool    is_preloaded(const pingctx_t *pctx) {
-    assert(pctx);
-    return pctx->state.probes.sent >= pctx->config.params.preload;
-}
-
-/** @note Refers to option `-t, --timeout` */
-bool    has_timeout_elapsed(const pingctx_t *pctx) {
-    assert(pctx);
-    const bool  no_timeout = pctx->config.params.timeout_s == ICMP_NO_TIMEOUT;
-    const bool  timeout_elapsed = timespec_cmp(timespec_now(), get_ping_timeout_time(pctx)) >= 0;  
-    return !no_timeout && timeout_elapsed;
-}
-
-/** @note Refers to option `-i, --interval` */
-bool    has_probe_interval_elapsed(const pingctx_t *pctx) {
-    assert(pctx);
-    assert(pctx->config.params.interval_s >= ICMP_MIN_INTERVAL_S && pctx->config.params.interval_s < ICMP_MAX_INTERVAL_S);
-    return timespec_cmp(timespec_now(), get_next_probe_interval_time(pctx)) >= 0;
-}
-
-/** @note Refers to option `-l, --linger` */
-bool    has_probe_linger_elapsed(const pingctx_t *pctx) {
-    assert(pctx);
-    assert(pctx->config.params.linger_s >= ICMP_MIN_LINGER_S && pctx->config.params.linger_s <= ICMP_MAX_LINGER_S);
-    return timespec_cmp(timespec_now(), get_probe_linger_expiry_time(pctx)) >= 0;
+    return is_counting(pctx) && received_all_probes;
 }
 
 /* Stats */

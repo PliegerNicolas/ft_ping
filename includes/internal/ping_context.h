@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 12:01:46 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/07 14:52:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -102,6 +102,7 @@ typedef struct pingctx_s {
         struct {
             struct timespec start_time;
             struct timespec last_sent_probe_time;
+            struct timespec linger_start_time;
         } timers;
         struct {
             int     last_received;
@@ -131,17 +132,28 @@ typedef struct pingctx_s {
 /* ./ping_context.c */
 
 pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
-struct timespec get_remaining_timeout_time(const pingctx_t *pctx);
-struct timespec get_remaining_probe_interval_time(const pingctx_t *pctx);
-struct timespec get_remaining_probe_linger_time(const pingctx_t *pctx);
-bool            has_sent_enough_probes(const pingctx_t *pctx);
+
+struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
+struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);
+bool            has_global_timeout_elapsed(const pingctx_t *pctx);
+struct timespec get_per_probe_timeout_expiry_time(const pingctx_t *pctx);
+struct timespec get_per_probe_timeout_remaining_time(const pingctx_t *pctx);
+bool            has_per_probe_timeout_elapsed(const pingctx_t *pctx);
+struct timespec get_current_interval_expiry_time(const pingctx_t *pctx);
+struct timespec get_current_interval_remaining_time(const pingctx_t *pctx);
+bool            has_current_interval_elapsed(const pingctx_t *pctx);
+struct timespec get_linger_expiry_time(const pingctx_t *pctx);
+struct timespec get_linger_remaining_time(const pingctx_t *pctx);
+bool            has_linger_window_elapsed(const pingctx_t *pctx);
+
+bool            is_preloaded(const pingctx_t *pctx);
+bool            is_counting(const pingctx_t *pctx);
+bool            has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum);
 bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
+bool            has_sent_all_probes(const pingctx_t *pctx);
 bool            has_received_at_least_one_response(const pingctx_t *pctx);
 bool            has_received_all_responses(const pingctx_t *pctx);
-bool            is_preloaded(const pingctx_t *pctx);
-bool            has_timeout_elapsed(const pingctx_t *pctx);
-bool            has_probe_interval_elapsed(const pingctx_t *pctx);
-bool            has_probe_linger_elapsed(const pingctx_t *pctx);
+
 void            calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_CONTEXT_H
