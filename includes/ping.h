@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 10:34:57 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/09 15:55:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -120,13 +120,11 @@ void            put_version();
 
 void            put_ping_init_line(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
 void            put_ping_send_line(const pingctx_t *pctx);
-void            put_ping_response_line(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+void            put_ping_response_line(const pingctx_t *pctx, const icmpresp_t *icmpresp, const iphdr_t *rcvd_iphdr);
 void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
 
-void            debug_dump_uint8_array_as_hex(const uint8_t *array, const size_t array_len, const size_t group_size);
-void            debug_scan_icmpmsg_buffer(const int ai_family, const uint8_t *icmpmsg_buffer, const size_t icmpmsg_buffer_len);
-// void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size);
+void            dump_uint8_array_as_hex(const uint8_t *array, const size_t array_len, const size_t group_size);
 
 #endif // PING_H

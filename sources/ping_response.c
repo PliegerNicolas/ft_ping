@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 07:19:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 14:43:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/10 12:01:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,8 +45,11 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     assert(ref_icmpmsg && (ref_icmpmsg->length >= ICMP_MIN_MESSAGE_SIZE && ref_icmpmsg->length < ICMP_MAX_MESSAGE_SIZE));
 
     const ssize_t   recv_bytes = recvmsg(pctx->config.socket->fd, &pctx->io.msg, 0);
-    if (recv_bytes < 0)
-        return false; // better the flow off errno msgs.
+    if (recv_bytes < 0) {
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+            return true;
+        return ping_error(0, errno, "recvmsg failed"), false;
+    }
     const struct timespec   recv_time = timespec_now();
 
     const size_t            recvmsg_length = (size_t)recv_bytes;
@@ -90,6 +93,6 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
         pctx->state.probes.invalid += 1;
     }
 
-    put_ping_response_line(pctx, &icmpresp);
+    put_ping_response_line(pctx, &icmpresp, &iphdr);
     return true;
 }
