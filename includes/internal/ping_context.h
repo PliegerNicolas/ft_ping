@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 14:52:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/09 15:26:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,6 +35,8 @@
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
+/* RCVD BITMAP */
+
 typedef uint8_t rcvd_bitmap_elem_t;
 
 # define RCVD_TRACKED_PROBES (ICMP_MAX_SEQNUM_VALUE)
@@ -48,6 +50,10 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] & RCVD_BITMAP_BIT_VALUE(seqnum))
 # define RCVD_BITMAP_BIT_SET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] |= RCVD_BITMAP_BIT_VALUE(seqnum))
+
+/* UTILS */
+
+# define IS_LIMITED_MODE(pctx) (((struct pingctx_s *)(pctx))->config.params.max_probes > 0)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -136,9 +142,9 @@ pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, 
 struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
 struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);
 bool            has_global_timeout_elapsed(const pingctx_t *pctx);
-struct timespec get_per_probe_timeout_expiry_time(const pingctx_t *pctx);
-struct timespec get_per_probe_timeout_remaining_time(const pingctx_t *pctx);
-bool            has_per_probe_timeout_elapsed(const pingctx_t *pctx);
+// struct timespec get_per_probe_timeout_expiry_time(const pingctx_t *pctx);
+// struct timespec get_per_probe_timeout_remaining_time(const pingctx_t *pctx);
+// bool            has_per_probe_timeout_elapsed(const pingctx_t *pctx);
 struct timespec get_current_interval_expiry_time(const pingctx_t *pctx);
 struct timespec get_current_interval_remaining_time(const pingctx_t *pctx);
 bool            has_current_interval_elapsed(const pingctx_t *pctx);
@@ -147,13 +153,13 @@ struct timespec get_linger_remaining_time(const pingctx_t *pctx);
 bool            has_linger_window_elapsed(const pingctx_t *pctx);
 
 bool            is_preloaded(const pingctx_t *pctx);
-bool            is_counting(const pingctx_t *pctx);
 bool            has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum);
 bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
 bool            has_sent_all_probes(const pingctx_t *pctx);
 bool            has_received_at_least_one_response(const pingctx_t *pctx);
 bool            has_received_all_responses(const pingctx_t *pctx);
 
+double          calc_packet_loss_percentage(const pingctx_t *pctx);
 void            calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_CONTEXT_H
