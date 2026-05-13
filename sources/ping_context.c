@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 15:15:23 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 15:37:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,7 +105,7 @@ bool    has_linger_window_elapsed(const pingctx_t *pctx) {
 /** @note Refers to option `-p, --preload` */
 bool    is_preloaded(const pingctx_t *pctx) {
     ASSERT_PCTX(pctx);
-    return pctx->state.probes.sent >= pctx->config.params.preload;
+    return pctx->config.params.preload > pctx->state.probes.sent;
 }
 
 /** @param seqnum Must be provided in host byte order */
