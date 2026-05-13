@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
 
+# These tests do only test timers. It doesn't any form of proof of correctness of the output.
+
 make fclean && make optimize;
 docker compose -f ./docker/compose.yml up -d --build;
 

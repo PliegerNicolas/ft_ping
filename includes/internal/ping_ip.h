@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/04 12:43:34 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 10:37:30 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 14:26:12 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,10 +33,11 @@
 /* *                                  MACROS                                 * */
 /* *************************************************************************** */
 
-/** @param ai_family as `int` */
-# define IS_IPV4(ai_family) ((int)((ai_family) == AF_INET))
-/** @param ai_family as `int` */
-# define IS_IPV6(ai_family) ((int)((ai_family) == AF_INET6))
+/* ASSERTS */
+
+# define ASSERT_IPHDR(iphdr) do { \
+    assert(iphdr); \
+} while (0)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -59,8 +60,9 @@ union iphdr_u {
 /* * =============================== STRUCTS =============================== * */
 
 typedef struct iphdr_s {
-    union iphdr_u *header;
-    size_t        header_len;
+    union iphdr_u   header;
+    size_t          header_len;
+    size_t          options_len;
 } iphdr_t;
 
 /* *************************************************************************** */
@@ -74,6 +76,7 @@ void    parse_iphdr_anciliary_data(const pingctx_t *pctx, const iphdr_t *iphdr, 
 
 /* ./header.c */
 
-size_t  get_iphdr_size(const int ai_family);
+size_t  infer_min_iphdr_size(const int ai_family);
+iphdr_t build_iphdr(const pingctx_t *pctx, const uint8_t *buffer, const size_t buffer_len);
 
 #endif // PING_IP_H

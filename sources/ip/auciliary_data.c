@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:55:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/06 10:37:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 14:22:32 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,8 +17,8 @@
 /* * ============================== EXTERNAL ============================== * */
 
 void    parse_msghdr_anciliary_data(pingctx_t *pctx, icmpresp_t *icmpresp) {
-    assert(pctx && (pctx->io.msg.msg_iov && pctx->io.msg.msg_iovlen == 1));
-    assert(icmpresp && (icmpresp->body) && (icmpresp->length >= ICMP_MIN_MESSAGE_SIZE && icmpresp->length < ICMP_MAX_MESSAGE_SIZE));
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPRESP(icmpresp);
 
     struct msghdr *msg = &pctx->io.msg;
 
@@ -42,20 +42,21 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, icmpresp_t *icmpresp) {
 }
 
 void    parse_iphdr_anciliary_data(const pingctx_t *pctx, const iphdr_t *iphdr, icmpresp_t *icmpresp) {
-    assert(pctx);
-    assert(iphdr && (iphdr->header) && (iphdr->header_len == IP4_HEADER_SIZE || iphdr->header_len == IP6_HEADER_SIZE));
+    ASSERT_PCTX(pctx);
+    ASSERT_IPHDR(iphdr);
+    ASSERT_ICMPRESP(icmpresp);
 
     const int   ai_family = pctx->config.socket->ai_family;
 
-    if (!iphdr->header || iphdr->header_len == 0)
+    if (iphdr->header_len == 0)
         return;
 
     switch (ai_family) {
         case AF_INET:
-            icmpresp->netinfo.hop_limit = iphdr->header->v4.ttl;
+            icmpresp->netinfo.hop_limit = iphdr->header.v4.ttl;
             break;
         case AF_INET6:
-            icmpresp->netinfo.hop_limit = iphdr->header->v6.ip6_hlim;
+            icmpresp->netinfo.hop_limit = iphdr->header.v6.ip6_hlim;
             break;
         default:
             errno = EAFNOSUPPORT;

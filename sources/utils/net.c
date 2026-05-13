@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/10 23:08:24 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/10 23:25:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 15:32:30 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,6 +36,7 @@ void    resolve_ip(const int ai_family, const struct sockaddr_storage *addr, cha
     }
 }
 
+/** @warning Valgrind notifies still reachable memory due to `getnameinfo()`. */
 void    resolve_fqdn(const struct sockaddr_storage *addr, const socklen_t addrlen, char *host_str, const size_t host_str_size) {
     assert(addr && host_str);
     assert(host_str_size == NI_MAXHOST);

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 22:01:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 15:15:44 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -76,6 +76,10 @@ struct addrinfo build_icmp_addrinfo_hints(const options_t *restrict options) {
     };
 }
 
+static bool is_address_routable() {
+    return true;
+}
+
 /* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    ping(const options_t *options) {
@@ -83,8 +87,9 @@ exit_codes_t    ping(const options_t *options) {
 
     struct addrinfo hints = {0};
     struct addrinfo *ai_list = NULL;
+    struct addrinfo *current_ai = NULL;
     int             gai_res = 0;
-    exit_codes_t    exit_code = EC_ERROR;
+    sock_t          sock = {0};
 
     if (!options->host_operand)
         ping_error_and_usage(EC_USAGE, 0, "missing host operand");
@@ -100,44 +105,41 @@ exit_codes_t    ping(const options_t *options) {
             ping_error(EC_ERROR, 0, "unknown host");
     }
 
-    for (struct addrinfo *ai = ai_list; ai && exit_code != EC_SUCCESS; ai = ai->ai_next) {
-        const sock_t    sock = build_icmp_socket(ai->ai_family);
+    current_ai = ai_list;
+    while (current_ai) {
+        sock = build_icmp_socket(current_ai->ai_family);
 
-        // Is socket creation fails, we continue. Only the last failure will be reported to the user.
-        if (sock.fd < 0)
+        if (sock.fd < 0) {
+            current_ai = current_ai->ai_next;
             continue;
-            
+        }
+
         if (!set_icmp_socket_options(options, &sock)) {
             freeaddrinfo(ai_list);
             close(sock.fd);
             ping_error(EC_ERROR, errno, "setsockopt failed");
         }
 
-        //TODO keep info in between ping attempts (probes sent specifically)
-        pingctx_t pctx = build_ping_context(options, &sock, ai->ai_addr, ai->ai_addrlen);
-        pctx.io.iov.iov_base = pctx.io.recvbuf;
-        pctx.io.iov.iov_len = sizeof(pctx.io.recvbuf);
-        pctx.io.msg = (struct msghdr){
-            .msg_name = (struct sockaddr*)&pctx.config.dest.sockaddr,
-            .msg_namelen = pctx.config.dest.sockaddr_len,
-            .msg_control = pctx.io.ctrlbuf,
-            .msg_controllen = sizeof(pctx.io.ctrlbuf),
-            .msg_iov = &pctx.io.iov,
-            .msg_iovlen = 1,
-            .msg_flags = 0,
-        };
-
-        exit_code = ping_host(&pctx);
-        close(sock.fd);
-
-        if (exit_code == EC_SUCCESS)
+        if (is_address_routable(current_ai->ai_addr, current_ai->ai_addrlen))
             break;
+
+        close(sock.fd);
+        current_ai = current_ai->ai_next;
     }
 
+    const socklen_t addrlen = current_ai->ai_addrlen;
+    struct sockaddr addr;
+    memcpy(&addr, current_ai->ai_addr, addrlen);
     freeaddrinfo(ai_list);
-    return exit_code;
-}
+    
+    pingctx_t  pctx = build_ping_context(options, &sock, &addr, addrlen);
+    init_ping_context_io(&pctx);
 
+    const exit_codes_t  ecode = ping_host(&pctx);
+
+    close(sock.fd);
+    return ecode;
+}
 
 // first ping x2 average rtt that's weard => due to kernel overhead on retrieval. My current solution ius ok but would be more precise to use embedded timestamp from the pkg.
 // some ctrl+c fks it up.
