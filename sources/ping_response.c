@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 07:19:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 14:30:52 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 16:16:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,7 +52,7 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     if (timespec_cmp(icmpresp.timers.rcvd_time, TIMESPEC_ZERO) == 0)
         icmpresp.timers.rcvd_time = recv_time;
     if (icmpresp.overlay.payload_timestamp)
-        icmpresp.timers.sent_time = *((struct timespec*)icmpresp.overlay.payload_timestamp);
+        memcpy(&icmpresp.timers.sent_time, icmpresp.overlay.payload_timestamp, sizeof(struct timespec));
     // else map to a local history if we build one ?
 
     validate_icmpresp(pctx, ref_icmpmsg, &icmpresp);

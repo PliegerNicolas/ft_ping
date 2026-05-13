@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 15:15:44 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 16:19:38 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,13 +127,29 @@ exit_codes_t    ping(const options_t *options) {
         current_ai = current_ai->ai_next;
     }
 
-    const socklen_t addrlen = current_ai->ai_addrlen;
-    struct sockaddr addr;
+    const socklen_t         addrlen = current_ai->ai_addrlen;
+    struct sockaddr_storage addr;
+
     memcpy(&addr, current_ai->ai_addr, addrlen);
     freeaddrinfo(ai_list);
     
     pingctx_t  pctx = build_ping_context(options, &sock, &addr, addrlen);
-    init_ping_context_io(&pctx);
+    pctx.io.pollset = (struct pollfd){
+        .fd = sock.fd,
+        .events = POLLIN,
+        .revents = 0,
+    };
+    pctx.io.iov.iov_base = pctx.io.recvbuf;
+    pctx.io.iov.iov_len = sizeof(pctx.io.recvbuf);
+    pctx.io.msg = (struct msghdr){
+        .msg_name = (struct sockaddr*)&pctx.config.dest.sockaddr,
+        .msg_namelen = pctx.config.dest.sockaddr_len,
+        .msg_control = pctx.io.ctrlbuf,
+        .msg_controllen = sizeof(pctx.io.ctrlbuf),
+        .msg_iov = &pctx.io.iov,
+        .msg_iovlen = 1,
+        .msg_flags = 0,
+    };
 
     const exit_codes_t  ecode = ping_host(&pctx);
 

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:55:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 14:22:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 16:10:07 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,11 +31,11 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, icmpresp_t *icmpresp) {
         // We do not work with enough anciliary types to justify a switch case statement.
         // Careful: data_len must always be <= of the storage type.
         if (IS_CMSG(c, IPPROTO_IP, IP_RECVTTL) && data_len == sizeof(unsigned char))
-            icmpresp->netinfo.hop_limit = *(unsigned char *)data;
+            memcpy(&icmpresp->netinfo.hop_limit, data, sizeof(unsigned char));
         else if (IS_CMSG(c, IPPROTO_IPV6, IPV6_HOPLIMIT) && data_len == sizeof(int))
-            icmpresp->netinfo.hop_limit = *(int *)data;
+            memcpy(&icmpresp->netinfo.hop_limit, data, sizeof(int));
         else if (IS_CMSG(c, SOL_SOCKET, SO_TIMESTAMPNS) && data_len == sizeof(struct timespec))
-            icmpresp->timers.rcvd_time = *(struct timespec *)data;
+            memcpy(&icmpresp->timers.rcvd_time, data, sizeof(struct timespec));
     }
     #undef IS_CMSG
     #undef CMSG_DATA_SIZE

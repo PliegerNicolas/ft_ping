@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/12 10:47:37 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/13 16:20:24 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -31,12 +31,15 @@ ARTEFACT_NAME		:=	$(NAME)
 #* *************************************************************************** *#
 
 ifeq (debug, $(filter debug, $(MAKECMDGOALS)))
-	CFLAGS				+=	-g3
-	CFLAGS				+=	-DDEBUG
+	CFLAGS				+=	-g3 -DDEBUG
 endif
 
 ifeq (optimize, $(filter optimize, $(MAKECMDGOALS)))
 	CFLAGS				+=	-O2
+endif
+
+ifeq (sanitize, $(filter sanitize, $(MAKECMDGOALS)))
+	CFLAGS				+=	-g3 -fsanitize=address -fsanitize=leak -fsanitize=undefined
 endif
 
 #* *************************************************************************** *#
@@ -236,5 +239,6 @@ re: fclean
 
 debug: all
 optimize: all
+sanitize: all
 
 .PHONY: clean fclean re debug optimize

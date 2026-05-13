@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 15:37:09 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 16:19:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -167,7 +167,7 @@ void    calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
 pingctx_t   build_ping_context(
     const options_t *options,
     const sock_t *sock,
-    const struct sockaddr *addr,
+    const struct sockaddr_storage *addr,
     const socklen_t addrlen
 ) {
     assert(sock);
@@ -224,17 +224,7 @@ pingctx_t   build_ping_context(
         .history = {
             .rcvd_bitmap = {0},
         },
-        .io = {
-            .pollset = {
-                .fd = sock->fd,
-                .events = POLLIN,
-                .revents = 0,
-            },
-            .iov = {0},
-            .msg = {0},
-            .recvbuf = {0},
-            .ctrlbuf = {0},
-        },
+        .io = {{0}},
     };
 
     resolve_ip(sock->ai_family, &pctx.config.dest.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
@@ -243,19 +233,4 @@ pingctx_t   build_ping_context(
     endhostent();
 
     return pctx;
-}
-
-void    init_ping_context_io(pingctx_t *pctx) {
-    assert(pctx);
-    pctx->io.iov.iov_base = pctx->io.recvbuf;
-    pctx->io.iov.iov_len = sizeof(pctx->io.recvbuf);
-    pctx->io.msg = (struct msghdr){
-        .msg_name = (struct sockaddr*)&pctx->config.dest.sockaddr,
-        .msg_namelen = pctx->config.dest.sockaddr_len,
-        .msg_control = pctx->io.ctrlbuf,
-        .msg_controllen = sizeof(pctx->io.ctrlbuf),
-        .msg_iov = &pctx->io.iov,
-        .msg_iovlen = 1,
-        .msg_flags = 0,
-    };
 }
