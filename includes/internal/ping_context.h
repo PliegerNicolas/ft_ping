@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 14:32:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 16:19:52 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -144,7 +144,7 @@ typedef struct pingctx_s {
         struct iovec    iov;
         struct msghdr   msg;
         uint8_t         recvbuf[ICMP_MAX_MESSAGE_SIZE];
-        uint8_t         ctrlbuf[ICMP_MSG_CONTROL_SIZE];
+        uint16_t        ctrlbuf[ICMP_MSG_CONTROL_SIZE];
     } io;
 } pingctx_t;
 
@@ -154,8 +154,7 @@ typedef struct pingctx_s {
 
 /* ./ping_context.c */
 
-pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
-void            init_ping_context_io(pingctx_t *pctx);
+pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr_storage *addr, const socklen_t addrlen);
 
 struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
 struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);
