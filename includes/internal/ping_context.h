@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/09 15:26:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 14:32:32 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,6 +54,24 @@ typedef uint8_t rcvd_bitmap_elem_t;
 /* UTILS */
 
 # define IS_LIMITED_MODE(pctx) (((struct pingctx_s *)(pctx))->config.params.max_probes > 0)
+
+/* ASSERTS */
+
+# define ASSERT_PCTX(pctx) do { \
+    assert(pctx); \
+    /* Socket identity */ \
+    assert((pctx)->config.socket); \
+    assert((pctx)->config.socket->fd >= 0); \
+    assert((pctx)->config.socket->ai_family == AF_INET || (pctx)->config.socket->ai_family == AF_INET6); \
+    assert((pctx)->config.socket->ai_socktype == SOCK_DGRAM || (pctx)->config.socket->ai_socktype == SOCK_RAW); \
+    assert((pctx)->config.socket->ai_protocol == IPPROTO_ICMP || (pctx)->config.socket->ai_protocol == IPPROTO_ICMPV6); \
+    /* Destination identity */ \
+    assert((pctx)->config.dest.sockaddr_len > 0); \
+    /* IO identity */ \
+    assert((pctx)->io.pollset.fd == (pctx)->config.socket->fd); \
+    assert((pctx)->io.pollset.events == POLLIN); \
+    assert((pctx)->io.msg.msg_iov && (pctx)->io.msg.msg_iovlen == 1); \
+} while (0)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -108,7 +126,6 @@ typedef struct pingctx_s {
         struct {
             struct timespec start_time;
             struct timespec last_sent_probe_time;
-            struct timespec linger_start_time;
         } timers;
         struct {
             int     last_received;
@@ -138,13 +155,11 @@ typedef struct pingctx_s {
 /* ./ping_context.c */
 
 pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr *addr, const socklen_t addrlen);
+void            init_ping_context_io(pingctx_t *pctx);
 
 struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
 struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);
 bool            has_global_timeout_elapsed(const pingctx_t *pctx);
-// struct timespec get_per_probe_timeout_expiry_time(const pingctx_t *pctx);
-// struct timespec get_per_probe_timeout_remaining_time(const pingctx_t *pctx);
-// bool            has_per_probe_timeout_elapsed(const pingctx_t *pctx);
 struct timespec get_current_interval_expiry_time(const pingctx_t *pctx);
 struct timespec get_current_interval_remaining_time(const pingctx_t *pctx);
 bool            has_current_interval_elapsed(const pingctx_t *pctx);

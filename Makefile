@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/10 12:05:56 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/12 10:47:37 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -89,7 +89,7 @@ SOURCES_FILE_NAMES	:=	main \
 						out/help \
 						out/usage \
 						out/version \
-						out/ping_report \
+						out/ping \
 						out/dump
 
 

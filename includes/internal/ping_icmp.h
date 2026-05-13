@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 14:47:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 15:28:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,6 +55,29 @@
 
 /** @param icmpmsg_ptr as `icmpmsg_t *` */
 # define INTERPRET_ICMPMSG_HEADER(icmpmsg_ptr) ((icmphdr_t *)(((icmpmsg_t *)(icmpmsg_ptr))->buffer))
+
+/* ASSERTS */
+
+# define ASSERT_ICMPMSG(icmpmsg) do { \
+    assert(icmpmsg); \
+    assert((icmpmsg)->buffer); \
+    assert((icmpmsg)->length > ICMP_MIN_MESSAGE_SIZE && (icmpmsg)->length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((icmpmsg)->overlay.header); \
+    assert((icmpmsg)->overlay.payload); \
+} while (0)
+
+# define ASSERT_ICMPRESP(icmpresp) do { \
+    assert(icmpresp); \
+    assert((icmpresp)->body); \
+    assert((icmpresp)->length > ICMP_MIN_MESSAGE_SIZE && (icmpresp)->length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((icmpresp)->overlay.header); \
+    assert((icmpresp)->overlay.payload); \
+} while (0)
+
+# define ASSERT_ICMPHDR(icmphdr) do { \
+    assert(icmphdr); \
+    assert((icmphdr)->header_len == ICMP_MIN_HEADER_SIZE || (icmphdr)->header_len == ICMP_MAX_HEADER_SIZE); \
+} while (0)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -109,7 +132,10 @@ typedef struct icmpresp_s {
         struct timespec rcvd_time;
     } timers;
     struct {
-        bool    is_valid;
+        /** @brief Specifies if the ICMP response can safely be processed. */
+        bool    is_well_formed;
+        /** @brief Specifies if the ICMP response belongs to the current ping session. */
+        bool    is_authentic;
         bool    is_duplicate;
     } state;
     struct {
@@ -124,21 +150,32 @@ typedef struct icmpresp_s {
 /* ./checksum.c */
 
 uint16_t        compute_checksum(const uint8_t *buffer, size_t len);
+bool            validate_checksum(const pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 /* ./msg.c */
 
 void            init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg);
 void            upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg);
-uint16_t        extract_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+uint16_t        extract_icmp_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+uint16_t        extract_icmp_ident_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+uint8_t         extract_icmp_code_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+uint8_t         extract_icmp_type_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg);
+bool            is_echo_reply(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+
 
 /* ./header.c */
 
-size_t          get_icmphdr_size(const int ai_family);
+size_t          infer_icmphdr_size(const int ai_family);
 
 /* ./resp.c */
 
-icmpresp_t      build_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, uint8_t *icmpresp_body, const size_t icmpresp_length);
+icmpresp_t      build_icmpresp(const pingctx_t *pctx, uint8_t *icmpresp_body, const size_t icmpresp_length);
 void            validate_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, icmpresp_t *icmpresp);
-uint16_t        extract_seqnum_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+uint16_t        extract_icmp_seqnum_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+uint16_t        extract_icmp_ident_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+uint8_t         extract_icmp_code_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+uint8_t         extract_icmp_type_from_icmpresp(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+bool            is_echo_reply(const pingctx_t *pctx, const icmpresp_t *icmpresp);
+bool            is_unsolicited_reply(const pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_ICMP_H

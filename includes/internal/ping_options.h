@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/02 14:55:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/12 12:11:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,6 +47,35 @@
     X(ARG_TYPE_NBR, "NUM") \
     X(ARG_TYPE_STR, "STR") \
     X(ARG_TYPE_ENUM, "ENUM")
+
+/* Default option values */
+
+# define ICMP_DEFAULT_MAX_PROBES (ICMP_INFINITE_MAX_PROBES)
+# define ICMP_DEFAULT_TIMEOUT_S (ICMP_NO_TIMEOUT)
+# define ICMP_DEFAULT_LINGER_S (10)
+# define ICMP_DEFAULT_PRELOAD (0)
+# define ICMP_DEFAULT_INTERVAL_S (1.0f)
+# define ICMP_DEFAULT_PAYLOAD_SIZE (64 - ICMP_MAX_HEADER_SIZE)
+# define ICMP_DEFAULT_HEX_PATTERN (NULL)
+# define ICMP_DEFAULT_TTL (0) // 0 means the kernel default TTL.
+# define ICMP_DEFAULT_TOS (0) // 0 means the kernel default TOS/DSCP.
+# define ICMP_DEFAULT_IP_TIMESTAMP_FLAG (IP_TIMESTAMP_TSADDR)
+
+/* Min option values */
+
+# define ICMP_MIN_MAX_PROBES (0)
+# define ICMP_MIN_TIMEOUT_S (1)
+# define ICMP_MIN_LINGER_S (1)
+# define ICMP_MIN_PRELOAD (0)
+# define ICMP_MIN_INTERVAL_S (0.010f)
+
+/* Max option values */
+
+# define ICMP_MAX_MAX_PROBES (UINT_MAX)
+# define ICMP_MAX_TIMEOUT_S (INT_MAX)
+# define ICMP_MAX_LINGER_S (10)
+# define ICMP_MAX_PRELOAD (UINT_MAX)
+# define ICMP_MAX_INTERVAL_S (DBL_MAX)
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */

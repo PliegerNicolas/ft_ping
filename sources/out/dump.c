@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/04/12 22:11:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/09 15:54:50 by nplieger         ###   ########.fr       */
+/*   Created: 2026/05/12 10:43:13 by nplieger          #+#    #+#             */
+/*   Updated: 2026/05/12 11:09:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,44 +16,39 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-void    dump_uint8_array_as_hex(const uint8_t *array, const size_t array_len, const size_t group_size) {
-    assert(array);
+/* UTILS */
 
-    if (!array || array_len == 0)
+void    dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size) {
+    assert(buffer);
+
+    if (!buffer || buffer_len == 0)
         return;
 
-    for (size_t i = 0; i < array_len; i++) {
-        printf("%02x", array[i]);
-        if (group_size && (i + 1) % group_size == 0 && (i + 1) < array_len)
+    for (size_t i = 0; i < buffer_len; i++) {
+        printf("%02x", buffer[i]);
+        if (group_size && (i + 1) % group_size == 0 && (i + 1) < buffer_len)
             printf(" ");
     }
     printf("\n");
 }
 
-// void    debug_scan_icmpmsg_buffer(const int ai_family, const uint8_t *icmpmsg_buffer, const size_t icmpmsg_buffer_len) {
-//     assert(ai_family == AF_INET || ai_family == AF_INET6);
-//     assert(icmpmsg_buffer && icmpmsg_buffer_len > ICMP_MIN_MESSAGE_SIZE && icmpmsg_buffer_len < ICMP_MAX_MESSAGE_SIZE);
+/* MAIN */
 
-//     switch (ai_family) {
-//         case AF_INET:
-//             const struct icmphdr *icmp4hdr = (const struct icmphdr *)icmpmsg_buffer;
-//             printf("ICMPv4 Msg Scan:\n");
-//             printf("Type: %u\n", icmp4hdr->type);
-//             printf("Code: %u\n", icmp4hdr->code);
-//             printf("Checksum: 0x%04x\n", ntohs(icmp4hdr->checksum));
-//             printf("Identifier: 0x%04x\n", ntohs(icmp4hdr->un.echo.id));
-//             printf("Sequence Number: 0x%04x\n", ntohs(icmp4hdr->un.echo.sequence));
-//             break;
-//         case AF_INET6:
-//             const struct icmp6_hdr *icmp6hdr = (const struct icmp6_hdr *)icmpmsg_buffer;
-//             printf("ICMPv6 Msg Scan:\n");
-//             printf("Type: %u\n", icmp6hdr->icmp6_type);
-//             printf("Code: %u\n", icmp6hdr->icmp6_code);
-//             printf("Checksum: 0x%04x\n", ntohs(icmp6hdr->icmp6_cksum));
-//             printf("Identifier: 0x%04x\n", ntohs(icmp6hdr->icmp6_id));
-//             printf("Sequence Number: 0x%04x\n", ntohs(icmp6hdr->icmp6_seq));
-//             break;
-//         default:
-//             errno = EAFNOSUPPORT;
-//     }
-// }
+void    dump_iphdr(const pingctx_t *pctx, const iphdr_t *iphdr) {
+    ASSERT_PCTX(pctx);
+    ASSERT_IPHDR(iphdr);
+
+    printf("IP Hdr Dump:\n");
+}
+
+void    dump_icmphdr(const pingctx_t *pctx, const icmphdr_t *icmphdr) {
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPHDR(icmphdr);
+
+    printf("ICMP: \n");
+}
+
+void    dump_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
+}

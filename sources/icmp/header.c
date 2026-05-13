@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:56:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 14:45:50 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/11 11:15:42 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-size_t  get_icmphdr_size(const int ai_family) {
+size_t  infer_icmphdr_size(const int ai_family) {
     assert(ai_family == AF_INET || ai_family == AF_INET6);
 
     switch (ai_family) {

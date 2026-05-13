@@ -1,0 +1,8 @@
+{
+   getnameinfo_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   fun:malloc
+   ...
+   fun:getnameinfo
+}
