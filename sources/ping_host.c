@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 12:00:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/13 15:51:43 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 
 #define PING_MAIN_LOOP 1
 #define PING_PROBE_LOOP 1
+#define PING_PROBE_PRELOAD_LOOP 1
 #define PING_LINGER_LOOP 1 
 
 /* * =============================== STATIC =============================== * */
@@ -92,8 +93,10 @@ static bool ping_probe(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     ASSERT_PCTX(pctx);
     ASSERT_ICMPMSG(icmpmsg);
 
-    if (!send_next_icmpmsg(pctx, icmpmsg))
-        return false;
+    do {
+        if (!send_next_icmpmsg(pctx, icmpmsg))
+            return false;
+    } while (PING_PROBE_PRELOAD_LOOP && is_preloaded(pctx) && !stop_probing(pctx));
 
     while (PING_PROBE_LOOP) {
         if (stop_probing(pctx))
