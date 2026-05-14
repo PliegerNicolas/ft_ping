@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/07 22:55:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:10:07 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 15:23:45 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,11 +20,11 @@ void    parse_msghdr_anciliary_data(pingctx_t *pctx, icmpresp_t *icmpresp) {
     ASSERT_PCTX(pctx);
     ASSERT_ICMPRESP(icmpresp);
 
-    struct msghdr *msg = &pctx->io.msg;
+    struct msghdr *msghdr = pctx->io.msghdr;
 
     #define IS_CMSG(c, lvl, type) (c->cmsg_level == (lvl) && c->cmsg_type == (type))
     #define CMSG_DATA_SIZE(c) ((c->cmsg_len > CMSG_LEN(0)) ? c->cmsg_len - CMSG_LEN(0) : 0)
-    for (struct cmsghdr *c = CMSG_FIRSTHDR(msg); c; c = CMSG_NXTHDR(msg, c)) {
+    for (struct cmsghdr *c = CMSG_FIRSTHDR(msghdr); c; c = CMSG_NXTHDR(msghdr, c)) {
         const void   *data = CMSG_DATA(c);
         const size_t data_len = CMSG_DATA_SIZE(c);
 

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:50:06 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 13:46:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 16:48:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -64,6 +64,7 @@
 # define ICMP4_MAX_ERROR_MESSAGE_SIZE (ICMP4_MAX_MESSAGE_SIZE)
 
 # define ICMP4_MAX_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_MAX_MESSAGE_SIZE)
+# define ICMP4_MIN_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_HEADER_SIZE)
 
 # define ICMPV4_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmphdr *)0)->un.echo.sequence)))
 # define ICMPV4_MIN_SEQNUM_VALUE (0)
@@ -83,6 +84,7 @@
 # define ICMP6_MAX_ERROR_MESSAGE_SIZE (ICMP6_MAX_MESSAGE_SIZE)
 
 # define ICMP6_MAX_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_MAX_MESSAGE_SIZE)
+# define ICMP6_MIN_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_HEADER_SIZE)
 
 # define ICMPV6_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmp6_hdr *)0)->icmp6_seq)))
 # define ICMPV6_MIN_SEQNUM_VALUE (0)
@@ -102,6 +104,7 @@
 # define ICMP_MIN_ERROR_MESSAGE_SIZE (MIN(ICMP4_MIN_ERROR_MESSAGE_SIZE, ICMP6_MIN_ERROR_MESSAGE_SIZE))
 # define ICMP_MAX_ERROR_MESSAGE_SIZE (MAX(ICMP4_MAX_ERROR_MESSAGE_SIZE, ICMP6_MAX_ERROR_MESSAGE_SIZE))
 
+# define ICMP_MIN_PACKET_SIZE (MIN(ICMP4_MIN_PACKET_SIZE, ICMP6_MIN_PACKET_SIZE))
 # define ICMP_MAX_PACKET_SIZE (MAX(ICMP4_MAX_PACKET_SIZE, ICMP6_MAX_PACKET_SIZE))
 
 # define ICMP_MAX_SEQNUM_VALUE (MAX(ICMPV4_MAX_SEQNUM_VALUE, ICMPV6_MAX_SEQNUM_VALUE))

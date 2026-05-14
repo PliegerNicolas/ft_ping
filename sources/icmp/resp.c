@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 08:21:53 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 15:31:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 17:22:56 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,8 +17,8 @@
 /* * =============================== STATIC =============================== * */
 
 static inline bool  in_icmpmsg_bounds(const icmpresp_t *resp, const uint8_t *ptr) {
-    assert(resp && resp->body && resp->length > ICMP_MIN_MESSAGE_SIZE && resp->length <= ICMP_MAX_MESSAGE_SIZE);
-    return ptr >= resp->body && ptr < resp->body + resp->length;
+    assert(resp && resp->body && resp->length >= ICMP_MIN_MESSAGE_SIZE && resp->length < ICMP_MAX_MESSAGE_SIZE);
+    return ptr && ptr >= resp->body && ptr < resp->body + resp->length;
 }
 
 /* * ============================== EXTERNAL ============================== * */

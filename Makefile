@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/13 16:20:24 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/14 15:00:46 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -35,7 +35,7 @@ ifeq (debug, $(filter debug, $(MAKECMDGOALS)))
 endif
 
 ifeq (optimize, $(filter optimize, $(MAKECMDGOALS)))
-	CFLAGS				+=	-O2
+	CFLAGS				+=	-O3
 endif
 
 ifeq (sanitize, $(filter sanitize, $(MAKECMDGOALS)))
