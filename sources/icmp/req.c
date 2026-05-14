@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 22:02:43 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/11 13:50:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 17:22:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,8 +18,9 @@
 /* Utils */
 
 static inline bool  in_icmpmsg_bounds(const icmpmsg_t *msg, const uint8_t *ptr) {
-    assert(msg->length > ICMP_MIN_MESSAGE_SIZE && msg->length <= ICMP_MAX_MESSAGE_SIZE);
-    return ptr >= msg->buffer && ptr < msg->buffer + msg->length;
+    assert(msg);
+    assert(msg->length >= ICMP_MIN_MESSAGE_SIZE && msg->length <= ICMP_MAX_MESSAGE_SIZE);
+    return ptr && ptr >= msg->buffer && ptr < msg->buffer + msg->length;
 }
 
 static void fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_len, const char *hex_pattern) {
@@ -52,8 +53,8 @@ static void fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_le
 /* UTILS */
 
 uint16_t    extract_icmp_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
-    assert(pctx && (pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6));
-    assert(icmpmsg && icmpmsg->overlay.header && icmpmsg->overlay.header_len == infer_icmphdr_size(pctx->config.socket->ai_family));
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
 
     switch (pctx->config.socket->ai_family) {
         case AF_INET:
@@ -69,8 +70,8 @@ uint16_t    extract_icmp_seqnum_from_icmpmsg(const pingctx_t *pctx, const icmpms
 }
 
 uint16_t    extract_icmp_ident_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
-    assert(pctx && (pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6));
-    assert(icmpmsg && icmpmsg->overlay.header && icmpmsg->overlay.header_len == infer_icmphdr_size(pctx->config.socket->ai_family));
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
 
     switch (pctx->config.socket->ai_family) {
         case AF_INET:
@@ -86,8 +87,8 @@ uint16_t    extract_icmp_ident_from_icmpmsg(const pingctx_t *pctx, const icmpmsg
 }
 
 uint8_t extract_icmp_code_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
-    assert(pctx && (pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6));
-    assert(icmpmsg && icmpmsg->overlay.header && icmpmsg->overlay.header_len == infer_icmphdr_size(pctx->config.socket->ai_family));
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
 
     switch (pctx->config.socket->ai_family) {
         case AF_INET:
@@ -103,8 +104,8 @@ uint8_t extract_icmp_code_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *i
 }
 
 uint8_t extract_icmp_type_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *icmpmsg) {
-    assert(pctx && (pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6));
-    assert(icmpmsg && icmpmsg->overlay.header && icmpmsg->overlay.header_len == infer_icmphdr_size(pctx->config.socket->ai_family));
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
 
      switch (pctx->config.socket->ai_family) {
         case AF_INET:
@@ -122,8 +123,7 @@ uint8_t extract_icmp_type_from_icmpmsg(const pingctx_t *pctx, const icmpmsg_t *i
 /* MAIN */
 
 void    init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg) {
-    assert(pctx);
-    assert(pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6);
+    ASSERT_PCTX(pctx);
     assert(icmpmsg && memcmp(icmpmsg, &(icmpmsg_t){0}, sizeof(icmpmsg_t)) == 0);
     assert(sizeof(icmpmsg->buffer) >= ICMP_MIN_MESSAGE_SIZE && sizeof(icmpmsg->buffer) <= ICMP_MAX_MESSAGE_SIZE);
 
@@ -198,12 +198,9 @@ void    init_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     }
 }
 
-void    upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg) {
-    assert(pctx);
-    assert(pctx->config.socket->ai_family == AF_INET || pctx->config.socket->ai_family == AF_INET6);
-    assert(msg);
-    assert(msg->length >= ICMP_MIN_MESSAGE_SIZE && msg->length <= ICMP_MAX_MESSAGE_SIZE);
-    assert(msg->overlay.header && msg->overlay.payload);
+void    upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *icmpmsg) {
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
 
     const int   ai_family = pctx->config.socket->ai_family;
     uint8_t     *payload_timestamp_ptr;
@@ -211,26 +208,26 @@ void    upsert_icmpmsg(const pingctx_t *pctx, icmpmsg_t *msg) {
     switch (ai_family) {
         case AF_INET:
             // 1. Increment `seqnum`
-            struct icmphdr    *icmp4hdr = (struct icmphdr *)msg->overlay.header;
+            struct icmphdr    *icmp4hdr = (struct icmphdr *)icmpmsg->overlay.header;
             icmp4hdr->un.echo.sequence = htons(ntohs(icmp4hdr->un.echo.sequence) + 1);
 
             // 2. Update payload timestamp.
-            payload_timestamp_ptr = msg->overlay.payload_timestamp;
-            if (payload_timestamp_ptr && in_icmpmsg_bounds(msg, payload_timestamp_ptr + sizeof(struct timespec) - 1))
+            payload_timestamp_ptr = icmpmsg->overlay.payload_timestamp;
+            if (payload_timestamp_ptr && in_icmpmsg_bounds(icmpmsg, payload_timestamp_ptr + sizeof(struct timespec) - 1))
                 *(struct timespec *)payload_timestamp_ptr = timespec_now();
 
             // 3. Recalculate checksum.
             icmp4hdr->checksum = 0;
-            icmp4hdr->checksum = compute_checksum(msg->buffer, msg->length);
+            icmp4hdr->checksum = compute_checksum(icmpmsg->buffer, icmpmsg->length);
             break;
         case AF_INET6:
             // 1. Increment `seqnum`
-            struct icmp6_hdr    *icmp6hdr = (struct icmp6_hdr *)msg->overlay.header;
+            struct icmp6_hdr    *icmp6hdr = (struct icmp6_hdr *)icmpmsg->overlay.header;
             icmp6hdr->icmp6_seq = htons(ntohs(icmp6hdr->icmp6_seq) + 1);
 
             // 2. Update payload timestamp.
-            payload_timestamp_ptr = msg->overlay.payload_timestamp;
-            if (payload_timestamp_ptr && in_icmpmsg_bounds(msg, payload_timestamp_ptr + sizeof(struct timespec) - 1))
+            payload_timestamp_ptr = icmpmsg->overlay.payload_timestamp;
+            if (payload_timestamp_ptr && in_icmpmsg_bounds(icmpmsg, payload_timestamp_ptr + sizeof(struct timespec) - 1))
                 *(struct timespec *)payload_timestamp_ptr = timespec_now();
 
             // 3. Recalculate checksum.

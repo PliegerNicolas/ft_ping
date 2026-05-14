@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:19:52 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 16:34:08 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,11 +66,15 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((pctx)->config.socket->ai_socktype == SOCK_DGRAM || (pctx)->config.socket->ai_socktype == SOCK_RAW); \
     assert((pctx)->config.socket->ai_protocol == IPPROTO_ICMP || (pctx)->config.socket->ai_protocol == IPPROTO_ICMPV6); \
     /* Destination identity */ \
-    assert((pctx)->config.dest.sockaddr_len > 0); \
+    assert((pctx)->config.dest.netaddr.sockaddr_len > 0); \
     /* IO identity */ \
-    assert((pctx)->io.pollset.fd == (pctx)->config.socket->fd); \
-    assert((pctx)->io.pollset.events == POLLIN); \
-    assert((pctx)->io.msg.msg_iov && (pctx)->io.msg.msg_iovlen == 1); \
+    assert((pctx)->io.pollset); \
+    assert((pctx)->io.pollset->fd == (pctx)->config.socket->fd); \
+    assert((pctx)->io.pollset->events == POLLIN); \
+    assert((pctx)->io.iovec); \
+    assert((pctx)->io.iovec->iov_base); \
+    assert((pctx)->io.msghdr); \
+    assert((pctx)->io.msghdr->msg_iov && (pctx)->io.msghdr->msg_iovlen == 1); \
 } while (0)
 
 /* *************************************************************************** */
@@ -89,9 +93,8 @@ typedef struct pingctx_s {
     const struct {
         const sock_t    *socket;
         struct {
-            struct sockaddr_storage sockaddr;
-            socklen_t               sockaddr_len;
-            const char              *input_host;
+            netaddr_t       netaddr;
+            const char      *input_host;
         } dest;
         struct {
             uint16_t        ident;
@@ -140,11 +143,11 @@ typedef struct pingctx_s {
         // We could store send timespecs here but too much effort for a third imperfect fallback solution.
     } history;
     struct {
-        struct pollfd   pollset;
-        struct iovec    iov;
-        struct msghdr   msg;
-        uint8_t         recvbuf[ICMP_MAX_MESSAGE_SIZE];
-        uint16_t        ctrlbuf[ICMP_MSG_CONTROL_SIZE];
+        uint8_t             recvbuf[ICMP_MAX_PACKET_SIZE];
+        uint16_t            ctrlbuf[ICMP_MSG_CONTROL_SIZE];
+        struct pollfd       *pollset;
+        struct iovec        *iovec;
+        struct msghdr       *msghdr;
     } io;
 } pingctx_t;
 
@@ -154,7 +157,7 @@ typedef struct pingctx_s {
 
 /* ./ping_context.c */
 
-pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const struct sockaddr_storage *addr, const socklen_t addrlen);
+pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const netaddr_t *netaddr);
 
 struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
 struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:19:21 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 15:46:07 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -166,24 +166,22 @@ void    calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
 
 pingctx_t   build_ping_context(
     const options_t *options,
-    const sock_t *sock,
-    const struct sockaddr_storage *addr,
-    const socklen_t addrlen
+    const sock_t    *sock,
+    const netaddr_t *netaddr
 ) {
-    assert(sock);
     assert(options);
-    assert(addr);
+    assert(sock && sock->fd >= 0);
+    assert(netaddr && netaddr->sockaddr_len > 0);
 
-    struct sockaddr_storage std_addr = {0};
-    if (addrlen <= sizeof(std_addr))
-        memcpy(&std_addr, addr, addrlen);
+    // struct sockaddr_storage std_addr = {0};
+    // if (addrlen <= sizeof(std_addr))
+    //     memcpy(&std_addr, addr, addrlen);
 
     pingctx_t   pctx = {
         .config = {
             .socket = sock,
             .dest = {
-                .sockaddr = std_addr,
-                .sockaddr_len = addrlen,
+                .netaddr = *netaddr,
                 .input_host = options->host_operand,
             },
             .params = {
@@ -224,13 +222,18 @@ pingctx_t   build_ping_context(
         .history = {
             .rcvd_bitmap = {0},
         },
-        .io = {{0}},
+        .io = {
+            .ctrlbuf = {0},
+            .recvbuf = {0},
+            .pollset = NULL,
+            .iovec = NULL,
+            .msghdr = NULL,
+        },
     };
 
-    resolve_ip(sock->ai_family, &pctx.config.dest.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
+    resolve_ip(sock->ai_family, &pctx.config.dest.netaddr.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
     if (!pctx.config.mode_numeric)
-        resolve_fqdn(&pctx.config.dest.sockaddr, pctx.config.dest.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
-    endhostent();
+        resolve_fqdn(&pctx.config.dest.netaddr.sockaddr, pctx.config.dest.netaddr.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
 
     return pctx;
 }

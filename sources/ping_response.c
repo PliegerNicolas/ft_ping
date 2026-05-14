@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 07:19:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:16:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 15:23:26 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,7 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     ASSERT_PCTX(pctx);
     ASSERT_ICMPMSG(ref_icmpmsg);
 
-    const ssize_t   recv_bytes = recvmsg(pctx->config.socket->fd, &pctx->io.msg, 0);
+    const ssize_t   recv_bytes = recvmsg(pctx->config.socket->fd, pctx->io.msghdr, 0);
     if (recv_bytes < 0) {
         if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
             return true;
@@ -36,7 +36,7 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     
     const struct timespec   recv_time = timespec_now();
 
-    uint8_t                 *recvmsg_buf = pctx->io.msg.msg_iov[0].iov_base;
+    uint8_t                 *recvmsg_buf = pctx->io.msghdr->msg_iov[0].iov_base;
     const size_t            recvmsg_length = (size_t)recv_bytes;
 
     const iphdr_t           iphdr = build_iphdr(pctx, recvmsg_buf, recvmsg_length);

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:05:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 17:38:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,8 @@ static bool send_next_icmpmsg(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     ASSERT_ICMPMSG(icmpmsg);
 
     const int               target_fd = pctx->config.socket->fd;
-    const struct sockaddr   *addr = (struct sockaddr*)&pctx->config.dest.sockaddr;
-    const socklen_t         addrlen = pctx->config.dest.sockaddr_len;
+    const struct sockaddr   *addr = (struct sockaddr*)&pctx->config.dest.netaddr.sockaddr;
+    const socklen_t         addrlen = pctx->config.dest.netaddr.sockaddr_len;
 
     upsert_icmpmsg(pctx, icmpmsg);
     
@@ -88,15 +88,34 @@ static inline int   set_linger_poll_timeout_ms(const pingctx_t *pctx) {
 
 /* * ============================== EXTERNAL ============================== * */
 
+static bool ping_preload(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
+    ASSERT_PCTX(pctx);
+    ASSERT_ICMPMSG(icmpmsg);
+
+    if (!is_preloaded(pctx))
+        return true;
+
+    while (PING_PROBE_PRELOAD_LOOP) {
+        if (is_interrupted() || has_global_timeout_elapsed(pctx) || !is_preloaded(pctx))
+            break;
+        if (!send_next_icmpmsg(pctx, icmpmsg))
+            return false;
+    }
+
+    return true;
+}
+
 /** @note Per interval: we send one probe. We receive an undetermined number of responses. */
 static bool ping_probe(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     ASSERT_PCTX(pctx);
     ASSERT_ICMPMSG(icmpmsg);
 
-    do {
-        if (!send_next_icmpmsg(pctx, icmpmsg))
+    if (is_preloaded(pctx))
+        if (!ping_preload(pctx, icmpmsg))
             return false;
-    } while (PING_PROBE_PRELOAD_LOOP && is_preloaded(pctx) && !stop_probing(pctx));
+
+    if (!send_next_icmpmsg(pctx, icmpmsg))
+        return false;
 
     while (PING_PROBE_LOOP) {
         if (stop_probing(pctx))
@@ -104,9 +123,9 @@ static bool ping_probe(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
 
         errno = 0;
         const int   poll_timeout_ms = set_probe_poll_timeout_ms(pctx);
-        if (poll(&pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
+        if (poll(pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
-        if (!poll_data_on_socket(pctx->io.pollset.revents))
+        if (!poll_data_on_socket(pctx->io.pollset->revents))
             continue;
 
         if (!process_probe_response(pctx, icmpmsg))
@@ -126,9 +145,9 @@ static bool ping_linger(pingctx_t * pctx, const icmpmsg_t *ref_icmpmsg) {
 
         errno = 0;
         const int   poll_timeout_ms = set_linger_poll_timeout_ms(pctx);
-        if (poll(&pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
+        if (poll(pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
-        if (!poll_data_on_socket(pctx->io.pollset.revents))
+        if (!poll_data_on_socket(pctx->io.pollset->revents))
             continue;
 
         if (!process_probe_response(pctx, ref_icmpmsg))

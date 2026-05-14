@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 15:28:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 17:21:05 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -61,7 +61,7 @@
 # define ASSERT_ICMPMSG(icmpmsg) do { \
     assert(icmpmsg); \
     assert((icmpmsg)->buffer); \
-    assert((icmpmsg)->length > ICMP_MIN_MESSAGE_SIZE && (icmpmsg)->length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((icmpmsg)->length >= ICMP_MIN_MESSAGE_SIZE && (icmpmsg)->length <= ICMP_MAX_MESSAGE_SIZE); \
     assert((icmpmsg)->overlay.header); \
     assert((icmpmsg)->overlay.payload); \
 } while (0)
@@ -69,7 +69,7 @@
 # define ASSERT_ICMPRESP(icmpresp) do { \
     assert(icmpresp); \
     assert((icmpresp)->body); \
-    assert((icmpresp)->length > ICMP_MIN_MESSAGE_SIZE && (icmpresp)->length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((icmpresp)->length >= ICMP_MIN_MESSAGE_SIZE && (icmpresp)->length <= ICMP_MAX_MESSAGE_SIZE); \
     assert((icmpresp)->overlay.header); \
     assert((icmpresp)->overlay.payload); \
 } while (0)
@@ -106,8 +106,8 @@ typedef struct icmphdr_s {
 } icmphdr_t;
 
 typedef struct icmpmsg_s {
-    uint8_t   buffer[ICMP_MAX_MESSAGE_SIZE];
-    size_t    length;
+    uint8_t     buffer[ICMP_MAX_MESSAGE_SIZE];
+    size_t      length;
     struct {
         uint8_t *header;
         size_t  header_len;
@@ -118,8 +118,8 @@ typedef struct icmpmsg_s {
 } icmpmsg_t;
 
 typedef struct icmpresp_s {
-    uint8_t *body;
-    size_t  length;
+    uint8_t     *body;
+    size_t      length;
     struct {
         uint8_t *header;
         size_t  header_len;

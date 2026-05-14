@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 13:42:03 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 15:35:49 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,6 +82,11 @@ typedef struct socket_s {
     int ai_socktype;
     int ai_protocol;
 } sock_t;
+
+typedef struct netaddr_s {
+    struct sockaddr_storage sockaddr;
+    socklen_t               sockaddr_len;
+} netaddr_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

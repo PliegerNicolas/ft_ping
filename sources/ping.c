@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 16:19:38 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 16:15:03 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,29 +127,35 @@ exit_codes_t    ping(const options_t *options) {
         current_ai = current_ai->ai_next;
     }
 
-    const socklen_t         addrlen = current_ai->ai_addrlen;
-    struct sockaddr_storage addr;
+    netaddr_t netaddr = {0};
+    memcpy(&netaddr.sockaddr, current_ai->ai_addr, current_ai->ai_addrlen);
+    netaddr.sockaddr_len = current_ai->ai_addrlen;
 
-    memcpy(&addr, current_ai->ai_addr, addrlen);
     freeaddrinfo(ai_list);
-    
-    pingctx_t  pctx = build_ping_context(options, &sock, &addr, addrlen);
-    pctx.io.pollset = (struct pollfd){
+
+    pingctx_t  pctx = build_ping_context(options, &sock, &netaddr);
+
+    struct pollfd   pollset = {
         .fd = sock.fd,
         .events = POLLIN,
         .revents = 0,
     };
-    pctx.io.iov.iov_base = pctx.io.recvbuf;
-    pctx.io.iov.iov_len = sizeof(pctx.io.recvbuf);
-    pctx.io.msg = (struct msghdr){
-        .msg_name = (struct sockaddr*)&pctx.config.dest.sockaddr,
-        .msg_namelen = pctx.config.dest.sockaddr_len,
+    struct iovec    iovec = {
+        .iov_base = pctx.io.recvbuf,
+        .iov_len = sizeof(pctx.io.recvbuf),
+    };
+    struct msghdr   msghdr = {
+        .msg_name = (struct sockaddr*)&netaddr.sockaddr,
+        .msg_namelen = netaddr.sockaddr_len,
+        .msg_iov = &iovec,
+        .msg_iovlen = 1,
         .msg_control = pctx.io.ctrlbuf,
         .msg_controllen = sizeof(pctx.io.ctrlbuf),
-        .msg_iov = &pctx.io.iov,
-        .msg_iovlen = 1,
-        .msg_flags = 0,
     };
+
+    pctx.io.pollset = &pollset;
+    pctx.io.iovec = &iovec;
+    pctx.io.msghdr = &msghdr;
 
     const exit_codes_t  ecode = ping_host(&pctx);
 
