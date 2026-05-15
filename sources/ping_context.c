@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 16:53:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 23:14:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "ping_context.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -108,12 +108,6 @@ bool    is_preloaded(const pingctx_t *pctx) {
     return pctx->config.params.preload > pctx->state.probes.sent;
 }
 
-/** @param seqnum Must be provided in host byte order */
-bool    has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum) {
-    ASSERT_PCTX(pctx);
-    return RCVD_BITMAP_BIT_ISSET(pctx->history.rcvd_bitmap, seqnum);
-};
-
 bool    has_sent_at_least_one_probe(const pingctx_t *pctx) {
     ASSERT_PCTX(pctx);
     return pctx->state.probes.sent > 0;
@@ -150,16 +144,16 @@ double  calc_packet_loss_percentage(const pingctx_t *pctx) {
     return ((double)(pctx->state.probes.sent - pctx->state.probes.received) / (double)pctx->state.probes.sent) * 100.0;
 }
 
-void    upsert_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
+void    upsert_rtt(pingctx_t *pctx, const resp_t *resp) {
     ASSERT_PCTX(pctx);
-    ASSERT_ICMPRESP(icmpresp);
-    assert(timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
+    ASSERT_RESPONSE(resp);
+    assert(timespec_cmp(resp->state.timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
     if (!supports_rcvd_timestamps(pctx))
         return;
-    assert(timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(resp->state.timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
-    const double rtt = timespec_to_ms(timespec_sub(icmpresp->timers.rcvd_time, icmpresp->timers.sent_time));
+    const double rtt = timespec_to_ms(timespec_sub(resp->state.timers.rcvd_time, resp->state.timers.sent_time));
     pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
     pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
     pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
@@ -168,19 +162,11 @@ void    upsert_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
 
 /* Main */
 
-pingctx_t   build_ping_context(
-    const options_t *options,
-    const sock_t    *sock,
-    const netaddr_t *netaddr
-) {
+pingctx_t   build_ping_context(const options_t *options) {
     assert(options);
-    assert(sock && sock->fd >= 0);
-    assert(netaddr && netaddr->sockaddr_len > 0);
 
-    pingctx_t   pctx = {
+    return (pingctx_t) {
         .config = {
-            .socket = sock,
-            .dest = *netaddr,
             .params = {
                 .ident = getpid() & 0xFFFF,
                 .max_probes = options->count == ICMP_INFINITE_MAX_PROBES
@@ -202,10 +188,6 @@ pingctx_t   build_ping_context(
             .mode_numeric = options->rtf_numeric,
         },
         .state = {
-            .host_info = {
-                .fqdn = {0},
-                .ip = {0},
-            },
             .probes = {0},
             .timers = {{0}},
             .rtt = {
@@ -216,21 +198,5 @@ pingctx_t   build_ping_context(
                 .smean = 0.0,
             },
         },
-        .history = {
-            .rcvd_bitmap = {0},
-        },
-        .io = {
-            .ctrlbuf = {0},
-            .recvbuf = {0},
-            .pollset = NULL,
-            .iovec = NULL,
-            .msghdr = NULL,
-        },
     };
-
-    resolve_ip(sock->ai_family, &pctx.config.dest.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
-    if (!pctx.config.mode_numeric)
-        resolve_fqdn(&pctx.config.dest.sockaddr, pctx.config.dest.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
-
-    return pctx;
 }

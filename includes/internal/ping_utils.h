@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 15:35:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 21:45:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,6 +101,7 @@ const char      *strnbrk(const char *s, const char *chars, size_t len);
 const char      *strrnws(const char *s, size_t len);
 const char      *strrnnws(const char *s, size_t len);
 size_t          find_start_of_prev_word(const char *str, const size_t start_idx, const size_t max_lookahead);
+void            fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_len, const char *hex_pattern);
 
 /* ./int.c */
 
@@ -144,5 +145,9 @@ double          calc_rtt_stddev(const double smean, const double mean, const siz
 
 void            resolve_ip(const int ai_family, const struct sockaddr_storage *addr, char *ip_str, const size_t ip_str_size);
 void            resolve_fqdn(const struct sockaddr_storage *addr, const socklen_t addrlen, char *host_str, const size_t host_str_size);
+
+/* ./checksum.c */
+
+uint16_t        compute_checksum(const uint8_t *hex_char_buffer, size_t len);
 
 #endif // PING_UTILS_H

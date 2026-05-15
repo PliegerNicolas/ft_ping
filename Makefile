@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/14 15:00:46 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/15 21:05:07 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -60,12 +60,14 @@ HEADERS_FILE_EXTENSION			:=	.h
 # Files
 SOURCES_FILE_NAMES	:=	main \
 						ping \
-						ping_host \
-						ping_response \
+						ping_loop \
 						ping_context \
-						socket \
+						ping_io \
 						signal \
 						privileges \
+						io/socket \
+						io/response \
+						io/request \
 						options/default \
 						options/options \
 						options/specs \
@@ -73,12 +75,6 @@ SOURCES_FILE_NAMES	:=	main \
 						options/deserialize/pick_option \
 						options/deserialize/posarg \
 						options/deserialize/set_option \
-						icmp/checksum \
-						icmp/req \
-						icmp/resp \
-						icmp/header \
-						ip/auciliary_data \
-						ip/header \
 						utils/string \
 						utils/char \
 						utils/hex \
@@ -87,6 +83,7 @@ SOURCES_FILE_NAMES	:=	main \
 						utils/time \
 						utils/rtt \
 						utils/net \
+						utils/checksum \
 						error/base \
 						error/options \
 						out/help \

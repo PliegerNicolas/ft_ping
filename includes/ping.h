@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 23:54:41 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 21:36:34 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,10 +34,9 @@
 
 /* Annexe headers */
 # include "ping_options.h"
-# include "ping_context.h"
 # include "ping_error.h"
-# include "ping_icmp.h"
-# include "ping_ip.h"
+# include "ping_context.h"
+# include "ping_io.h"
 
 /* Libc */
 # include <signal.h>
@@ -61,6 +60,9 @@
 
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
+typedef struct pingio_s pingio_t;
+typedef struct pingctx_s pingctx_t;
+
 /* * ================================ ENUMS ================================ * */
 
 /* * =============================== STRUCTS =============================== * */
@@ -79,13 +81,13 @@ extern volatile sig_atomic_t    g_stop_probing;
 
 exit_codes_t    ping(const options_t *config);
 
-/* ./ping_host.c */
+/* ./ping_loop.c */
 
-exit_codes_t    ping_host(pingctx_t *pctx);
+exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio);
 
 /* ./ping_response.c */
 
-bool            process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg);
+// bool            process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg);
 
 /* ./socket.c */
 
@@ -118,13 +120,13 @@ void            put_version();
 
 /* ./out/ping.c */
 
-void            put_ping_initialization(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg);
-void            put_ping_sent_probe(const pingctx_t *pctx, const icmpmsg_t *msg);
-void            put_ping_response(const pingctx_t *pctx, const iphdr_t *resp_iphdr, const icmpresp_t *resp);
+void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
+void            put_ping_request(const pingctx_t *pctx, const req_t *req);
+void            put_ping_response(const pingctx_t *pctx, const resp_t *resp);
 void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
 
-void            dump_icmphdr(const pingctx_t *pctx, const icmphdr_t *icmphdr);
+// void            dump_icmphdr(const pingctx_t *pctx, const icmphdr_t *icmphdr);
 
 #endif // PING_H
