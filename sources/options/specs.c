@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/07 10:09:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 21:42:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -281,7 +281,7 @@ const option_spec_t *get_options() {
         { { "version" }, "V", ARG_NONE, ARG_TYPE_NONE, "Print program version", set_version_opt }, // ✅
         { { "usage" }, NULL, ARG_NONE, ARG_TYPE_NONE, "Give a short usage message", set_usage_opt }, // ✅
         // `options_t.preload`
-        { { "preload" }, "l", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // ❌ TODO: in ping
+        { { "preload" }, "l", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER packets as fast as possible before falling into normal mode of behavior (root only)", set_preload_opt }, // ✅ (ensure root only though)
         // `options_t.count`
         { { "count" }, "c", ARG_REQUIRED, ARG_TYPE_NBR, "Stop after sending NUMBER ICMP packets", set_count_opt }, // ✅
         // `options_t.timeout_s`
@@ -289,22 +289,22 @@ const option_spec_t *get_options() {
         // `options_t.linger_s`
         { { "linger" }, "W", ARG_REQUIRED, ARG_TYPE_NBR, "Number of seconds to wait for a response", set_linger_opt }, // ✅
         // `options_t.interval_s`
-        { { "interval" }, "i", ARG_REQUIRED, ARG_TYPE_NBR, "wait NUMBER seconds between sending each packet", set_interval_opt }, // ✅ (TODO: add yield loop ?)
+        { { "interval" }, "i", ARG_REQUIRED, ARG_TYPE_NBR, "wait NUMBER seconds between sending each packet", set_interval_opt }, // ✅
         // `options_t.size`
         { { "size" }, "s", ARG_REQUIRED, ARG_TYPE_NBR, "Send NUMBER data octets", set_size_opt }, // ✅
         // `options_t.pattern`
-        { { "pattern" }, "p", ARG_REQUIRED, ARG_TYPE_STR, "Fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ❓ TODO: in ping
+        { { "pattern" }, "p", ARG_REQUIRED, ARG_TYPE_STR, "Fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ✅
         // `options_t.time_to_live`
         { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, ARG_TYPE_NBR, "Specify N as time-to-live", set_time_to_live_opt }, // ✅
         // `options_t.type_of_service`
-        { { "tos" }, "T", ARG_REQUIRED, ARG_TYPE_NBR, "Set type of service (TOS) to NUM", set_type_of_service_opt }, // ✅
+        { { "tos" }, "T", ARG_REQUIRED, ARG_TYPE_NBR, "Set type of service (TOS) to NUM", set_type_of_service_opt }, // ❓
         // `options_t.ip_timestamp_flag`
-        { { "ip-timestamp" }, NULL, ARG_REQUIRED, ARG_TYPE_ENUM, "IP timestamp of type FLAG, which is one of \"tsonly\" and \"tsaddr\"", set_ip_timestamp_opt }, // ❓
+        { { "ip-timestamp" }, NULL, ARG_REQUIRED, ARG_TYPE_ENUM, "IP timestamp of type FLAG, which is one of \"tsonly\" or \"tsaddr\"", set_ip_timestamp_opt }, // ❓
         // `options_t.runtime_flags`
         { { "verbose" }, "v", ARG_NONE, ARG_TYPE_NONE, "Verbose output", set_verbose_opt }, // ❌
         { { "ipv4" }, "4", ARG_NONE, ARG_TYPE_NONE, "Use IPv4", set_ipv4_opt }, // ✅
         { { "ipv6" }, "6", ARG_NONE, ARG_TYPE_NONE, "Use IPv6", set_ipv6_opt }, // ✅
-        { { "flood" }, "f", ARG_NONE, ARG_TYPE_NONE, "Flood ping (root only)", set_flood_opt }, // ❌ TODO: in ping
+        { { "flood" }, "f", ARG_NONE, ARG_TYPE_NONE, "Flood ping (root only)", set_flood_opt }, // ✅
         { { "numeric" }, "n", ARG_NONE, ARG_TYPE_NONE, "Do not resolve host addresses", set_numeric_opt }, // ✅
         { { "ignore-routing" }, "r", ARG_NONE, ARG_TYPE_NONE, "Send directly to a host on an attached network", set_ignore_routing_opt }, // ✅
         { { "debug" }, "d", ARG_NONE, ARG_TYPE_NONE, "Set the SO_DEBUG option", set_debug_opt }, // ✅

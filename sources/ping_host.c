@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/30 00:28:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 17:38:47 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 16:53:40 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,8 @@ static bool send_next_icmpmsg(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
     ASSERT_ICMPMSG(icmpmsg);
 
     const int               target_fd = pctx->config.socket->fd;
-    const struct sockaddr   *addr = (struct sockaddr*)&pctx->config.dest.netaddr.sockaddr;
-    const socklen_t         addrlen = pctx->config.dest.netaddr.sockaddr_len;
+    const struct sockaddr   *addr = (struct sockaddr*)&pctx->config.dest.sockaddr;
+    const socklen_t         addrlen = pctx->config.dest.sockaddr_len;
 
     upsert_icmpmsg(pctx, icmpmsg);
     

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 16:34:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 16:52:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,7 +66,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((pctx)->config.socket->ai_socktype == SOCK_DGRAM || (pctx)->config.socket->ai_socktype == SOCK_RAW); \
     assert((pctx)->config.socket->ai_protocol == IPPROTO_ICMP || (pctx)->config.socket->ai_protocol == IPPROTO_ICMPV6); \
     /* Destination identity */ \
-    assert((pctx)->config.dest.netaddr.sockaddr_len > 0); \
+    assert((pctx)->config.dest.sockaddr_len > 0); \
     /* IO identity */ \
     assert((pctx)->io.pollset); \
     assert((pctx)->io.pollset->fd == (pctx)->config.socket->fd); \
@@ -92,10 +92,7 @@ typedef struct icmpresp_s icmpresp_t;
 typedef struct pingctx_s {
     const struct {
         const sock_t    *socket;
-        struct {
-            netaddr_t       netaddr;
-            const char      *input_host;
-        } dest;
+        netaddr_t       dest;
         struct {
             uint16_t        ident;
             unsigned int    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
@@ -117,8 +114,9 @@ typedef struct pingctx_s {
     } config;
     struct {
         struct {
-            char    fqdn[NI_MAXHOST];
-            char    ip[INET6_ADDRSTRLEN];
+            const char  *input_host;
+            char        fqdn[NI_MAXHOST];
+            char        ip[INET6_ADDRSTRLEN];
         } host_info;
         struct {
             size_t  sent;
@@ -175,8 +173,9 @@ bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
 bool            has_sent_all_probes(const pingctx_t *pctx);
 bool            has_received_at_least_one_response(const pingctx_t *pctx);
 bool            has_received_all_responses(const pingctx_t *pctx);
+bool            supports_rcvd_timestamps(const pingctx_t *pctx);
 
 double          calc_packet_loss_percentage(const pingctx_t *pctx);
-void            calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
+void            upsert_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
 
 #endif // PING_CONTEXT_H

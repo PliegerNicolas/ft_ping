@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 08:21:53 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 17:22:56 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 18:35:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 /* * =============================== STATIC =============================== * */
 
 static inline bool  in_icmpmsg_bounds(const icmpresp_t *resp, const uint8_t *ptr) {
-    assert(resp && resp->body && resp->length >= ICMP_MIN_MESSAGE_SIZE && resp->length < ICMP_MAX_MESSAGE_SIZE);
+    assert(resp && resp->body && resp->length >= ICMP_MIN_MESSAGE_SIZE && resp->length <= ICMP_MAX_MESSAGE_SIZE);
     return ptr && ptr >= resp->body && ptr < resp->body + resp->length;
 }
 
@@ -141,7 +141,7 @@ icmpresp_t build_icmpresp(
     const size_t icmpresp_length
 ) {
     assert(pctx && (pctx->config.socket->ai_family));
-    assert(icmpresp_body && (icmpresp_length >= ICMP_MIN_MESSAGE_SIZE && icmpresp_length < ICMP_MAX_MESSAGE_SIZE));
+    assert(icmpresp_body && (icmpresp_length >= ICMP_MIN_MESSAGE_SIZE && icmpresp_length <= ICMP_MAX_MESSAGE_SIZE));
 
     const size_t exp_icmphdr_length = infer_icmphdr_size(pctx->config.socket->ai_family);
 
@@ -208,7 +208,7 @@ void    validate_icmpresp(const pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg, i
     ASSERT_ICMPMSG(ref_icmpmsg);
     ASSERT_ICMPRESP(icmpresp);
 
-    const bool  has_valid_length = icmpresp->length >= ICMP_MIN_MESSAGE_SIZE && icmpresp->length < ICMP_MAX_MESSAGE_SIZE;
+    const bool  has_valid_length = icmpresp->length >= ICMP_MIN_MESSAGE_SIZE && icmpresp->length <= ICMP_MAX_MESSAGE_SIZE;
     if (!has_valid_length)
         return;
 

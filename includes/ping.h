@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 14:32:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 23:54:41 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -124,5 +124,7 @@ void            put_ping_response(const pingctx_t *pctx, const iphdr_t *resp_iph
 void            put_ping_statistics(const pingctx_t *pctx);
 
 /* ./out/dump.c */
+
+void            dump_icmphdr(const pingctx_t *pctx, const icmphdr_t *icmphdr);
 
 #endif // PING_H

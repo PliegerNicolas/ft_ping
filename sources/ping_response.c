@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/06 07:19:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 15:23:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/14 19:06:12 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,8 +47,8 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
         
     icmpresp_t              icmpresp = build_icmpresp(pctx, icmpresp_body, icmpresp_length);
 
-    parse_msghdr_anciliary_data(pctx, &icmpresp);
     parse_iphdr_anciliary_data(pctx, &iphdr, &icmpresp);
+    parse_msghdr_anciliary_data(pctx, &icmpresp);
     if (timespec_cmp(icmpresp.timers.rcvd_time, TIMESPEC_ZERO) == 0)
         icmpresp.timers.rcvd_time = recv_time;
     if (icmpresp.overlay.payload_timestamp)
@@ -71,7 +71,7 @@ bool    process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg) {
     } else if (is_echo_reply(pctx, &icmpresp)) {
         pctx->state.probes.received += 1;
         mark_as_received(pctx, &icmpresp);
-        calc_rtt(pctx, &icmpresp);
+        upsert_rtt(pctx, &icmpresp);
     }
 
     put_ping_response(pctx, &iphdr, &icmpresp);

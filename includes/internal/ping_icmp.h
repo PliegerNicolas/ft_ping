@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 20:16:55 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 17:21:05 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 00:20:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -63,7 +63,6 @@
     assert((icmpmsg)->buffer); \
     assert((icmpmsg)->length >= ICMP_MIN_MESSAGE_SIZE && (icmpmsg)->length <= ICMP_MAX_MESSAGE_SIZE); \
     assert((icmpmsg)->overlay.header); \
-    assert((icmpmsg)->overlay.payload); \
 } while (0)
 
 # define ASSERT_ICMPRESP(icmpresp) do { \
@@ -71,7 +70,6 @@
     assert((icmpresp)->body); \
     assert((icmpresp)->length >= ICMP_MIN_MESSAGE_SIZE && (icmpresp)->length <= ICMP_MAX_MESSAGE_SIZE); \
     assert((icmpresp)->overlay.header); \
-    assert((icmpresp)->overlay.payload); \
 } while (0)
 
 # define ASSERT_ICMPHDR(icmphdr) do { \

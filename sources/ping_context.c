@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 15:46:07 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 16:53:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -136,6 +136,10 @@ bool    has_received_all_responses(const pingctx_t *pctx) {
     return IS_LIMITED_MODE(pctx) && received_all_probes;
 }
 
+bool    supports_rcvd_timestamps(const pingctx_t *pctx) {
+    ASSERT_PCTX(pctx);
+    return pctx->config.params.icmp_payload_size >= sizeof(struct timespec);
+}
 /* Stats */
 
 double  calc_packet_loss_percentage(const pingctx_t *pctx) {
@@ -146,16 +150,16 @@ double  calc_packet_loss_percentage(const pingctx_t *pctx) {
     return ((double)(pctx->state.probes.sent - pctx->state.probes.received) / (double)pctx->state.probes.sent) * 100.0;
 }
 
-void    calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
+void    upsert_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
     ASSERT_PCTX(pctx);
     ASSERT_ICMPRESP(icmpresp);
-    assert(timespec_cmp(icmpresp->timers.sent_time, TIMESPEC_ZERO) > 0 && timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
-    if (timespec_cmp(icmpresp->timers.rcvd_time, icmpresp->timers.sent_time) < 0)
+    if (!supports_rcvd_timestamps(pctx))
         return;
+    assert(timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
     const double rtt = timespec_to_ms(timespec_sub(icmpresp->timers.rcvd_time, icmpresp->timers.sent_time));
-
     pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
     pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
     pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
@@ -173,17 +177,10 @@ pingctx_t   build_ping_context(
     assert(sock && sock->fd >= 0);
     assert(netaddr && netaddr->sockaddr_len > 0);
 
-    // struct sockaddr_storage std_addr = {0};
-    // if (addrlen <= sizeof(std_addr))
-    //     memcpy(&std_addr, addr, addrlen);
-
     pingctx_t   pctx = {
         .config = {
             .socket = sock,
-            .dest = {
-                .netaddr = *netaddr,
-                .input_host = options->host_operand,
-            },
+            .dest = *netaddr,
             .params = {
                 .ident = getpid() & 0xFFFF,
                 .max_probes = options->count == ICMP_INFINITE_MAX_PROBES
@@ -231,9 +228,9 @@ pingctx_t   build_ping_context(
         },
     };
 
-    resolve_ip(sock->ai_family, &pctx.config.dest.netaddr.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
+    resolve_ip(sock->ai_family, &pctx.config.dest.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
     if (!pctx.config.mode_numeric)
-        resolve_fqdn(&pctx.config.dest.netaddr.sockaddr, pctx.config.dest.netaddr.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
+        resolve_fqdn(&pctx.config.dest.sockaddr, pctx.config.dest.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
 
     return pctx;
 }

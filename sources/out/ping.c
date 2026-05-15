@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/11 10:19:48 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/13 14:27:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/15 16:54:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,10 +54,16 @@ static void append_icmp_result(const pingctx_t *pctx, const icmpresp_t *resp) {
     // IP/ICMP header
     const uint16_t  seqnum = extract_icmp_seqnum_from_icmpresp(pctx, resp);
     const uint8_t   ttl = resp->netinfo.hop_limit;
-    const double    rtt_time = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
 
-    const char  *fmt = " icmp_seq=%u ttl=%u time=%0.3f ms";
-    printf(fmt, seqnum, ttl, rtt_time);
+    if (supports_rcvd_timestamps(pctx)) {
+        const char      *fmt = "icmp_seq=%u ttl=%u time=%0.3f ms";
+        const double    rtt_time = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
+        printf(fmt, seqnum, ttl, rtt_time);
+    } else {
+        const char  *fmt = "icmp_seq=%u ttl=%u";
+        printf(fmt, seqnum, ttl);
+    }
+
     printf ("%s\n", resp->state.is_duplicate ? " (DUP!)" : "");
 };
 
@@ -90,7 +96,7 @@ void    put_ping_initialization(const pingctx_t *pctx, const icmpmsg_t *ref_icmp
     assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) == 0);
 
     // Target
-    const char      *input_host = pctx->config.dest.input_host;
+    const char      *input_host = pctx->state.host_info.input_host;
     const char      *ip = pctx->state.host_info.ip;
 
     // Probe sizes
@@ -144,17 +150,19 @@ void    put_ping_response(const pingctx_t *pctx, const iphdr_t *resp_iphdr, cons
     else
         printf("%zu bytes from %s: ", icmp_message_size, ip);
 
-    if (is_echo_reply(pctx, resp))
+    if (is_echo_reply(pctx, resp)) {
         append_icmp_result(pctx, resp);
-    else
+    } else {
         append_icmp_error_diagnostic(pctx, resp);
+        // dump_icmphdr(pctx, &icmphdr);
+    }
 };
 
 void    put_ping_statistics(const pingctx_t *pctx) {
     ASSERT_PCTX(pctx);
     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
 
-    const char  *input_host = pctx->config.dest.input_host;
+    const char  *input_host = pctx->state.host_info.input_host;
     printf("\n--- %s ping statistics ---\n", input_host);
 
     const size_t    sent = pctx->state.probes.sent;
@@ -170,12 +178,9 @@ void    put_ping_statistics(const pingctx_t *pctx) {
         printf(fmt, sent, received, packet_loss_prct);
     }
 
-    if (pctx->state.probes.received > 0) {
+    if (supports_rcvd_timestamps(pctx) && pctx->state.probes.received > 0) {
         const char      *fmt = "round-trip min/avg/max/stddev = %0.3f/%0.3f/%0.3f/%0.3f ms\n";
-        const double    rtt_min = pctx->state.rtt.min;
-        const double    rtt_avg = pctx->state.rtt.avg;
-        const double    rtt_max = pctx->state.rtt.max;
-        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.smean, pctx->state.rtt.avg, pctx->state.probes.received);
-        printf(fmt, rtt_min, rtt_avg, rtt_max, rtt_stddev);
+        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.probes.received);
+        printf(fmt, pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.rtt.max, rtt_stddev);
     }
 };
