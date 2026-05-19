@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 13:19:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 13:22:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -240,9 +240,9 @@ typedef struct response_s {
         // No init.
         void        (*clear)(struct response_s *self);
         void        (*process)(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+        bool        (*is_echo_reply)(const struct response_s *self);
         bool        (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
         bool        (*is_solicited)(const struct response_s *self, const req_t *reference_req);
-        bool        (*is_echo_reply)(const struct response_s *self);
         icmpXhdr_t  (*parse_icmphdr)(const uint8_t *buffer, const size_t buffer_len);
         ipXhdr_t    (*parse_iphdr)(const uint8_t *buffer, const size_t buffer_len);
     } ops;
@@ -289,10 +289,10 @@ void            set_response_ops(resp_t *resp, const sock_t *socket);
 void            clear_response(struct response_s *self);
 void            process_ipV4_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
 void            process_ipV6_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
-bool            is_ipv4_echo_reply(const struct response_s *self);
-bool            is_ipv6_echo_reply(const struct response_s *self);
-bool            is_well_formed_ipv4_response(const struct response_s *self, const req_t *reference_req);
-bool            is_well_formed_ipv6_response(const struct response_s *self, const req_t *reference_req);
+bool            is_ipV4_echo_reply(const struct response_s *self);
+bool            is_ipV6_echo_reply(const struct response_s *self);
+bool            is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req);
+bool            is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req);
 bool            is_solicited_icmpVx_response(const struct response_s *self, const req_t *reference_req);
 
 #endif // PING_IO_H

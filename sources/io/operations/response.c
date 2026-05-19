@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:33:31 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 11:49:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 13:22:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -639,17 +639,19 @@ void    set_response_ops(resp_t *resp, const sock_t *socket) {
     switch(socket->ai_family) {
         case AF_INET:
             resp->ops.clear = clear_response;
-            resp->ops.process = NULL;
-            resp->ops.is_well_formed = NULL;
-            resp->ops.is_solicited = NULL;
+            resp->ops.process = process_ipV4_response;
+            resp->ops.is_echo_reply = is_ipV4_echo_reply;
+            resp->ops.is_well_formed = is_well_formed_ipV4_response;
+            resp->ops.is_solicited = is_solicited_icmpVx_response;
             resp->ops.parse_icmphdr = parse_icmpV4_hdr;
             resp->ops.parse_iphdr = parse_ipV4_hdr;
             break;
         case AF_INET6:
             resp->ops.clear = clear_response;
-            resp->ops.process = NULL;
-            resp->ops.is_well_formed = NULL;
-            resp->ops.is_solicited = NULL;
+            resp->ops.process = process_ipV6_response;
+            resp->ops.is_echo_reply = is_ipV6_echo_reply;
+            resp->ops.is_well_formed = is_well_formed_ipV6_response;
+            resp->ops.is_solicited = is_solicited_icmpVx_response;
             resp->ops.parse_icmphdr = parse_icmpV6_hdr;
             resp->ops.parse_iphdr = parse_ipV6_hdr;
             break;

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:13 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 13:20:28 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 13:21:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -135,7 +135,7 @@ static bool is_well_formed_icmpVx_error_payload(const struct response_s *self, c
 /* * ============================== EXTERNAL ============================== * */
 
 /** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
-bool    is_well_formed_ipv4_response(const struct response_s *self, const req_t *reference_req) {
+bool    is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
 
@@ -153,7 +153,7 @@ bool    is_well_formed_ipv4_response(const struct response_s *self, const req_t 
 }
 
 /** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
-bool    is_well_formed_ipv6_response(const struct response_s *self, const req_t *reference_req) {
+bool    is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
 
