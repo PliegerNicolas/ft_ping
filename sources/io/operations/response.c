@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:33:31 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:27:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:49:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -642,16 +642,16 @@ void    set_response_ops(resp_t *resp, const sock_t *socket) {
             resp->ops.process = NULL;
             resp->ops.is_well_formed = NULL;
             resp->ops.is_solicited = NULL;
-            resp->ops.parse_icmphdr = parse_icmpv4_hdr;
-            resp->ops.parse_iphdr = parse_ipv4_hdr;
+            resp->ops.parse_icmphdr = parse_icmpV4_hdr;
+            resp->ops.parse_iphdr = parse_ipV4_hdr;
             break;
         case AF_INET6:
             resp->ops.clear = clear_response;
             resp->ops.process = NULL;
             resp->ops.is_well_formed = NULL;
             resp->ops.is_solicited = NULL;
-            resp->ops.parse_icmphdr = parse_icmpv6_hdr;
-            resp->ops.parse_iphdr = parse_ipv6_hdr;
+            resp->ops.parse_icmphdr = parse_icmpV6_hdr;
+            resp->ops.parse_iphdr = parse_ipV6_hdr;
             break;
         default:
             errno = EAFNOSUPPORT;

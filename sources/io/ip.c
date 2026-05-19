@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:35 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:25:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:48:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@ struct ip6_hdr_info {
 /* * =============================== STATIC =============================== * */
 
 /** @note [RFC8200#Section-4](https://datatracker.ietf.org/doc/html/rfc8200#section-4) */
-static inline bool  is_expected_ipv6_extension_header(const uint8_t protocol_id) {
+static inline bool  is_expected_ipV6_extension_header(const uint8_t protocol_id) {
     if (protocol_id == IPPROTO_ESP || protocol_id == IPPROTO_NONE) // Can't parse ESP header. It is an encryption boundary. The data after it is encrypted thus any nxt_hdr cannot be parsed.
         return false;
     return protocol_id == IPPROTO_HOPOPTS 
@@ -39,7 +39,7 @@ static inline bool  is_expected_ipv6_extension_header(const uint8_t protocol_id)
         || protocol_id == IPPROTO_AH;
 }
 
-static struct ip6_hdr_info  parse_ipv6_exthdr(const uint8_t protocol_id, const uint8_t *exthdr_cursor, const size_t buffer_length) {
+static struct ip6_hdr_info  parse_ipV6_exthdr(const uint8_t protocol_id, const uint8_t *exthdr_cursor, const size_t buffer_length) {
     assert(exthdr_cursor);
 
     # define MIN_IPPROTO_HOPOPTS_HDR_SIZE (8) // @note [RFC8200#Section-4.3](https://datatracker.ietf.org/doc/html/rfc8200#section-4.3)
@@ -111,7 +111,7 @@ static struct ip6_hdr_info  parse_ipv6_exthdr(const uint8_t protocol_id, const u
  * @param initial_protocol_id The initial `(struct ip6_hdr).ip6_nxt` value.
  * @note [RFC8200#Section-4](https://datatracker.ietf.org/doc/html/rfc8200#section-4) & [ipv6 extension headers](https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml)
 */
-static struct ipv6_exthdrs  parse_ipv6_ext_hdrs(const uint8_t *buffer, const size_t buffer_len, const uint8_t initial_protocol_id) {
+static struct ipv6_exthdrs  parse_ipV6_ext_hdrs(const uint8_t *buffer, const size_t buffer_len, const uint8_t initial_protocol_id) {
     assert(buffer);
 
     size_t          total_exthdrs_len = 0;
@@ -121,10 +121,10 @@ static struct ipv6_exthdrs  parse_ipv6_ext_hdrs(const uint8_t *buffer, const siz
 
     # define MIN_EXTHDR_SIZE (sizeof(struct ip6_ext))
 
-    if (is_expected_ipv6_extension_header(initial_protocol_id) && buffer_len < MIN_EXTHDR_SIZE)
+    if (is_expected_ipV6_extension_header(initial_protocol_id) && buffer_len < MIN_EXTHDR_SIZE)
         return (struct ipv6_exthdrs) { .malformed = true };
 
-    while (is_expected_ipv6_extension_header(curr_protocol_id)) {
+    while (is_expected_ipV6_extension_header(curr_protocol_id)) {
         if (exthdrs_count >= MAX_IPV6_EXT_HDRS)
             return (struct ipv6_exthdrs) { .malformed = true };
 
@@ -133,7 +133,7 @@ static struct ipv6_exthdrs  parse_ipv6_ext_hdrs(const uint8_t *buffer, const siz
 
         const uint8_t               *curr_exthdr_cursor = buffer + total_exthdrs_len;
         const size_t                remaining_buffer_len = buffer_len - total_exthdrs_len;
-        const struct ip6_hdr_info   curr_exthdr_info = parse_ipv6_exthdr(curr_protocol_id, curr_exthdr_cursor, remaining_buffer_len);
+        const struct ip6_hdr_info   curr_exthdr_info = parse_ipV6_exthdr(curr_protocol_id, curr_exthdr_cursor, remaining_buffer_len);
 
         // We do not support jumbo frames.
         if (curr_exthdr_info.size == 0 || curr_exthdr_info.size > buffer_len - total_exthdrs_len)
@@ -154,7 +154,7 @@ static struct ipv6_exthdrs  parse_ipv6_ext_hdrs(const uint8_t *buffer, const siz
 /* * ============================== EXTERNAL ============================== * */
 
 /** @param buffer Must point to the beginning of an IPv4 header */
-bool    is_well_formed_ip4hdr(const uint8_t *buffer, const size_t buffer_len) {
+bool    is_well_formed_ipV4_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
 
     struct iphdr    ip4hdr = {0};
@@ -179,7 +179,7 @@ bool    is_well_formed_ip4hdr(const uint8_t *buffer, const size_t buffer_len) {
 }
 
 /** @param buffer Must point to the beginning of an IPv6 header */
-bool    is_well_formed_ip6hdr(const uint8_t *buffer, const size_t buffer_len) {
+bool    is_well_formed_ipV6_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
 
     struct ip6_hdr  ip6hdr = {0};
@@ -200,7 +200,7 @@ bool    is_well_formed_ip6hdr(const uint8_t *buffer, const size_t buffer_len) {
         return false;
 
     const uint8_t   *extension_headers_cursor = buffer + ip6hdr_base_size;
-    const struct ipv6_exthdrs exthdrs = parse_ipv6_ext_hdrs(extension_headers_cursor, ip6_payload_size, ip6hdr.ip6_nxt);
+    const struct ipv6_exthdrs exthdrs = parse_ipV6_ext_hdrs(extension_headers_cursor, ip6_payload_size, ip6hdr.ip6_nxt);
     
     if (exthdrs.malformed || exthdrs.total_length > ip6_payload_size)
         return false;
@@ -218,10 +218,10 @@ bool    is_well_formed_ip6hdr(const uint8_t *buffer, const size_t buffer_len) {
 }
 
 /** @param buffer Must point to the beginning of an IPv4 header and be well formed */
-ipXhdr_t    parse_ipv4_hdr(const uint8_t *buffer, const size_t buffer_len) {
+ipXhdr_t    parse_ipV4_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
     assert(buffer_len >= sizeof(struct iphdr));
-    assert(is_well_formed_ip4hdr(buffer, buffer_len));
+    assert(is_well_formed_ipV4_hdr(buffer, buffer_len));
 
     if (buffer_len < sizeof(struct iphdr))
         return (ipXhdr_t){ .version = V4, .protocol = IPPROTO_NONE };
@@ -250,10 +250,10 @@ ipXhdr_t    parse_ipv4_hdr(const uint8_t *buffer, const size_t buffer_len) {
 }
 
 /** @param buffer Must point to the beginning of an IPv6 header and be well formed */
-ipXhdr_t    parse_ipv6_hdr(const uint8_t *buffer, const size_t buffer_len) {
+ipXhdr_t    parse_ipV6_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
     assert(buffer_len >= sizeof(struct ip6_hdr));
-    assert(is_well_formed_ip6hdr(buffer, buffer_len));
+    assert(is_well_formed_ipV6_hdr(buffer, buffer_len));
 
     if (buffer_len < sizeof(struct ip6_hdr))
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };
@@ -268,7 +268,7 @@ ipXhdr_t    parse_ipv6_hdr(const uint8_t *buffer, const size_t buffer_len) {
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };
 
     const uint8_t               *extension_headers_cursor = buffer + ip6hdr_size;
-    const struct ipv6_exthdrs   exthdrs = parse_ipv6_ext_hdrs(extension_headers_cursor, ip6hdr_payload_size, ip6hdr.ip6_nxt);
+    const struct ipv6_exthdrs   exthdrs = parse_ipV6_ext_hdrs(extension_headers_cursor, ip6hdr_payload_size, ip6hdr.ip6_nxt);
 
     if (exthdrs.malformed)
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };

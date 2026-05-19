@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:24 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 19:52:32 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:46:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-void    upsert_ipv4_request(struct request_s *self) {
+void    upsert_icmpV4_request(struct request_s *self) {
     ASSERT_REQUEST(self);
 
     struct icmphdr  *icmp4hdr = (struct icmphdr*)self->map.icmp.header;
@@ -38,7 +38,7 @@ void    upsert_ipv4_request(struct request_s *self) {
 }
 
 /** @warning Assumes IPv6 packets are received and sent through a socket using `ai_protocol == IPPROTO_ICMPV6` */
-void    upsert_ipv6_request(struct request_s *self) {
+void    upsert_icmpV6_request(struct request_s *self) {
     ASSERT_REQUEST(self);
 
     struct icmp6_hdr  *icmp6hdr = (struct icmp6_hdr*)self->map.icmp.header;

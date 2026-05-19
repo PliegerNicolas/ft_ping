@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:39:22 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:27:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:48:52 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -240,17 +240,17 @@ void set_request_ops(req_t *req, const sock_t *socket) {
     switch(socket->ai_family) {
         case AF_INET:
             req->ops.clear = clear_request;
-            req->ops.init = init_ipv4_request;
-            req->ops.upsert = upsert_ipv4_request;
+            req->ops.init = init_icmpV4_request;
+            req->ops.upsert = upsert_icmpV4_request;
             req->ops.send = send_request;
-            req->ops.parse_icmphdr = parse_icmpv4_hdr;
+            req->ops.parse_icmphdr = parse_icmpV4_hdr;
             break;
         case AF_INET6:
             req->ops.clear = clear_request;
-            req->ops.init = init_ipv6_request;
-            req->ops.upsert = upsert_ipv6_request;
+            req->ops.init = init_icmpV6_request;
+            req->ops.upsert = upsert_icmpV6_request;
             req->ops.send = send_request;
-            req->ops.parse_icmphdr = parse_icmpv6_hdr;
+            req->ops.parse_icmphdr = parse_icmpV6_hdr;
             break;
         default:
             errno = EAFNOSUPPORT;

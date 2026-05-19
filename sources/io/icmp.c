@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:25:03 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:46:56 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@
  * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
 */
-bool    is_well_formed_icmp4hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
+bool    is_well_formed_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
     assert(buffer);
 
     struct icmphdr  icmp4hdr = {0};
@@ -47,7 +47,7 @@ bool    is_well_formed_icmp4hdr(const uint8_t *buffer, const size_t buffer_len, 
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
  * @warning Assumes IPv6 packets are received and sent through a socket using `ai_protocol == IPPROTO_ICMPV6`
 */
-bool    is_well_formed_icmp6hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
+bool    is_well_formed_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
     assert(buffer);
 
     struct icmp6_hdr    icmp6hdr = {0};
@@ -72,9 +72,9 @@ bool    is_well_formed_icmp6hdr(const uint8_t *buffer, const size_t buffer_len, 
 }
 
 /** @param buffer Should point to the start of an ICMPv4 header and should be well formed. */
-icmpXhdr_t  parse_icmpv4_hdr(const uint8_t *buffer, const size_t buffer_len) {
+icmpXhdr_t  parse_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
-    assert(is_well_formed_icmp4hdr(buffer, buffer_len, NULL));
+    assert(is_well_formed_icmpV4_hdr(buffer, buffer_len, NULL));
 
     const struct icmphdr    *icmp4hdr = (const struct icmphdr *)buffer;
 
@@ -89,9 +89,9 @@ icmpXhdr_t  parse_icmpv4_hdr(const uint8_t *buffer, const size_t buffer_len) {
 }
 
 /** @param buffer Should point to the start of an ICMPv6 header and should be well formed. */
-icmpXhdr_t  parse_icmpv6_hdr(const uint8_t *buffer, const size_t buffer_len) {
+icmpXhdr_t  parse_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len) {
     assert(buffer);
-    assert(is_well_formed_icmp6hdr(buffer, buffer_len, NULL));
+    assert(is_well_formed_icmpV6_hdr(buffer, buffer_len, NULL));
 
     const struct icmp6_hdr  *icmp6hdr = (const struct icmp6_hdr *)buffer;
 

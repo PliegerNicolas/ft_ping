@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 21:45:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 03:41:38 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 12:00:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,7 +40,7 @@ static bool in_response_buffer_bounds(const resp_t *resp, const uint8_t *ptr, co
 
 /* SETTERS */
 
-static ssize_t   set_request_ip4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
+static ssize_t   set_request_ipV4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
     assert(self);
     assert(buffer_cursor);
 
@@ -50,7 +50,7 @@ static ssize_t   set_request_ip4_hdr(struct response_s *self, uint8_t *buffer_cu
     if (!in_response_buffer_bounds(self, buffer_cursor, assumed_ip_packet_size))
         return -1;
 
-    if (!is_well_formed_ip4hdr(buffer_cursor, assumed_ip_packet_size))
+    if (!is_well_formed_ipV4_hdr(buffer_cursor, assumed_ip_packet_size))
         return 0; // If it's not well formed, we assume the IPv4HDR has been stripped by the kernel. This it is considered successful.
 
     const ipXhdr_t  ip4hdr = self->ops.parse_iphdr(buffer_cursor, assumed_ip_packet_size);
@@ -65,7 +65,7 @@ static ssize_t   set_request_ip4_hdr(struct response_s *self, uint8_t *buffer_cu
     return extended_ip4hdr_size;
 }
 
-static ssize_t   set_request_ip6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
+static ssize_t   set_request_ipV6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
     assert(self);
     assert(buffer_cursor);
 
@@ -75,7 +75,7 @@ static ssize_t   set_request_ip6_hdr(struct response_s *self, uint8_t *buffer_cu
     if (!in_response_buffer_bounds(self, buffer_cursor, assumed_ip_packet_size))
         return -1;
 
-    if (!is_well_formed_ip6hdr(buffer_cursor, assumed_ip_packet_size))
+    if (!is_well_formed_ipV6_hdr(buffer_cursor, assumed_ip_packet_size))
         return 0; // If it's not well formed, we assume the IPv6HDR has been stripped by the kernel. This it is considered successful.
 
     const ipXhdr_t  ip6hdr = self->ops.parse_iphdr(buffer_cursor, assumed_ip_packet_size);
@@ -90,7 +90,7 @@ static ssize_t   set_request_ip6_hdr(struct response_s *self, uint8_t *buffer_cu
     return extended_ip6hdr_size;
 }
 
-static ssize_t   set_request_icmp4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
+static ssize_t   set_request_icmpV4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
     assert(self);
     assert(buffer_cursor);
 
@@ -102,14 +102,14 @@ static ssize_t   set_request_icmp4_hdr(struct response_s *self, uint8_t *buffer_
     if (!in_response_buffer_bounds(self, buffer_cursor, assumed_total_icmp_message_size))
         return -1;
 
-    if (!is_well_formed_icmp4hdr(buffer_cursor, assumed_total_icmp_message_size, NULL))
+    if (!is_well_formed_icmpV4_hdr(buffer_cursor, assumed_total_icmp_message_size, NULL))
         return -1;
 
     self->map.icmp.header = buffer_cursor;
     return sizeof(struct icmphdr);
 }
 
-static ssize_t   set_request_icmp6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
+static ssize_t   set_request_icmpV6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
     assert(self);
     assert(buffer_cursor);
 
@@ -121,14 +121,14 @@ static ssize_t   set_request_icmp6_hdr(struct response_s *self, uint8_t *buffer_
     if (!in_response_buffer_bounds(self, buffer_cursor, assumed_total_icmp_message_size))
         return -1;
 
-    if (!is_well_formed_icmp6hdr(buffer_cursor, assumed_total_icmp_message_size, NULL))
+    if (!is_well_formed_icmpV6_hdr(buffer_cursor, assumed_total_icmp_message_size, NULL))
         return -1;
 
     self->map.icmp.header = buffer_cursor;
     return sizeof(struct icmp6_hdr);
 }
 
-static bool set_request_icmpX_payload(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
+static bool set_request_icmpVx_payload(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
     assert(self);
     assert(buffer_cursor);
 
@@ -156,15 +156,16 @@ static bool set_request_icmpX_payload(struct response_s *self, uint8_t *buffer_c
     return true; // Virtual pointer. No actual data is written in the buffer at this point. Refer to the other `set_request_icmpX_payload_*` functions.
 }
 
-// static ssize_t   set_request_icmpX_echo_reply_payload_timespec(struct response_s *self, uint8_t *buffer_cursor) {}
-// static ssize_t   set_request_icmpX_echo_reply_payload_pattern(struct response_s *self, uint8_t *buffer_cursor) {}
+// static ssize_t   set_request_icmpVx_echo_reply_payload_timespec(struct response_s *self, uint8_t *buffer_cursor) {}
+// static ssize_t   set_request_icmpVx_echo_reply_payload_pattern(struct response_s *self, uint8_t *buffer_cursor) {}
 
-// static ssize_t   set_request_icmpX_error_payload_source_iphdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {}
-// static ssize_t   set_request_icmpX_error_payload_source_icmphdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {}
+// static ssize_t   set_request_icmpVx_error_payload_source_iphdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {}
+// static ssize_t   set_request_icmpVx_error_payload_source_icmphdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {}
 
 /* * ============================== EXTERNAL ============================== * */
 
-void    process_ipv4_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
+/** @note Ensures that each set pointer in `self->map` is within bounds and references a valid memory region for the intended data. */
+void    process_ipV4_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
     assert(self);
     assert(rcvd_buffer && rcvd_bytes <= IP_MAX_PACKET_SIZE);
 
@@ -180,7 +181,7 @@ void    process_ipv4_response(struct response_s *self, icmp_packet_buffer_t *rcv
 
     ssize_t          written_bytes = 0;
 
-    written_bytes = set_request_ip4_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
+    written_bytes = set_request_ipV4_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
     if (written_bytes < 0)
         return;
     self->ip_packet_length += written_bytes;
@@ -188,19 +189,20 @@ void    process_ipv4_response(struct response_s *self, icmp_packet_buffer_t *rcv
 
     const size_t    assumed_icmp_message_size = (rcvd_bytes > self->ip_packet_length) ? (rcvd_bytes - self->ip_packet_length) : 0;
 
-    written_bytes = set_request_icmp4_hdr(self, buffer + self->ip_packet_length, assumed_icmp_message_size);
+    written_bytes = set_request_icmpV4_hdr(self, buffer + self->ip_packet_length, assumed_icmp_message_size);
     if (written_bytes < 0)
         return;
     self->ip_packet_length += written_bytes;
     self->icmp_message_length += written_bytes;
 
-    if (!set_request_icmpX_payload(self, buffer + self->ip_packet_length, assumed_icmp_message_size))
+    if (!set_request_icmpVx_payload(self, buffer + self->ip_packet_length, assumed_icmp_message_size))
         return;
 
     // TODO ECHO REPLY PAYLOAD && ICMP ERROR PAYLOAD.
 }
 
-void    process_ipv6_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
+/** @note Ensures that each set pointer in `self->map` is within bounds and references a valid memory region for the intended data. */
+void    process_ipV6_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
     assert(self);
     assert(rcvd_buffer && rcvd_bytes <= IP_MAX_PACKET_SIZE);
 
@@ -216,7 +218,7 @@ void    process_ipv6_response(struct response_s *self, icmp_packet_buffer_t *rcv
 
     ssize_t          written_bytes = 0;
 
-    written_bytes = set_request_ip6_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
+    written_bytes = set_request_ipV6_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
     if (written_bytes < 0)
         return;
     self->ip_packet_length += written_bytes;
@@ -224,13 +226,13 @@ void    process_ipv6_response(struct response_s *self, icmp_packet_buffer_t *rcv
 
     const size_t    assumed_icmp_message_size = (rcvd_bytes > self->ip_packet_length) ? (rcvd_bytes - self->ip_packet_length) : 0;
 
-    written_bytes = set_request_icmp6_hdr(self, buffer + self->ip_packet_length, assumed_icmp_message_size);
+    written_bytes = set_request_icmpV6_hdr(self, buffer + self->ip_packet_length, assumed_icmp_message_size);
     if (written_bytes < 0)
         return;
     self->ip_packet_length += written_bytes;
     self->icmp_message_length += written_bytes;
 
-    if (!set_request_icmpX_payload(self, buffer + self->ip_packet_length, assumed_icmp_message_size))
+    if (!set_request_icmpVx_payload(self, buffer + self->ip_packet_length, assumed_icmp_message_size))
         return;
 
     // TODO ECHO REPLY PAYLOAD && ICMP ERROR PAYLOAD.

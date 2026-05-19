@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:11 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:30:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 13:20:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,52 +16,30 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-// static bool is_solicited_ipv4_response(const struct response_s *self, const pingctx_t *pctx, const pingio_t *pio) {
-//     ASSERT_PROCESSED_RESPONSE(self);
-//     ASSERT_PCTX(pctx);
-//     ASSERT_PIO(pio);
-
-//     if (!self->state.is_well_formed)
-//         return false;
-
-//     const struct icmphdr    *icmp4hdr = (const struct icmphdr *)self->map.icmp.header;
-//     uint16_t                ident;
-
-//     if (self->ops.is_echo_reply(self)) {
-//         ident = ntohs(icmp4hdr->un.echo.id);
-//     } else {
-//         const struct iphdr      *source_ip4hdr = (const struct iphdr *)self->map.icmp.payload;
-//         const size_t            source_ip4hdr_size = (source_ip4hdr->ihl * 4);
-//         const struct icmphdr    *source_icmp4hdr = (const struct icmphdr *)(self->map.icmp.payload + source_ip4hdr_size);
-//         ident = ntohs(source_icmp4hdr->un.echo.id);
-//     }
-
-//     if (pctx->config.params.ident != ident)
-//         return false;
-
-//     return (icmp4hdr->type == ICMP_ECHOREPLY)
-//         || (icmp4hdr->type == ICMP_TIME_EXCEEDED)
-//         || (icmp4hdr->type == ICMP6_DST_UNREACH);
-// }
-
-bool    is_solicited_ipv4_response(const struct response_s *self, const pingctx_t *pctx, const pingio_t *pio) {
+/** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
+bool    is_solicited_icmpVx_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
-    ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
+    ASSERT_REQUEST(reference_req);
 
-    // const struct iphdr      *ip4hdr = (const struct iphdr *)self->map.ip.header;
-    // const struct icmphdr    *icmp4hdr = (const struct icmphdr *)self->map.icmp.header;
+    const icmpXhdr_t    ref_icmphdr = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->length);
 
-    return true;
-}
+    #ifndef NDEBUG
+    if (ref_icmphdr.version == V4)
+        assert(is_well_formed_icmpV4_hdr(self->map.icmp.header, self->icmp_message_length, &ref_icmphdr.seqnum));
+    else
+        assert(is_well_formed_icmpV6_hdr(self->map.icmp.header, self->icmp_message_length, &ref_icmphdr.seqnum));
+    #endif
 
-bool    is_solicited_ipv6_response(const struct response_s *self, const pingctx_t *pctx, const pingio_t *pio) {
-    ASSERT_RESPONSE(self);
-    ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
+    const icmpXhdr_t    resp_icmphdr = self->ops.parse_icmphdr(self->map.icmp.header, self->icmp_message_length);
 
-    // const struct ip6_hdr    *ip6hdr = (const struct ip6_hdr *)self->map.ip.header;
-    // const struct icmp6_hdr  *icmp6hdr = (const struct icmp6_hdr *)self->map.icmp.header;
+    if (self->ops.is_echo_reply(self)) {
+        return ref_icmphdr.id == resp_icmphdr.id;
+    } else {
+        const size_t        embedded_icmpmsg_length = self->map.icmp.payload_end - self->map.icmp.error_payload.src_icmphdr;
+        const icmpXhdr_t    embedded_src_icmphdr = self->ops.parse_icmphdr(self->map.icmp.error_payload.src_icmphdr, embedded_icmpmsg_length);
 
-    return true;
+        if (ref_icmphdr.id != embedded_src_icmphdr.id)
+            return false;
+        return resp_icmphdr.type == ICMP_TIME_EXCEEDED || resp_icmphdr.type == ICMP_DEST_UNREACH;
+    }
 }

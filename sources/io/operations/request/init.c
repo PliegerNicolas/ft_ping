@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:20 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 03:37:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 11:46:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,7 +34,7 @@ static bool in_request_icmp_payload_bounds(const req_t *req, const uint8_t *ptr,
 
 /* SETTERS */
 
-static ssize_t   set_request_icmp4_hdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
+static ssize_t   set_request_icmpV4_hdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
     assert(self);
     assert(buffer_cursor);
     ASSERT_PCTX(pctx);
@@ -58,7 +58,7 @@ static ssize_t   set_request_icmp4_hdr(struct request_s *self, uint8_t *buffer_c
     return sizeof(icmp4hdr);
 }
 
-static ssize_t   set_request_icmp6_hdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
+static ssize_t   set_request_icmpV6_hdr(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
     assert(self);
     assert(buffer_cursor);
     ASSERT_PCTX(pctx);
@@ -83,7 +83,7 @@ static ssize_t   set_request_icmp6_hdr(struct request_s *self, uint8_t *buffer_c
     return sizeof(icmp6hdr);
 }
 
-static bool set_request_icmpX_payload(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
+static bool set_request_icmpVx_payload(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
     assert(self);
     assert(buffer_cursor);
     ASSERT_PCTX(pctx);
@@ -107,10 +107,10 @@ static bool set_request_icmpX_payload(struct request_s *self, uint8_t *buffer_cu
 
     self->map.icmp.payload_start = payload_start;
     self->map.icmp.payload_end = payload_end;
-    return true; // Virtual pointer. No actual data is written in the buffer at this point. Refer to the other `set_request_icmpX_payload_*` functions.
+    return true; // Virtual pointer. No actual data is written in the buffer at this point. Refer to the other `set_request_icmpVx_payload_*` functions.
 }
 
-static ssize_t   set_request_icmpX_payload_timespec(struct request_s *self, uint8_t *buffer_cursor) {
+static ssize_t   set_request_icmpVx_payload_timespec(struct request_s *self, uint8_t *buffer_cursor) {
     assert(self);
     assert(buffer_cursor);
 
@@ -128,7 +128,7 @@ static ssize_t   set_request_icmpX_payload_timespec(struct request_s *self, uint
     return sizeof(zts);
 }
 
-static ssize_t   set_request_icmpX_payload_pattern(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
+static ssize_t   set_request_icmpVx_payload_pattern(struct request_s *self, uint8_t *buffer_cursor, const pingctx_t *pctx) {
     assert(self);
     assert(buffer_cursor);
     ASSERT_PCTX(pctx);
@@ -153,7 +153,7 @@ static ssize_t   set_request_icmpX_payload_pattern(struct request_s *self, uint8
 
 /* * ============================== EXTERNAL ============================== * */
 
-bool    init_ipv4_request(struct request_s *self, const pingctx_t *pctx) {
+bool    init_icmpV4_request(struct request_s *self, const pingctx_t *pctx) {
     assert(self);
     ASSERT_PCTX(pctx);
 
@@ -162,20 +162,20 @@ bool    init_ipv4_request(struct request_s *self, const pingctx_t *pctx) {
 
     ssize_t written_bytes;
     
-    written_bytes = set_request_icmp4_hdr(self, self->buffer + self->length, pctx);
+    written_bytes = set_request_icmpV4_hdr(self, self->buffer + self->length, pctx);
     if (written_bytes <  0)
         return false;
     self->length += written_bytes;
 
-    if (!set_request_icmpX_payload(self, self->buffer + self->length, pctx))
+    if (!set_request_icmpVx_payload(self, self->buffer + self->length, pctx))
         return false;
 
-    written_bytes = set_request_icmpX_payload_timespec(self, self->buffer + self->length);
+    written_bytes = set_request_icmpVx_payload_timespec(self, self->buffer + self->length);
     if (written_bytes < 0)
         return false;
     self->length += written_bytes;
 
-    written_bytes = set_request_icmpX_payload_pattern(self, self->buffer + self->length, pctx);
+    written_bytes = set_request_icmpVx_payload_pattern(self, self->buffer + self->length, pctx);
     if (written_bytes < 0)
         return false;
     self->length += written_bytes;
@@ -183,7 +183,7 @@ bool    init_ipv4_request(struct request_s *self, const pingctx_t *pctx) {
     return true;
 }
 
-bool    init_ipv6_request(struct request_s *self, const pingctx_t *pctx) {
+bool    init_icmpV6_request(struct request_s *self, const pingctx_t *pctx) {
     assert(self);
     ASSERT_PCTX(pctx);
 
@@ -192,20 +192,20 @@ bool    init_ipv6_request(struct request_s *self, const pingctx_t *pctx) {
 
     ssize_t written_bytes;
 
-    written_bytes = set_request_icmp6_hdr(self, self->buffer + self->length, pctx);
+    written_bytes = set_request_icmpV6_hdr(self, self->buffer + self->length, pctx);
     if (written_bytes < 0)
         return false;
     self->length += written_bytes;
 
-    if (!set_request_icmpX_payload(self, self->buffer + self->length, pctx))
+    if (!set_request_icmpVx_payload(self, self->buffer + self->length, pctx))
         return false;
 
-    written_bytes = set_request_icmpX_payload_timespec(self, self->buffer + self->length);
+    written_bytes = set_request_icmpVx_payload_timespec(self, self->buffer + self->length);
     if (written_bytes < 0)
         return false;
     self->length += written_bytes;
 
-    written_bytes = set_request_icmpX_payload_pattern(self, self->buffer + self->length, pctx);
+    written_bytes = set_request_icmpVx_payload_pattern(self, self->buffer + self->length, pctx);
     if (written_bytes < 0)
         return false;
     self->length += written_bytes;
