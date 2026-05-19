@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:04:22 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 14:27:09 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -71,10 +71,9 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
 
     request.ops.init(&request, pctx);
     // put ping init line
-    pctx->state.timers.start_time = timespec_now();
+    pctx->ops.init_global_timeout(pctx);
 
     signal(SIGINT, sigint_handler);
-    printf("aaaaa\n");
     signal(SIGINT, SIG_DFL);
 
     // put ping statistics
