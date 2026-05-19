@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 23:14:13 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/18 09:55:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -130,10 +130,12 @@ bool    has_received_all_responses(const pingctx_t *pctx) {
     return IS_LIMITED_MODE(pctx) && received_all_probes;
 }
 
-bool    supports_rcvd_timestamps(const pingctx_t *pctx) {
+bool    response_can_embed_sent_timespec(const pingctx_t *pctx) {
     ASSERT_PCTX(pctx);
     return pctx->config.params.icmp_payload_size >= sizeof(struct timespec);
 }
+
+
 /* Stats */
 
 double  calc_packet_loss_percentage(const pingctx_t *pctx) {
@@ -147,17 +149,17 @@ double  calc_packet_loss_percentage(const pingctx_t *pctx) {
 void    upsert_rtt(pingctx_t *pctx, const resp_t *resp) {
     ASSERT_PCTX(pctx);
     ASSERT_RESPONSE(resp);
-    assert(timespec_cmp(resp->state.timers.rcvd_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
-    if (!supports_rcvd_timestamps(pctx))
-        return;
-    assert(timespec_cmp(resp->state.timers.rcvd_time, TIMESPEC_ZERO) > 0);
+    if (response_can_embed_sent_timespec(pctx)) {
+        assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
-    const double rtt = timespec_to_ms(timespec_sub(resp->state.timers.rcvd_time, resp->state.timers.sent_time));
-    pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
-    pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
-    pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
-    pctx->state.rtt.smean = calc_cumulative_rtt_smean(pctx->state.rtt.smean, rtt, pctx->state.probes.received);
+        const double rtt = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
+        pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
+        pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
+        pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
+        pctx->state.rtt.smean = calc_cumulative_rtt_smean(pctx->state.rtt.smean, rtt, pctx->state.probes.received);
+    }
 }
 
 /* Main */

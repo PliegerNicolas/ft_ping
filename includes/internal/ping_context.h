@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 23:15:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/18 09:51:21 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,28 +54,10 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 /* ASSERTS */
 
+/* PCTX */
+
 # define ASSERT_PCTX(pctx) do { \
     assert(pctx); \
-} while (0)
-
-# define ASSERT_PIO(pio) do { \
-    assert(pio); \
-    /* Socket identity */ \
-    assert((pio)->socket); \
-    assert((pio)->socket->fd >= 0); \
-    assert((pio)->socket->ai_family == AF_INET || (pio)->socket->ai_family == AF_INET6); \
-    assert((pio)->socket->ai_socktype == SOCK_DGRAM || (pio)->socket->ai_socktype == SOCK_RAW); \
-    assert((pio)->socket->ai_protocol == IPPROTO_ICMP || (pio)->socket->ai_protocol == IPPROTO_ICMPV6); \
-    /* Destination identity */ \
-    assert((pio)->dest.input_host); \
-    assert((pio)->dest.addr); \
-    assert((pio)->dest.addr->sockaddr_len > 0); \
-    /* IO identity */ \
-    assert((pio)->pollset.fd == (pio)->socket->fd); \
-    assert((pio)->pollset.events == POLLIN); \
-    assert((pio)->iovec[0].iov_base); \
-    assert((pio)->msghdr.msg_iov == (pio)->iovec); \
-    assert((pio)->msghdr.msg_iovlen == 1); \
 } while (0)
 
 /* *************************************************************************** */
@@ -115,8 +97,9 @@ typedef struct pingctx_s {
         struct {
             size_t  sent;
             size_t  received;
-            size_t  duplicats;
-            size_t  invalid;
+            size_t  duplicates;
+            size_t  errors;
+            size_t  corruptions;
         } probes;
         struct {
             struct timespec start_time;
@@ -155,7 +138,7 @@ bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
 bool            has_sent_all_probes(const pingctx_t *pctx);
 bool            has_received_at_least_one_response(const pingctx_t *pctx);
 bool            has_received_all_responses(const pingctx_t *pctx);
-bool            supports_rcvd_timestamps(const pingctx_t *pctx);
+bool            response_can_embed_sent_timespec(const pingctx_t *pctx);
 double          calc_packet_loss_percentage(const pingctx_t *pctx);
 void            upsert_rtt(pingctx_t *pctx, const resp_t *resp);
 

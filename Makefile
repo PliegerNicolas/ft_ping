@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/15 21:05:07 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/18 20:31:37 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -66,8 +66,19 @@ SOURCES_FILE_NAMES	:=	main \
 						signal \
 						privileges \
 						io/socket \
-						io/response \
-						io/request \
+						io/ip \
+						io/icmp \
+						io/operations/request \
+						io/operations/request/clear \
+						io/operations/request/init \
+						io/operations/request/upsert \
+						io/operations/request/send \
+						io/operations/response \
+						io/operations/response/process \
+						io/operations/response/is_well_formed \
+						io/operations/response/is_solicited \
+						io/operations/response/is_echo_reply \
+						io/operations/response/clear \
 						options/default \
 						options/options \
 						options/specs \

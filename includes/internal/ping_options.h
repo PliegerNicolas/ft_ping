@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/12 12:11:13 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/16 21:46:45 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -138,8 +138,8 @@ typedef struct options_s {
     unsigned int        preload;                // Flood <preload> packets. Then send the rest normally.
     unsigned int        size;                   // Size in bytes of the ICMP packet's payload.
     const char          *hex_pattern;           // Pattern with which to fill the remaining bytes of the ICMP packet's payload
-    uint8_t             time_to_live;           // Number of hops (TTL) an ICMP packet can traverse before expiring. It prevents looping forever in case of routing errors.
-    uint8_t             type_of_service;        // A bitmask suggesting the packet's network priority (TOS/DSCP). Interpretation is router-dependent.
+    unsigned int        time_to_live;           // Number of hops (TTL) an ICMP packet can traverse before expiring. It prevents looping forever in case of routing errors.
+    unsigned int        type_of_service;        // A bitmask suggesting the packet's network priority (TOS/DSCP). Interpretation is router-dependent.
     ip_timestamp_flag_t ip_timestamp_flag;      // How the timestamp should be recorded in the IP header.
 
     union {

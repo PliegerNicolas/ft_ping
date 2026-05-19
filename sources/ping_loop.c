@@ -5,195 +5,104 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/05/15 18:45:00 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/16 00:10:09 by nplieger         ###   ########.fr       */
+/*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
+/*   Updated: 2026/05/18 20:04:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-# include "ping.h"
-
-# define PING_MAIN_LOOP (1)
+#include "ping.h"
 
 /* * =============================== STATIC =============================== * */
 
-/* POLL */
-
-static inline bool  poll_data_on_socket(const int poll_revents) {
-    return (poll_revents & (POLLIN | POLLERR));
-}
-
-static inline int   set_probe_poll_timeout_ms(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return CEIL(timespec_to_ms(get_current_interval_remaining_time(pctx)));
-}
-
-static inline int   set_linger_poll_timeout_ms(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return CEIL(timespec_to_ms(get_linger_remaining_time(pctx)));
-}
-
-/* LOOP CONDITIONS */
-
-static inline bool  should_preload(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return !is_interrupted() && !has_global_timeout_elapsed(pctx) && is_preloaded(pctx);
-}
-
-static inline bool  should_probe(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return !is_interrupted() && !has_global_timeout_elapsed(pctx) && !has_sent_all_probes(pctx);
-}
-
-static inline bool  should_process_responses(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return !is_interrupted() && !has_global_timeout_elapsed(pctx) && !has_current_interval_elapsed(pctx) && !has_received_all_responses(pctx);
-}
-
-static inline bool  should_linger_for_late_responses(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    const bool  has_pending_responses = has_sent_all_probes(pctx) && !has_received_all_responses(pctx);
-    return !is_interrupted() && has_pending_responses;
-}
-
 /* * ============================== EXTERNAL ============================== * */
 
-/* PING SUB-LOOPS */
+// exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
+//     ASSERT_PCTX(pctx);
+//     ASSERT_PIO(pio);
 
-bool    ping_preload(pingctx_t *pctx, pingio_t *pio, req_t *req) {
-    ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
-    ASSERT_REQUEST(req);
+//     req_t   req = {0};
+//     resp_t  resp = {0};
 
-    while (!is_interrupted() && !has_global_timeout_elapsed(pctx) && !is_preloaded(pctx)) {
-        if (!req->ops.send_next_probe(req, pctx, pio))
-            return false;
-    }
+//     set_request_ops(&req, pio->socket);
+//     if (errno == EAFNOSUPPORT)
+//         return ping_error(0, errno, "req.set_request_ops"), EC_ERROR;
 
-    return true;
-};
+//     set_response_ops(&resp, pio->socket);
+//     if (errno == EAFNOSUPPORT)
+//         return ping_error(0, errno, "req.set_response_ops"), EC_ERROR;
 
-bool    ping_probe(pingctx_t *pctx, pingio_t *pio, req_t *req, resp_t *resp) {
-    ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
-    ASSERT_REQUEST(req);
-    ASSERT_RESPONSE(resp);
+//     // INIT
+//     req.ops.init(&req, pctx);
+//     put_ping_initialization_message(pctx, pio, &req);
+//     pctx->state.timers.start_time = timespec_now();
 
-    if (!req->ops.send_next_probe(req, pctx, pio))
-        return false;
+//     // PING LOOP - START
+//     signal(SIGINT, sigint_handler);
+//     if (should_preload(pctx))
+//         if (!ping_preload(pctx, pio, &req))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     while (should_probe(pctx))
+//         if (!ping_probe(pctx, pio, &req, &resp))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     if (should_linger_for_late_responses(pctx) && !has_global_timeout_elapsed(pctx))
+//         if (!ping_linger(pctx, pio, &req, &resp))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     signal(SIGINT, SIG_DFL);
+//     // PING LOOP - END
 
-    while (should_process_responses(pctx)) {
-        errno = 0;
-        const int   poll_timeout_ms = set_probe_poll_timeout_ms(pctx);
-        if (poll(&pio->pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
-            return ping_error(0, errno, "poll failed"), false;
-        if (!poll_data_on_socket(pio->pollset.revents))
-            continue;
+//     put_ping_statistics(pctx, pio);
+//     return has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY;
+// }
 
-        resp->ops.process(resp, &pio->recvbuf, sizeof(pio->recvbuf));
-        printf("TODO: processing probe response\n");
-    }
-
-    return true;
-};
-
-bool    ping_linger(pingctx_t *pctx, pingio_t *pio, resp_t *resp) {
-    ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
-    ASSERT_RESPONSE(resp);
-
-    while (!is_interrupted() && !has_linger_window_elapsed(pctx) && !has_received_all_responses(pctx)) {
-        errno = 0;
-        const int   poll_timeout_ms = set_linger_poll_timeout_ms(pctx);
-        if (poll(&pio->pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
-            return ping_error(0, errno, "poll failed"), false;
-        if (!poll_data_on_socket(pio->pollset.revents))
-            continue;
-
-        printf("TODO: processing late responses while lingering\n");
-    }
-
-    return true;
-};
-
-/* MAIN PING LOOP */
 
 exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
 
-    req_t   req = {0};
-    resp_t  resp = {0};
+    req_t   request = {0};
+    resp_t  response = {0};
 
-    set_request_ops(&req, pio->socket);
+    set_request_ops(&request, pio->socket);
     if (errno == EAFNOSUPPORT)
-        return ping_error(0, errno, "req.set_request_ops"), EC_ERROR;
-
-    set_response_ops(&resp, pio->socket);
+        return ping_error(0, errno, "request ops initialization"), EC_ERROR;
+    set_response_ops(&response, pio->socket);
     if (errno == EAFNOSUPPORT)
-        return ping_error(0, errno, "req.set_response_ops"), EC_ERROR;
+        return ping_error(0, errno, "response ops initialization"), EC_ERROR;
 
-    // INIT
-    req.ops.init(&req, pctx);
-    put_ping_initialization_message(pctx, pio, &req);
+    request.ops.init(&request, pctx);
+    // put ping init line
     pctx->state.timers.start_time = timespec_now();
 
-    // PING LOOP - START
     signal(SIGINT, sigint_handler);
-    if (should_preload(pctx))
-        if (!ping_preload(pctx, pio, &req))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;
-    while (should_probe(pctx))
-        if (!ping_probe(pctx, pio, &req, &resp))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;
-    if (should_linger_for_late_responses(pctx) && !has_global_timeout_elapsed(pctx))
-        if (!ping_linger(pctx, pio, &resp))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;
+    printf("aaaaa\n");
     signal(SIGINT, SIG_DFL);
-    // PING LOOP - END
 
-    put_ping_statistics(pctx);
+    // put ping statistics
     return has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY;
 }
 
-// /* Poll */
+// /* ************************************************************************** */
+// /*                                                                            */
+// /*                                                        :::      ::::::::   */
+// /*   ping_loop.c                                        :+:      :+:    :+:   */
+// /*                                                    +:+ +:+         +:+     */
+// /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
+// /*                                                +#+#+#+#+#+   +#+           */
+// /*   Created: 2026/05/15 18:45:00 by nplieger          #+#    #+#             */
+// /*   Updated: 2026/05/18 20:01:30 by nplieger         ###   ########.fr       */
+// /*                                                                            */
+// /* ************************************************************************** */
 
+// # include "ping.h"
 
-// /* Response (IP + ICMP)*/
+// # define PING_MAIN_LOOP (1)
 
-// static bool send_next_icmpmsg(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
-//     ASSERT_PCTX(pctx);
-//     ASSERT_ICMPMSG(icmpmsg);
+// /* * =============================== STATIC =============================== * */
 
-//     const int               target_fd = pctx->config.socket->fd;
-//     const struct sockaddr   *addr = (struct sockaddr*)&pctx->config.dest.sockaddr;
-//     const socklen_t         addrlen = pctx->config.dest.sockaddr_len;
+// /* POLL */
 
-//     upsert_icmpmsg(pctx, icmpmsg);
-    
-//     const ssize_t   sent_bytes = sendto(target_fd, icmpmsg->buffer, icmpmsg->length, 0, addr, addrlen);
-//     if (sent_bytes < 0 || (size_t)sent_bytes != icmpmsg->length)
-//         return ping_error(0, errno, "sendto failed"), false;
-
-//     const struct timespec now = timespec_now();
-//     pctx->state.timers.last_sent_probe_time = now;
-//     pctx->state.probes.sent += 1;
-
-//     put_ping_sent_probe(pctx, icmpmsg);
-//     return true;
-// }
-
-// /* Main loop */
-
-// static inline bool  stop_pinging(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return is_interrupted() || has_global_timeout_elapsed(pctx) || has_sent_all_probes(pctx);
-// }
-
-// /* Probe loop */
-
-// static inline bool  stop_probing(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return is_interrupted() || has_global_timeout_elapsed(pctx) || has_current_interval_elapsed(pctx) || has_received_all_responses(pctx);
+// static inline bool  poll_data_on_socket(const int poll_revents) {
+//     return (poll_revents & (POLLIN | POLLERR));
 // }
 
 // static inline int   set_probe_poll_timeout_ms(const pingctx_t *pctx) {
@@ -201,121 +110,186 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
 //     return CEIL(timespec_to_ms(get_current_interval_remaining_time(pctx)));
 // }
 
-// /* Linger loop */
-
-// static inline bool  should_linger(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     const bool  has_pending_responses = has_sent_all_probes(pctx) && !has_received_all_responses(pctx);
-//     return !is_interrupted() && !has_global_timeout_elapsed(pctx) && has_pending_responses;
-// }
-
-// static inline bool  stop_lingering(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return is_interrupted() || has_linger_window_elapsed(pctx) | has_received_all_responses(pctx);
-// }
-
 // static inline int   set_linger_poll_timeout_ms(const pingctx_t *pctx) {
 //     ASSERT_PCTX(pctx);
 //     return CEIL(timespec_to_ms(get_linger_remaining_time(pctx)));
 // }
 
+// /* LOOP CONDITIONS */
+
+// static inline bool  should_preload(const pingctx_t *pctx) {
+//     ASSERT_PCTX(pctx);
+//     return !is_interrupted() && !has_global_timeout_elapsed(pctx) && is_preloaded(pctx);
+// }
+
+// static inline bool  should_probe(const pingctx_t *pctx) {
+//     ASSERT_PCTX(pctx);
+//     return !is_interrupted() && !has_global_timeout_elapsed(pctx) && !has_sent_all_probes(pctx);
+// }
+
+// static inline bool  should_process_responses(const pingctx_t *pctx) {
+//     ASSERT_PCTX(pctx);
+//     return !is_interrupted() && !has_global_timeout_elapsed(pctx) && !has_current_interval_elapsed(pctx) && !has_received_all_responses(pctx);
+// }
+
+// static inline bool  should_linger_for_late_responses(const pingctx_t *pctx) {
+//     ASSERT_PCTX(pctx);
+//     const bool  has_pending_responses = has_sent_all_probes(pctx) && !has_received_all_responses(pctx);
+//     return !is_interrupted() && has_pending_responses;
+// }
+
 // /* * ============================== EXTERNAL ============================== * */
 
-// static bool ping_preload(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
+// /* RESPONSE */
+
+// bool    ping_process_response(pingctx_t *pctx, pingio_t *pio, resp_t *resp, const req_t *reference_req) {
+//     ASSERT_RESPONSE(resp);
 //     ASSERT_PCTX(pctx);
-//     ASSERT_ICMPMSG(icmpmsg);
+//     ASSERT_PIO(pio);
 
-//     if (!is_preloaded(pctx))// /** @note Per interval: we send one probe. We receive an undetermined number of responses. */
-// static bool ping_probe(pingctx_t *pctx, icmpmsg_t *icmpmsg) {
-//     ASSERT_PCTX(pctx);
-//     ASSERT_ICMPMSG(icmpmsg);
+//     resp->ops.clear(resp);
 
-//     if (is_preloaded(pctx))
-//         if (!ping_preload(pctx, icmpmsg))
-//             return false;
-
-//     if (!send_next_icmpmsg(pctx, icmpmsg))
-//         return false;
-
-//     while (PING_PROBE_LOOP) {
-//         if (stop_probing(pctx))
-//             break;
-
-//         errno = 0;
-//         const int   poll_timeout_ms = set_probe_poll_timeout_ms(pctx);
-//         if (poll(pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
-//             return ping_error(0, errno, "poll failed"), false;
-//         if (!poll_data_on_socket(pctx->io.pollset->revents))
-//             continue;
-
-//         if (!process_probe_response(pctx, icmpmsg))
-//             return false;
+//     const ssize_t   recv_bytes = recvmsg(pio->socket->fd, &pio->msghdr, 0); // What options
+//     if (recv_bytes < 0) {
+//         if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+//             return true;
+//         return ping_error(0, errno, "recvmsg failed"), false;
 //     }
 
-//     return true;
-// }
+//     const struct timespec   fallback_rcvd_time = timespec_now();
+
+//     uint8_t         *rcvd_buffer = pio->msghdr.msg_iov[0].iov_base;
+//     const size_t    rcvd_bytes = (size_t)recv_bytes;
+
+//     resp->ops.clear(resp);
+//     if (!rcvd_buffer || !(rcvd_bytes >= ICMP_MIN_PACKET_SIZE && rcvd_bytes <= ICMP_MAX_PACKET_SIZE))
+//         return true;
+//     resp->ops.process(resp, rcvd_buffer, rcvd_bytes);
+    
+//     // parsemsghdr
+//     // parseiphdr
+//     if (timespec_cmp(resp->state.timers.sent_time, TIMESPEC_ZERO) <= 0)
+//         resp->state.timers.sent_time = TIMESPEC_ZERO; // TODO set to msghdr extracted one.
+//     if (timespec_cmp(resp->state.timers.rcvd_time, TIMESPEC_ZERO) <= 0)
+//         resp->state.timers.rcvd_time = fallback_rcvd_time;  // TODO set to msghdr extracted one.
+
+//     resp->state.is_well_formed = resp->ops.is_well_formed(resp, reference_req, pctx);
+//     if (!resp->state.is_well_formed)
+//         return (pctx->state.probes.corruptions++), true;
+
+//     resp->state.is_solicited = resp->ops.is_solicited(resp, pctx, pio);
+//     if (!resp->state.is_solicited)
 //         return true;
 
-//     while (PING_PROBE_PRELOAD_LOOP) {
-//         if (is_interrupted() || has_global_timeout_elapsed(pctx) || !is_preloaded(pctx))
-//             break;
-//         if (!send_next_icmpmsg(pctx, icmpmsg))
+//     if (!resp->ops.is_echo_reply(resp))
+//         pctx->state.probes.errors++;
+
+//     resp->state.is_duplicate = resp->ops.is_duplicate(resp, pio);
+//     resp->ops.mark_as_received(resp, pio);
+
+//     put_ping_response(pctx, pio, resp);
+//     return true;
+// }
+
+// /* PING SUB-LOOPS */
+
+// bool    ping_preload(pingctx_t *pctx, pingio_t *pio, req_t *req) {
+//     ASSERT_PCTX(pctx);
+//     ASSERT_PIO(pio);
+//     ASSERT_REQUEST(req);
+
+//     while (!is_interrupted() && !has_global_timeout_elapsed(pctx) && !is_preloaded(pctx)) {
+//         if (!req->ops.send_next_probe(req, pctx, pio))
 //             return false;
 //     }
 
 //     return true;
-// }
+// };
 
-
-
-// static bool ping_linger(pingctx_t * pctx, const icmpmsg_t *ref_icmpmsg) {
+// bool    ping_probe(pingctx_t *pctx, pingio_t *pio, req_t *req, resp_t *resp) {
 //     ASSERT_PCTX(pctx);
-//     ASSERT_ICMPMSG(ref_icmpmsg);
+//     ASSERT_PIO(pio);
+//     ASSERT_REQUEST(req);
+//     ASSERT_RESPONSE(resp);
 
-//     while (PING_LINGER_LOOP) {
-//         if (stop_lingering(pctx))
-//             break;
+//     struct pollfd   pollset = pio->pollset;
 
+//     if (!req->ops.send_next_probe(req, pctx, pio))
+//         return false;
+
+//     while (should_process_responses(pctx)) {
 //         errno = 0;
-//         const int   poll_timeout_ms = set_linger_poll_timeout_ms(pctx);
-//         if (poll(pctx->io.pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
+//         const int   poll_timeout_ms = set_probe_poll_timeout_ms(pctx);
+//         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
 //             return ping_error(0, errno, "poll failed"), false;
-//         if (!poll_data_on_socket(pctx->io.pollset->revents))
+//         if (!poll_data_on_socket(pollset.revents))
 //             continue;
 
-//         if (!process_probe_response(pctx, ref_icmpmsg))
+//         if (!ping_process_response(pctx, pio, resp, req))
 //             return false;
 //     }
 
 //     return true;
-// }
+// };
 
-// exit_codes_t    ping_loop(const pingctx_t *pctx, pingio_t *pio) {
+// bool    ping_linger(pingctx_t *pctx, pingio_t *pio, const req_t *req, resp_t *resp) {
+//     ASSERT_PCTX(pctx);
+//     ASSERT_PIO(pio);
+//     ASSERT_RESPONSE(resp);
+
+//     struct pollfd   pollset = pio->pollset;
+
+//     while (!is_interrupted() && !has_linger_window_elapsed(pctx) && !has_received_all_responses(pctx)) {
+//         errno = 0;
+//         const int   poll_timeout_ms = set_linger_poll_timeout_ms(pctx);
+//         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
+//             return ping_error(0, errno, "poll failed"), false;
+//         if (!poll_data_on_socket(pollset.revents))
+//             continue;
+
+//         if (!ping_process_response(pctx, pio, resp, req))
+//             return false;
+//     }
+
+//     return true;
+// };
+
+// /* MAIN PING LOOP */
+
+// exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
 //     ASSERT_PCTX(pctx);
 //     ASSERT_PIO(pio);
 
 //     req_t   req = {0};
-//     // icmpmsg_t   icmpmsg = {0};
+//     resp_t  resp = {0};
 
-//     // /* Init */
-//     // init_icmpmsg(pctx, &icmpmsg);
-//     // put_ping_initialization(pctx, &icmpmsg);
-//     // pctx->state.timers.start_time = timespec_now();
+//     set_request_ops(&req, pio->socket);
+//     if (errno == EAFNOSUPPORT)
+//         return ping_error(0, errno, "req.set_request_ops"), EC_ERROR;
 
-//     // signal(SIGINT, sigint_handler);
-//     // while (PING_MAIN_LOOP) {
-//     //     if (stop_pinging(pctx))
-//     //         break;
+//     set_response_ops(&resp, pio->socket);
+//     if (errno == EAFNOSUPPORT)
+//         return ping_error(0, errno, "req.set_response_ops"), EC_ERROR;
 
-//     //     if (!ping_probe(pctx, &icmpmsg))
-//     //         return signal(SIGINT, SIG_DFL), EC_ERROR;
-//     // }
+//     // INIT
+//     req.ops.init(&req, pctx);
+//     put_ping_initialization_message(pctx, pio, &req);
+//     pctx->state.timers.start_time = timespec_now();
 
-//     // if (should_linger(pctx))
-//     //     if (!ping_linger(pctx, &icmpmsg))
-//     //         return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     // PING LOOP - START
+//     signal(SIGINT, sigint_handler);
+//     if (should_preload(pctx))
+//         if (!ping_preload(pctx, pio, &req))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     while (should_probe(pctx))
+//         if (!ping_probe(pctx, pio, &req, &resp))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     if (should_linger_for_late_responses(pctx) && !has_global_timeout_elapsed(pctx))
+//         if (!ping_linger(pctx, pio, &req, &resp))
+//             return signal(SIGINT, SIG_DFL), EC_ERROR;
+//     signal(SIGINT, SIG_DFL);
+//     // PING LOOP - END
 
-//     // put_ping_statistics(pctx);
-//     // signal(SIGINT, SIG_DFL);
-//     // return has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY;
+//     put_ping_statistics(pctx, pio);
+//     return has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY;
 // }

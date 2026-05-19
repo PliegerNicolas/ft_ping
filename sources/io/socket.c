@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 21:58:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/30 21:58:55 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/18 10:03:16 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -96,6 +96,7 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
             break;
         default:
             errno = EAFNOSUPPORT;
+            assert(0 && "Unexpected ai_family.");
             return false;
     }
 

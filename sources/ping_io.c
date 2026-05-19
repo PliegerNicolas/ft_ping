@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 23:11:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/16 09:46:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,8 +105,8 @@ void    init_ping_io(pingio_t *pio, const sock_t *socket, const char *input_host
     assert(dest && dest->sockaddr_len > 0);
 
     *pio = (pingio_t) {
-        .recvbuf = {0},
-        .ctrlbuf = {0},
+        .recv_buffer = {0},
+        .ctrl_buffer = {0},
         .socket = socket,
         .pollset = {
             .fd = socket->fd,
@@ -122,15 +122,15 @@ void    init_ping_io(pingio_t *pio, const sock_t *socket, const char *input_host
         }
     };
 
-    pio->iovec[0].iov_base = pio->recvbuf;
-    pio->iovec[0].iov_len = sizeof(pio->recvbuf);
+    pio->iovec[0].iov_base = pio->recv_buffer;
+    pio->iovec[0].iov_len = sizeof(pio->recv_buffer);
 
     pio->msghdr.msg_name = NULL;
     pio->msghdr.msg_namelen = 0;
     pio->msghdr.msg_iov = pio->iovec;
     pio->msghdr.msg_iovlen = sizeof(pio->iovec) / sizeof(*pio->iovec);
-    pio->msghdr.msg_control = pio->ctrlbuf;
-    pio->msghdr.msg_controllen = sizeof(pio->ctrlbuf);
+    pio->msghdr.msg_control = pio->ctrl_buffer;
+    pio->msghdr.msg_controllen = sizeof(pio->ctrl_buffer);
 
     resolve_ip(socket->ai_family, &dest->sockaddr, pio->dest.ip, sizeof(pio->dest.ip));
     resolve_fqdn(&dest->sockaddr, dest->sockaddr_len, pio->dest.fqdn, sizeof(pio->dest.fqdn)); // Causes still reachable leak.

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 21:45:21 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/18 20:06:38 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,6 +74,12 @@
 
 /* * ================================ ENUMS ================================ * */
 
+/** @note Works for `ICMP` and `IP` */
+typedef enum uint8_t {
+    V4 = 4,
+    V6 = 6,
+} version_t;
+
 /* * =============================== STRUCTS =============================== * */
 
 typedef struct socket_s {
@@ -85,8 +91,31 @@ typedef struct socket_s {
 
 typedef struct netaddr_s {
     struct sockaddr_storage sockaddr;
-    socklen_t               sockaddr_len;
+    socklen_t sockaddr_len;
 } netaddr_t;
+
+/** @note Only includes fields present in both `struct iphdr` and `struct ip6_hdr` */
+typedef struct ipXhdr_s {
+    version_t version;
+    uint8_t protocol;
+    /** @note Length of the IP header fields extending beyond the base protocol struct (IPv4 options length or total IPv6 extension headers size). */
+    size_t header_length;
+    size_t options_length;
+    uint8_t hop_limit;
+
+    netaddr_t   src;
+    netaddr_t   dest;
+} ipXhdr_t;
+
+/** @note Only includes fields present in both `struct icmphdr` and `struct icmp6_hdr` */
+typedef struct icmpXhdr_s {
+    version_t version;
+    uint8_t type;
+    uint8_t code;
+    uint16_t checksum;
+    uint16_t id;
+    uint16_t seqnum;
+} icmpXhdr_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */

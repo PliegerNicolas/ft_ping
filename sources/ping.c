@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/15 22:05:27 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/18 20:00:29 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,11 +14,17 @@
 
 /* * =============================== STATIC =============================== * */
 
-static bool is_address_routable(const sock_t *socket, const netaddr_t *dest) {
-    assert(socket && socket->fd >= 0);
+static bool is_address_routable(const netaddr_t *dest) {
     assert(dest && dest->sockaddr_len > 0);
 
-    return true; // TODO
+    int probe_fd = socket(dest->sockaddr.ss_family, SOCK_DGRAM, 0);
+    if (probe_fd < 0)
+        return false;
+
+    if (connect(probe_fd, (const struct sockaddr *)&dest->sockaddr, dest->sockaddr_len) < 0)
+        if (errno == ENETUNREACH || errno == EHOSTUNREACH)
+            return close(probe_fd), false;
+    return close(probe_fd), true;
 }
 
 /* * ============================== EXTERNAL ============================== * */
@@ -62,7 +68,7 @@ exit_codes_t    ping(const options_t *options) {
         memcpy(&dest.sockaddr, curr_ai->ai_addr, curr_ai->ai_addrlen);
         dest.sockaddr_len = curr_ai->ai_addrlen;
 
-        if (is_address_routable(&socket, &dest)) {
+        if (is_address_routable(&dest)) {
             found_routable_addr = true;
             break;
         }
