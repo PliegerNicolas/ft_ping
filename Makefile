@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/18 20:31:37 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/19 18:28:24 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -60,6 +60,7 @@ HEADERS_FILE_EXTENSION			:=	.h
 # Files
 SOURCES_FILE_NAMES	:=	main \
 						ping \
+						ping_address \
 						ping_loop \
 						ping_context \
 						ping_io \

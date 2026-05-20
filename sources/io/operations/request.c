@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:39:22 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 11:48:52 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 20:45:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -224,7 +224,7 @@
 //     if (sent_bytes < 0 || (size_t)sent_bytes != self->length)
 //         return ping_error(0, errno, "sendto failed"), false;
 
-//     pctx->state.timers.last_sent_probe_time = timespec_now();
+//     pctx->state.timers.last_sent_request_time = timespec_now();
 //     pctx->state.probes.sent += 1;
 
 //     put_ping_request(pctx, self);
@@ -233,28 +233,33 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
-void set_request_ops(req_t *req, const sock_t *socket) {
-    ASSERT_UNINITIALIZED_REQUEST(req);
+req_t   new_request(const sock_t *socket) {
     ASSERT_SOCKET(socket);
 
     switch(socket->ai_family) {
         case AF_INET:
-            req->ops.clear = clear_request;
-            req->ops.init = init_icmpV4_request;
-            req->ops.upsert = upsert_icmpV4_request;
-            req->ops.send = send_request;
-            req->ops.parse_icmphdr = parse_icmpV4_hdr;
-            break;
+            return (req_t) {
+                .ops = {
+                    .clear = clear_request,
+                    .init = init_icmpV4_request,
+                    .upsert = upsert_icmpV4_request,
+                    .send = send_request,
+                    .parse_icmphdr = parse_icmpV4_hdr,
+                },
+            };
         case AF_INET6:
-            req->ops.clear = clear_request;
-            req->ops.init = init_icmpV6_request;
-            req->ops.upsert = upsert_icmpV6_request;
-            req->ops.send = send_request;
-            req->ops.parse_icmphdr = parse_icmpV6_hdr;
-            break;
+            return (req_t) {
+                .ops = {
+                    .clear = clear_request,
+                    .init = init_icmpV6_request,
+                    .upsert = upsert_icmpV6_request,
+                    .send = send_request,
+                    .parse_icmphdr = parse_icmpV6_hdr,
+                },
+            };
         default:
             errno = EAFNOSUPPORT;
             assert(0 && "Unexpected socket ai_family.");
-            return;
+            return (req_t){0};
     }
 }

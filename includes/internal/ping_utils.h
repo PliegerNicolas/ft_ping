@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:06:38 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 12:15:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,6 +45,8 @@
 # include <arpa/inet.h>
 
 # include <time.h>
+
+# include <stdio.h>
 
 /* Non libc */
 # include <math.h>
@@ -115,6 +117,7 @@ typedef struct icmpXhdr_s {
     uint16_t checksum;
     uint16_t id;
     uint16_t seqnum;
+    size_t size;
 } icmpXhdr_t;
 
 /* *************************************************************************** */
@@ -153,6 +156,7 @@ uint8_t         hex_char_to_byte(const int c);
 const char      *strchr_non_hex(const char *s);
 size_t          bytearray_to_hexstr(const uint8_t *bytes, const size_t bytes_len, char *hex_str_buffer, const size_t hex_str_buffer_len);
 size_t          hexstr_to_bytearray(const char *hex_str, const size_t hex_str_len, uint8_t *bytes_buffer, const size_t bytes_buffer_len);
+void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size);
 
 /* ./time.c */
 

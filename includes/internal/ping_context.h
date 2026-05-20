@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 14:25:33 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 20:49:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -100,7 +100,7 @@ typedef struct pingctx_s {
         struct {
             struct timespec start_time;
             struct timespec linger_start_time;
-            struct timespec last_sent_probe_time;
+            struct timespec last_sent_request_time; // TODO: could move this to req_t maybe.
         } timers;
         struct {
             int     last_received;
@@ -111,19 +111,26 @@ typedef struct pingctx_s {
         } rtt;
     } state;
     struct {
-        void    (*init_global_timeout)(struct pingctx_s *self);
+        /* Timeout */
+        void    (*upsert_global_timeout_timer)(struct pingctx_s *self);
         bool    (*has_global_timeout_elapsed)(const struct pingctx_s *self);
-        void    (*init_pacing_interval)(struct pingctx_s *self, const resp_t *resp);
+        /* Interval/Pacing */
+        void    (*upsert_pacing_interval_timer)(struct pingctx_s *self);
         double  (*get_remaining_pacing_interval_ms)(const struct pingctx_s *self);
         bool    (*has_pacing_interval_elapsed)(const struct pingctx_s *self);
-        void    (*init_linger_period_timer)(struct pingctx_s *self);
+        /* Linger */
+        void    (*upsert_linger_period_timer)(struct pingctx_s *self);
+        double  (*get_remaining_linger_period_ms)(const struct pingctx_s *self);
         bool    (*has_linger_period_elapsed)(const struct pingctx_s *self);
+        /* Preload */
         bool    (*should_preload_requests)(const struct pingctx_s *self);
+        /* Sent/Received */
         bool    (*has_sent_all_expected_requests)(const struct pingctx_s *self);
         bool    (*has_received_all_expected_responses)(const struct pingctx_s *self);
         bool    (*has_sent_at_least_one_request)(const struct pingctx_s *self);
         bool    (*has_received_at_least_one_response)(const struct pingctx_s *self);
         bool    (*response_supports_embedded_timespec)(const struct pingctx_s *self);
+        /* Stats */
         void    (*upsert_rtt)(struct pingctx_s *self, const resp_t *resp);
         size_t  (*get_lost_packets)(const struct pingctx_s *self);
     } ops;
@@ -135,6 +142,6 @@ typedef struct pingctx_s {
 
 /* ./ping_context.c */
 
-pingctx_t   build_ping_context(const options_t *options);
+pingctx_t   new_ping_context(const options_t *options);
 
 #endif // PING_CONTEXT_H

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 13:22:10 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 11:50:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,6 +67,10 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 /* PIO */
 
+# define ASSERT_UNINITIALIZED_PIO(pio) do { \
+    assert(pio); \
+} while (0)
+
 # define ASSERT_PIO(pio) do { \
     assert(pio); \
     /* Socket identity */ \
@@ -78,19 +82,19 @@ typedef uint8_t rcvd_bitmap_elem_t;
     /* IO identity */ \
     assert((pio)->pollset.fd == (pio)->socket->fd); \
     assert((pio)->pollset.events == POLLIN); \
-    assert((pio)->iovec[0].iov_base); \
+    assert((pio)->iovec[0].iov_base && (pio)->iovec[0].iov_base == &(pio)->recv_buffer); \
     assert((pio)->msghdr.msg_iov == (pio)->iovec); \
     assert((pio)->msghdr.msg_iovlen == 1); \
+    /* Operations */ \
+    assert((pio)->ops.init); \
+    assert((pio)->ops.mark_received); \
+    assert((pio)->ops.is_received); \
 } while (0)
 
 /* REQUEST */
 
 # define ASSERT_UNINITIALIZED_REQUEST(req) do { \
     assert(req); \
-    /* Buffer */ \
-    assert((req)->length == 0); \
-    /* Map */ \
-    assert(memcmp(&((req)->map), &(typeof((req)->map)){0}, sizeof((req)->map)) == 0); \
     /* Operations */ \
     assert((req)->ops.init); \
     assert((req)->ops.upsert); \
@@ -115,14 +119,6 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define ASSERT_UNINITIALIZED_RESPONSE(resp) do { \
     assert(resp); \
-    /* Buffer */ \
-    assert((resp)->buffer == NULL); \
-    assert((resp)->ip_packet_length == 0); \
-    assert((resp)->icmp_message_length == 0); \
-    /* Map */ \
-    assert(memcmp(&((resp)->map), &(typeof((resp)->map)){0}, sizeof((resp)->map)) == 0); \
-    /* Timers */ \
-    assert(memcmp(&((resp)->timers), &(typeof((resp)->timers)){0}, sizeof((resp)->timers)) == 0); \
     /* Operations */ \
     assert((resp)->ops.process); \
     assert((resp)->ops.clear); \
@@ -159,6 +155,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
 typedef struct pingctx_s pingctx_t;
+typedef struct pingio_s pingio_t;
 
 /* * ================================ ENUMS ================================ * */
 
@@ -166,25 +163,7 @@ typedef struct pingctx_s pingctx_t;
 
 typedef uint8_t icmp_payload_buffer_t[ICMP_MAX_PAYLOAD_SIZE];
 typedef uint8_t icmp_message_buffer_t[ICMP_MAX_MESSAGE_SIZE];
-typedef uint8_t icmp_packet_buffer_t[IP_MAX_PACKET_SIZE];
-
-typedef struct pingio_s {
-    icmp_message_buffer_t recv_buffer;
-    uint16_t ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
-    rcvd_bitmap_elem_t rcvd_bitmap[RCVD_BITMAP_SIZE];
-
-    const sock_t *socket;
-    struct pollfd pollset;
-    struct iovec iovec[1];
-    struct msghdr msghdr;
-
-    struct {
-        const netaddr_t *addr;
-        const char *input_host;
-        char ip[INET6_ADDRSTRLEN];
-        char fqdn[NI_MAXHOST];
-    } dest;
-} pingio_t;
+typedef uint8_t ip_packet_buffer_t[IP_MAX_PACKET_SIZE];
 
 typedef struct  request_s {
     icmp_message_buffer_t buffer;
@@ -204,12 +183,12 @@ typedef struct  request_s {
         bool        (*init)(struct request_s *self, const pingctx_t *pctx);
         void        (*upsert)(struct request_s *self);
         bool        (*send)(const struct request_s *self, pingctx_t *pctx, const pingio_t *pio);
-        icmpXhdr_t  (*parse_icmphdr)(const uint8_t *buffer, const size_t buffer_len);
+        icmpXhdr_t  (*parse_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length);
     } ops;
 } req_t;
 
 typedef struct response_s {
-    icmp_packet_buffer_t *buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
+    ip_packet_buffer_t *buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
     size_t ip_packet_length;
     size_t icmp_message_length;
     struct {
@@ -239,14 +218,37 @@ typedef struct response_s {
     struct {
         // No init.
         void        (*clear)(struct response_s *self);
-        void        (*process)(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+        void        (*process)(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
         bool        (*is_echo_reply)(const struct response_s *self);
         bool        (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
         bool        (*is_solicited)(const struct response_s *self, const req_t *reference_req);
-        icmpXhdr_t  (*parse_icmphdr)(const uint8_t *buffer, const size_t buffer_len);
-        ipXhdr_t    (*parse_iphdr)(const uint8_t *buffer, const size_t buffer_len);
+        icmpXhdr_t  (*parse_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length);
+        ipXhdr_t    (*parse_iphdr)(const uint8_t *ip_packet, const size_t ip_packet_len);
     } ops;
 } resp_t;
+
+typedef struct pingio_s {
+    icmp_message_buffer_t recv_buffer;
+    uint16_t ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
+    rcvd_bitmap_elem_t rcvd_bitmap[RCVD_BITMAP_SIZE];
+
+    const sock_t *socket;
+    struct pollfd pollset;
+    struct iovec iovec[1];
+    struct msghdr msghdr;
+
+    struct {
+        const netaddr_t *addr;
+        const char *input_host;
+        char ip[INET6_ADDRSTRLEN];
+        char fqdn[NI_MAXHOST];
+    } dest;
+    struct {
+        void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host);
+        void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
+        bool    (*is_received)(const struct pingio_s *self, const resp_t *resp);
+    } ops;
+} pingio_t;
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
@@ -254,26 +256,23 @@ typedef struct response_s {
 
 /* ./ping_io.c */
 
-struct addrinfo build_icmp_addrinfo_hints(const options_t *options);
-void            init_ping_io(pingio_t *pio, const sock_t *socket, const char *input_host, const netaddr_t *dest);
+pingio_t        new_ping_io();
 
 /* io/icmp */
 
-bool            is_well_formed_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum);
-bool            is_well_formed_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum);
-icmpXhdr_t      parse_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len);
-icmpXhdr_t      parse_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len);
+bool            is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
+bool            is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
+icmpXhdr_t      parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
+icmpXhdr_t      parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 
 /* io/ip */
 
-bool            is_well_formed_ipV4_hdr(const uint8_t *buffer, const size_t buffer_len);
-bool            is_well_formed_ipV6_hdr(const uint8_t *buffer, const size_t buffer_len);
-ipXhdr_t        parse_ipV4_hdr(const uint8_t *buffer, const size_t buffer_len);
-ipXhdr_t        parse_ipV6_hdr(const uint8_t *buffer, const size_t buffer_len);
+bool            is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+bool            is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+ipXhdr_t        parse_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+ipXhdr_t        parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 
 /* io/request.c + io/request/ */
-
-void            set_request_ops(req_t *req, const sock_t *socket);
 
 void            clear_request(struct request_s *self);
 bool            init_icmpV4_request(struct request_s *self, const pingctx_t *pctx);
@@ -282,17 +281,19 @@ void            upsert_icmpV4_request(struct request_s *self);
 void            upsert_icmpV6_request(struct request_s *self);
 bool            send_request(const struct request_s *self, pingctx_t *pctx, const pingio_t *pio);
 
+req_t           new_request(const sock_t *socket);
+
 /* io/response.c + io/response/ */
 
-void            set_response_ops(resp_t *resp, const sock_t *socket);
-
 void            clear_response(struct response_s *self);
-void            process_ipV4_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
-void            process_ipV6_response(struct response_s *self, icmp_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+void            process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+void            process_ipV6_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
 bool            is_ipV4_echo_reply(const struct response_s *self);
 bool            is_ipV6_echo_reply(const struct response_s *self);
 bool            is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req);
 bool            is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req);
 bool            is_solicited_icmpVx_response(const struct response_s *self, const req_t *reference_req);
+
+resp_t          new_response(const sock_t *socket);
 
 #endif // PING_IO_H

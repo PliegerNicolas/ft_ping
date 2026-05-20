@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:19:53 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 10:21:41 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/19 19:47:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,7 @@
 
 /** @note Clears everything but the `(response_t *)->ops` struct. */
 void    clear_response(struct response_s *self) {
-    ASSERT_RESPONSE(self);
+    assert(self);
 
     typeof(self->ops)   saved_ops = self->ops;
     *self = (struct response_s){0};

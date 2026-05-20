@@ -5,27 +5,14 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/10/16 18:48:58 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 20:00:29 by nplieger         ###   ########.fr       */
+/*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
+/*   Updated: 2026/05/20 12:31:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ping.h"
 
 /* * =============================== STATIC =============================== * */
-
-static bool is_address_routable(const netaddr_t *dest) {
-    assert(dest && dest->sockaddr_len > 0);
-
-    int probe_fd = socket(dest->sockaddr.ss_family, SOCK_DGRAM, 0);
-    if (probe_fd < 0)
-        return false;
-
-    if (connect(probe_fd, (const struct sockaddr *)&dest->sockaddr, dest->sockaddr_len) < 0)
-        if (errno == ENETUNREACH || errno == EHOSTUNREACH)
-            return close(probe_fd), false;
-    return close(probe_fd), true;
-}
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -80,12 +67,17 @@ exit_codes_t    ping(const options_t *options) {
     if (!found_routable_addr) // TODO: Trigger aussi quand pas assez de perms. À corriger.
         ping_error(EC_ERROR, 0, "unknown host");
 
-    pingctx_t   pctx = build_ping_context(options);
-    pingio_t    pio = {0};
-    init_ping_io(&pio, &socket, options->host_operand, &dest);
+    pingctx_t   pctx = new_ping_context(options);
+    pingio_t    pio = new_ping_io();
+    pio.ops.init(&pio, &socket, &dest, options->host_operand);
 
     const exit_codes_t  ecode = ping_loop(&pctx, &pio);
 
     close(socket.fd);
     return ecode;
 }
+
+
+// TODO: implement anciliary data parsing in resp_t.
+// TODO: better `ping` for ease of read.
+// TODO: finish resp->ops.well_formed

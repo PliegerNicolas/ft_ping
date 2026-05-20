@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/16 21:13:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 11:01:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,9 +85,10 @@ exit_codes_t    ping(const options_t *config);
 
 exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio);
 
-/* ./ping_response.c */
+/* ./ping_address.c */
 
-// bool            process_probe_response(pingctx_t *pctx, const icmpmsg_t *ref_icmpmsg);
+struct addrinfo build_icmp_addrinfo_hints(const options_t *options);
+bool            is_address_routable(const netaddr_t *addr);
 
 /* ./socket.c */
 
@@ -96,6 +97,7 @@ sock_t          build_icmp_socket(const int ai_family);
 /* ./socket_options.c */
 
 bool            set_icmp_socket_options(const options_t *config, const sock_t *sock);
+
 /* signal.c */
 
 void            sigint_handler(int signum);
@@ -121,12 +123,8 @@ void            put_version();
 /* ./out/ping.c */
 
 void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
-void            put_ping_request(const pingctx_t *pctx, const req_t *req);
-void            put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp);
+void            put_ping_request(const pingctx_t *pctx);
+void            put_ping_response(const pingctx_t *pctx, const resp_t *resp);
 void            put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio);
-
-/* ./out/dump.c */
-
-// void            dump_icmphdr(const pingctx_t *pctx, const icmphdr_t *icmphdr);
 
 #endif // PING_H

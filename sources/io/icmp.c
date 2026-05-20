@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 11:46:56 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 12:18:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,48 +17,48 @@
 /* * ============================== EXTERNAL ============================== * */
 
 /**
- * @param buffer Must point to the beginning of an ICMP header
+ * @param icmp_msg Must point to the beginning of an ICMP header
  * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
 */
-bool    is_well_formed_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
-    assert(buffer);
+bool    is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
+    assert(icmp_msg);
 
     struct icmphdr  icmp4hdr = {0};
     const uint16_t  max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
-    if (buffer_len < sizeof(icmp4hdr))
+    if (icmp_msg_len < sizeof(icmp4hdr))
         return false;
 
-    if (compute_checksum(buffer, buffer_len) != 0)
+    if (compute_checksum(icmp_msg, icmp_msg_len) != 0)
         return false;
+        
+    memcpy(&icmp4hdr, icmp_msg, sizeof(icmp4hdr));
 
-    memcpy(&icmp4hdr, buffer, sizeof(icmp4hdr));
-
-    if (ntohs(icmp4hdr.un.echo.sequence) > ntohs(max_seqnum))
+    if (ntohs(icmp4hdr.un.echo.sequence) > max_seqnum)
         return false;
 
     return true;
 }
 
 /**
- * @param buffer Must point to the beginning of an ICMP header
+ * @param icmp_msg Must point to the beginning of an ICMP header
  * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
  * @warning Assumes IPv6 packets are received and sent through a socket using `ai_protocol == IPPROTO_ICMPV6`
 */
-bool    is_well_formed_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len, const uint16_t *last_req_seqnum) {
-    assert(buffer);
+bool    is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
+    assert(icmp_msg);
 
     struct icmp6_hdr    icmp6hdr = {0};
     const uint16_t      max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
-    if (buffer_len < sizeof(icmp6hdr))
+    if (icmp_msg_len < sizeof(icmp6hdr))
         return false;
 
-    memcpy(&icmp6hdr, buffer, sizeof(icmp6hdr));
+    memcpy(&icmp6hdr, icmp_msg, sizeof(icmp6hdr));
 
-    if (ntohs(icmp6hdr.icmp6_seq) > ntohs(max_seqnum))
+    if (ntohs(icmp6hdr.icmp6_seq) > max_seqnum)
         return false;
 
     /**
@@ -71,12 +71,20 @@ bool    is_well_formed_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len
     return true;
 }
 
-/** @param buffer Should point to the start of an ICMPv4 header and should be well formed. */
-icmpXhdr_t  parse_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len) {
-    assert(buffer);
-    assert(is_well_formed_icmpV4_hdr(buffer, buffer_len, NULL));
 
-    const struct icmphdr    *icmp4hdr = (const struct icmphdr *)buffer;
+
+
+
+
+/** @param icmp_msg Should point to the start of an ICMPv4 header and should be well formed. */
+icmpXhdr_t  parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length) {
+    assert(icmp_msg);
+    assert(icmp_msg_length >= sizeof(struct icmphdr));
+
+    if (icmp_msg_length < sizeof(struct icmphdr))
+        return (icmpXhdr_t) { .version = V4 };
+
+    const struct icmphdr    *icmp4hdr = (const struct icmphdr *)icmp_msg;
 
     return (icmpXhdr_t) {
         .version = V4,
@@ -85,15 +93,19 @@ icmpXhdr_t  parse_icmpV4_hdr(const uint8_t *buffer, const size_t buffer_len) {
         .checksum = ntohs(icmp4hdr->checksum),
         .id = ntohs(icmp4hdr->un.echo.id),
         .seqnum = ntohs(icmp4hdr->un.echo.sequence),
+        .size = sizeof(struct icmphdr),
     };
 }
 
-/** @param buffer Should point to the start of an ICMPv6 header and should be well formed. */
-icmpXhdr_t  parse_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len) {
-    assert(buffer);
-    assert(is_well_formed_icmpV6_hdr(buffer, buffer_len, NULL));
+/** @param icmp_msg Should point to the start of an ICMPv6 header and should be well formed. */
+icmpXhdr_t  parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length) {
+    assert(icmp_msg);
+    assert(icmp_msg_length >= sizeof(struct icmp6_hdr));
 
-    const struct icmp6_hdr  *icmp6hdr = (const struct icmp6_hdr *)buffer;
+    if (icmp_msg_length < sizeof(struct icmp6_hdr))
+        return (icmpXhdr_t) { .version = V6 };
+
+    const struct icmp6_hdr  *icmp6hdr = (const struct icmp6_hdr *)icmp_msg;
 
     return (icmpXhdr_t) {
         .version = V6,
@@ -102,5 +114,6 @@ icmpXhdr_t  parse_icmpV6_hdr(const uint8_t *buffer, const size_t buffer_len) {
         .checksum = ntohs(icmp6hdr->icmp6_cksum),
         .id = ntohs(icmp6hdr->icmp6_id),
         .seqnum = ntohs(icmp6hdr->icmp6_seq),
+        .size = sizeof(struct icmp6_hdr),
     };
 }

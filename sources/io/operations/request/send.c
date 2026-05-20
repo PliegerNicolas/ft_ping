@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:35:33 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 10:06:22 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 11:01:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,9 +25,9 @@ bool    send_request(const struct request_s *self, pingctx_t *pctx, const pingio
     if (sent_bytes < 0 || (size_t)sent_bytes != self->length)
         return ping_error(0, errno, "sendto failed"), false;
 
-    pctx->state.timers.last_sent_probe_time = timespec_now();
+    pctx->ops.upsert_pacing_interval_timer(pctx);
     pctx->state.probes.sent += 1;
 
-    // TOOD: put ping request.
+    put_ping_request(pctx);
     return true;
 }

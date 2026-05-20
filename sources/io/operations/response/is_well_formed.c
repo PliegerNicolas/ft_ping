@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:13 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 13:21:50 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 12:25:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -84,9 +84,9 @@ static bool is_well_formed_icmpVx_echo_reply_payload(const struct response_s *se
         return false;
     
     // Verify pointer presence concordance.
-    if (self->map.icmp.success_payload.timespec != reference_req->map.icmp.payload_timespec)
+    if ((bool)self->map.icmp.success_payload.timespec != (bool)reference_req->map.icmp.payload_timespec)
         return false;
-    if (self->map.icmp.success_payload.pattern != reference_req->map.icmp.payload_pattern)
+    if ((bool)self->map.icmp.success_payload.pattern != (bool)reference_req->map.icmp.payload_pattern)
         return false;
 
     // Verify payload's content.
@@ -120,6 +120,9 @@ static bool is_well_formed_icmpVx_error_payload(const struct response_s *self, c
 
     if (self->ops.is_echo_reply(self))
         return false;
+
+    // We most probably have a truncated embedded ICMP message.
+    // Checksum of the embedded packet is impossible.
 
     // Payload is mandatory on ICMP error messages.
     // It should contain at least the original IP header and 8 bytes of the original payload (which usually includes the ICMP header of the original request).

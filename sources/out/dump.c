@@ -5,16 +5,16 @@
 // /*                                                    +:+ +:+         +:+     */
 // /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 // /*                                                +#+#+#+#+#+   +#+           */
-// /*   Created: 2026/05/12 10:43:13 by nplieger          #+#    #+#             */
-// /*   Updated: 2026/05/15 16:53:57 by nplieger         ###   ########.fr       */
+// /*   Created: 2026/05/20 10:02:35 by nplieger          #+#    #+#             */
+// /*   Updated: 2026/05/20 10:02:46 by nplieger         ###   ########.fr       */
 // /*                                                                            */
 // /* ************************************************************************** */
 
 // #include "ping.h"
 
-// /* * =============================== STATIC =============================== * */
+// // /* * =============================== STATIC =============================== * */
 
-// static void dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size) {
+// void    dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size) {
 //     assert(buffer);
 
 //     if (!buffer || buffer_len == 0)
