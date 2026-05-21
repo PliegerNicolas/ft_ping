@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 11:01:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 22:45:34 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -124,7 +124,7 @@ void            put_version();
 
 void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
 void            put_ping_request(const pingctx_t *pctx);
-void            put_ping_response(const pingctx_t *pctx, const resp_t *resp);
+void            put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req);
 void            put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio);
 
 #endif // PING_H

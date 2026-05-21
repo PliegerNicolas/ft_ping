@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 12:28:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 23:16:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,31 +41,18 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
 
     resp->ops.process(resp, rcvd_buffer, rcvd_bytes);
 
-    printf("============================================\n"); // TMP
-
-    //TMP
-    const icmpXhdr_t    icmp4hdr = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length);
-    if (icmp4hdr.type == ICMP_ECHO) {
-        printf("Skipping echo request\n");
+    const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
+    if (validity != IS_WELL_FORMED) {
+        if (validity == IS_CORRUPTED)
+            pctx->state.probes.corruptions++;
         return true;
     }
 
-    printf("[DEBUG] Rcvd_bytes: %zu\n", rcvd_bytes); // TMP
-    printf("[DEBUG] Total IP packet size: %zu bytes\n", resp->ip_packet_length); // TMP
-    printf("[DEBUG] ICMP message size: %zu bytes\n", resp->icmp_message_length); // TMP
-
-    printf("[DEBUG] is_well_formed: %s\n", resp->ops.is_well_formed(resp, reference_req) ? "true" : "false"); // TMP
-
-    if (!resp->ops.is_well_formed(resp, reference_req)) {
-        pctx->state.probes.corruptions++;
-        return true; // We ignore malformed packets and keep going.
-    }
-
-    printf("[DEBUG] is_solicited: %s\n", resp->ops.is_solicited(resp, reference_req) ? "true" : "false"); // TMP
-
-    if (!resp->ops.is_solicited(resp, reference_req)) {
-        pctx->state.probes.errors++;
-        return true; // We ignore unsolicited packets and keep going.
+    const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req);
+    if (solicitation != IS_SOLICITED) {
+        if (solicitation == IS_SOLICITED_ERROR)
+            pctx->state.probes.icmp_errors++;
+        return true;
     }
 
     // parse_msghdr_anciliary_data(pctx, &icmpresp);
@@ -76,16 +63,23 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     //     memcpy(&icmpresp.timers.sent_time, icmpresp.overlay.payload_timestamp, sizeof(struct timespec));
     // // else map to a local history if we build one ?
 
-    // TODO: handle anciliary data here ?
+    // Set sent_time based on the embedded timespec from the ICMP payload.
+    if (resp->ops.has_echo_reply_type(resp) && resp->map.icmp.success_payload.timespec)
+        memcpy(&resp->timers.sent_time, resp->map.icmp.success_payload.timespec, sizeof(struct timespec));
     
-    // Fallback timespecs if not provided by the response payload or anciliary data.
+    // Set default rcvd_time if not retrieves from anciliary data.
     if (timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) <= 0)
         resp->timers.rcvd_time = fallback_rcvd_time;
 
+    if (pio->ops.is_received(pio, resp)) {
+        pctx->state.probes.duplicates++;
+    } else {
+        pctx->state.probes.received++;
+        pctx->ops.upsert_rtt(pctx, resp);
+        pio->ops.mark_received(pio, resp); 
+    }
 
-    pctx->state.probes.received++;
-    pctx->ops.upsert_rtt(pctx, resp);
-
+    put_ping_response(pctx, pio, resp, reference_req);
     return true;
 }
 

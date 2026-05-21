@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 11:51:24 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 16:21:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,7 @@ static bool is_response_marked_as_received(const struct pingio_s *self, const re
     ASSERT_PIO(self);
     ASSERT_RESPONSE(resp);
 
-    if (!resp->ops.is_echo_reply(resp))
+    if (!resp->ops.has_echo_reply_type(resp))
         return false;
     const uint16_t  seqnum = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length).seqnum;
     return RCVD_BITMAP_BIT_ISSET(self->rcvd_bitmap, seqnum);
@@ -28,7 +28,7 @@ static void mark_response_as_received(struct pingio_s *self, const resp_t *resp)
     ASSERT_PIO(self);
     ASSERT_RESPONSE(resp);
 
-    if (!resp->ops.is_echo_reply(resp))
+    if (!resp->ops.has_echo_reply_type(resp))
         return;
     const uint16_t  seqnum = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length).seqnum;
     RCVD_BITMAP_BIT_SET(self->rcvd_bitmap, seqnum);

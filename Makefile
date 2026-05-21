@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/19 18:28:24 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/21 16:19:05 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -78,7 +78,8 @@ SOURCES_FILE_NAMES	:=	main \
 						io/operations/response/process \
 						io/operations/response/is_well_formed \
 						io/operations/response/is_solicited \
-						io/operations/response/is_echo_reply \
+						io/operations/response/has_echo_reply_type \
+						io/operations/response/has_solicited_reply_type \
 						io/operations/response/clear \
 						options/default \
 						options/options \

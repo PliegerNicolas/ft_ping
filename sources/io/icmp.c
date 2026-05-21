@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 12:18:57 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 20:14:39 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,29 +16,31 @@
 
 /* * ============================== EXTERNAL ============================== * */
 
+/* IS WELL FORMED */
+
 /**
  * @param icmp_msg Must point to the beginning of an ICMP header
  * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
 */
-bool    is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
+validity_t  is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
     assert(icmp_msg);
 
     struct icmphdr  icmp4hdr = {0};
     const uint16_t  max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
     if (icmp_msg_len < sizeof(icmp4hdr))
-        return false;
+        return IS_MAL_FORMED;
 
     if (compute_checksum(icmp_msg, icmp_msg_len) != 0)
-        return false;
+        return IS_CORRUPTED;
         
     memcpy(&icmp4hdr, icmp_msg, sizeof(icmp4hdr));
 
     if (ntohs(icmp4hdr.un.echo.sequence) > max_seqnum)
-        return false;
+        return IS_MAL_FORMED;
 
-    return true;
+    return IS_WELL_FORMED;
 }
 
 /**
@@ -47,19 +49,19 @@ bool    is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
  * @warning Assumes IPv6 packets are received and sent through a socket using `ai_protocol == IPPROTO_ICMPV6`
 */
-bool    is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
+validity_t  is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
     assert(icmp_msg);
 
     struct icmp6_hdr    icmp6hdr = {0};
     const uint16_t      max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
     if (icmp_msg_len < sizeof(icmp6hdr))
-        return false;
+        return IS_MAL_FORMED;
 
     memcpy(&icmp6hdr, icmp_msg, sizeof(icmp6hdr));
 
     if (ntohs(icmp6hdr.icmp6_seq) > max_seqnum)
-        return false;
+        return IS_MAL_FORMED;
 
     /**
      * See [RFC 3542: Section 3.1](https://datatracker.ietf.org/doc/html/rfc3542#section-3.1)
@@ -68,13 +70,10 @@ bool    is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg
      * Else we would need to generate a pseudo-header using the affiliated IPv6 header and compute the checksum over it.
     */
 
-    return true;
+    return IS_WELL_FORMED;
 }
 
-
-
-
-
+/* PARSE */
 
 /** @param icmp_msg Should point to the start of an ICMPv4 header and should be well formed. */
 icmpXhdr_t  parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length) {

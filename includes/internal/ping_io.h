@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 11:50:50 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 20:23:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -124,7 +124,8 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((resp)->ops.clear); \
     assert((resp)->ops.is_well_formed); \
     assert((resp)->ops.is_solicited); \
-    assert((resp)->ops.is_echo_reply); \
+    assert((resp)->ops.has_echo_reply_type); \
+    assert((resp)->ops.has_solicited_reply_type); \
     assert((resp)->ops.parse_iphdr); \
     assert((resp)->ops.parse_icmphdr); \
 } while (0)
@@ -143,7 +144,8 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((resp)->ops.clear); \
     assert((resp)->ops.is_well_formed); \
     assert((resp)->ops.is_solicited); \
-    assert((resp)->ops.is_echo_reply); \
+    assert((resp)->ops.has_echo_reply_type); \
+    assert((resp)->ops.has_solicited_reply_type); \
     assert((resp)->ops.parse_iphdr); \
     assert((resp)->ops.parse_icmphdr); \
 } while (0)
@@ -158,6 +160,18 @@ typedef struct pingctx_s pingctx_t;
 typedef struct pingio_s pingio_t;
 
 /* * ================================ ENUMS ================================ * */
+
+typedef enum {
+    IS_SOLICITED = 0,
+    IS_SOLICITED_ERROR = 1,
+    IS_UNSOLICITED = 2,
+} solicitation_t;
+
+typedef enum {
+    IS_WELL_FORMED = 0,
+    IS_MAL_FORMED = 1,
+    IS_CORRUPTED = 2,
+} validity_t;
 
 /* * =============================== STRUCTS =============================== * */
 
@@ -217,13 +231,14 @@ typedef struct response_s {
     } timers;
     struct {
         // No init.
-        void        (*clear)(struct response_s *self);
-        void        (*process)(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
-        bool        (*is_echo_reply)(const struct response_s *self);
-        bool        (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
-        bool        (*is_solicited)(const struct response_s *self, const req_t *reference_req);
-        icmpXhdr_t  (*parse_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length);
-        ipXhdr_t    (*parse_iphdr)(const uint8_t *ip_packet, const size_t ip_packet_len);
+        void            (*clear)(struct response_s *self);
+        void            (*process)(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+        validity_t      (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
+        solicitation_t  (*is_solicited)(const struct response_s *self, const req_t *reference_req);
+        bool            (*has_echo_reply_type)(const struct response_s *self);
+        bool            (*has_solicited_reply_type)(const struct response_s *self);
+        icmpXhdr_t      (*parse_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length);
+        ipXhdr_t        (*parse_iphdr)(const uint8_t *ip_packet, const size_t ip_packet_len);
     } ops;
 } resp_t;
 
@@ -260,15 +275,15 @@ pingio_t        new_ping_io();
 
 /* io/icmp */
 
-bool            is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
-bool            is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
+validity_t      is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
+validity_t      is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
 icmpXhdr_t      parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 icmpXhdr_t      parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 
 /* io/ip */
 
-bool            is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
-bool            is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+validity_t      is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+validity_t      is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 ipXhdr_t        parse_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 ipXhdr_t        parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 
@@ -288,11 +303,14 @@ req_t           new_request(const sock_t *socket);
 void            clear_response(struct response_s *self);
 void            process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
 void            process_ipV6_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
-bool            is_ipV4_echo_reply(const struct response_s *self);
-bool            is_ipV6_echo_reply(const struct response_s *self);
-bool            is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req);
-bool            is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req);
-bool            is_solicited_icmpVx_response(const struct response_s *self, const req_t *reference_req);
+bool            has_icmpV4_echo_reply_type(const struct response_s *self);
+bool            has_icmpV6_echo_reply_type(const struct response_s *self);
+bool            has_icmpV4_solicited_reply_type(const struct response_s *self);
+bool            has_icmpV6_solicited_reply_type(const struct response_s *self);
+validity_t      is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req);
+validity_t      is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req);
+solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, const req_t *reference_req);
+solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req);
 
 resp_t          new_response(const sock_t *socket);
 

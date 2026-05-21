@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:20 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 11:46:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 14:57:25 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,7 @@ static bool in_request_buffer_bounds(const req_t *req, const uint8_t *ptr, const
     assert(req);
     const uint8_t   *buffer_start = req->buffer;
     const uint8_t   *buffer_end = buffer_start + sizeof(req->buffer);
-    return ptr && (ptr >= buffer_start) && (ptr <= buffer_end) && (size <= (size_t)(buffer_end - ptr));
+    return ptr && (ptr >= buffer_start) && (ptr < buffer_end) && (size <= (size_t)(buffer_end - ptr));
 }
 
 static bool in_request_icmp_payload_bounds(const req_t *req, const uint8_t *ptr, const size_t size) {
@@ -29,7 +29,7 @@ static bool in_request_icmp_payload_bounds(const req_t *req, const uint8_t *ptr,
         return false;
     const uint8_t   *payload_start = req->map.icmp.payload_start;
     const uint8_t   *payload_end = req->map.icmp.payload_end;
-    return ptr && (ptr >= payload_start) && (ptr <= payload_end) && (size <= (size_t)(payload_end - ptr));
+    return ptr && (ptr >= payload_start) && (ptr < payload_end) && (size <= (size_t)(payload_end - ptr));
 }
 
 /* SETTERS */

@@ -6,13 +6,88 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 21:02:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 11:22:07 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 23:14:52 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 # include "ping.h"
 
 /* * =============================== STATIC =============================== * */
+
+static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp) {
+    ASSERT_PCTX(pctx);
+    ASSERT_PIO(pio);
+    ASSERT_RESPONSE(resp);
+    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+
+    if (!resp->ops.has_solicited_reply_type(resp) != IS_SOLICITED)
+        return;
+
+    const char      *ip = pio->dest.ip;
+    const char      *fqdn = *pio->dest.fqdn ? pio->dest.fqdn : NULL;
+    const size_t    icmp_msg_len = resp->icmp_message_length;
+
+    if (fqdn) {
+        const char  *fmt = "%zu bytes from %s (%s): ";
+        printf(fmt, icmp_msg_len, fqdn, ip);
+    } else {
+        const char  *fmt = "%zu bytes from %s: ";
+        printf(fmt, icmp_msg_len, ip);
+    }
+}
+
+// // static void put_ping_icmp_result_suffix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp) {
+// //     ASSERT_PCTX(pctx);
+// //     ASSERT_PIO(pio);
+// //     ASSERT_PROCESSED_RESPONSE(resp);
+// //     assert(resp->state.is_well_formed && resp->state.is_solicited);
+// //     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+// //     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+
+// //     if (resp->ops.is_echo_reply(resp)) {
+// //         const char  *fmt = "icmp_seq=%u ttl=%u time=%.3f ms";
+// //         printf(fmt, 0, 0, 0.0); // TODO
+// //         printf("%s\n", resp->state.is_duplicate ? " (DUP!)" : "");
+// //     } else {
+// //         printf("%s\n", pick_icmp_error_diagnostic_msg(pio, resp));
+// //         if (pctx->config.mode_verbose) {
+// //             // DUMP IP_HDR
+// //             // DUMP ICMP_HDR
+// //         }
+// //     }
+
+// // };
+
+static void put_ping_response_suffix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req) {
+    ASSERT_PCTX(pctx);
+    ASSERT_PIO(pio);
+    ASSERT_RESPONSE(resp);
+    ASSERT_REQUEST(reference_req);
+    assert(resp->ops.is_well_formed(resp, reference_req) == IS_WELL_FORMED && resp->ops.is_solicited(resp, reference_req) == IS_SOLICITED);
+    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+
+    if (!resp->ops.has_solicited_reply_type(resp))
+        return;
+
+    const icmpXhdr_t    icmphdr = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length);
+
+    if (resp->ops.has_echo_reply_type(resp)) {
+        const char  *fmt = "icmp_seq=%u ttl=%u time=%.3f ms";
+        printf(fmt, icmphdr.seqnum, 0, 0.0); // TODO: TTL and time
+
+        // Duplicat
+    } else {
+        // icmp error diagnostic msg
+        if (pctx->config.mode_verbose) {
+            // DUMP IP_HDR
+            // DUMP ICMP_HDR
+        }
+    }
+
+    putchar('\n');
+}
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -42,55 +117,32 @@ void    put_ping_request(const pingctx_t *pctx) {
     if (timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) <= 0)
         return;
 
-    if (pctx->config.mode_flood)
+    if (pctx->config.mode_flood) {
         putchar('.');
+        return;
+    }
 }
 
-void    put_ping_response(const pingctx_t *pctx, const resp_t *resp) {
+void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req) {
     ASSERT_PCTX(pctx);
+    ASSERT_PIO(pio);
     ASSERT_RESPONSE(resp);
+    ASSERT_REQUEST(reference_req);
+    assert(resp->ops.is_well_formed(resp, reference_req) == IS_WELL_FORMED && resp->ops.is_solicited(resp, reference_req) == IS_SOLICITED);
+    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
+    assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
 
-    printf("TODO: PUT PING RESPONSE\n");
-    // TODO
+    if (!resp->ops.has_solicited_reply_type(resp))
+        return;
+
+    if (pctx->config.mode_flood) {
+        putchar('\b');
+        return;
+    }
+
+    put_ping_response_prefix(pctx, pio, resp);
+    put_ping_response_suffix(pctx, pio, resp, reference_req);
 }
-
-// void    put_ping_response(const pingctx_t *pctx, const resp_t *resp) {
-//     ASSERT_PCTX(pctx);
-//     ASSERT_RESPONSE(resp);
-//     assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
-
-//     if (timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) <= 0)
-//         return;
-// }
-
-// // void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {
-// //     ASSERT_PCTX(pctx);
-// //     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-
-// //     printf("\n--- %s ping statistics ---\n", pio->dest.input_host);
-
-// //     {
-// //         printf("%zu packets transmitted, %zu received", pctx->state.probes.sent, pctx->state.probes.received);
-// //         if (pctx->state.probes.duplicates > 0)
-// //             printf(", %zu duplicates", pctx->state.probes.duplicates);
-// //         if (pctx->state.probes.corruptions > 0)
-// //             printf(", %zu corrupted", pctx->state.probes.corruptions);
-// //         if (pctx->state.probes.errors > 0)
-// //             printf(", %zu errors", pctx->state.probes.errors);
-// //         const double packet_loss_prct = calc_packet_loss_percentage(pctx);
-// //         printf(", %.2f%% packet loss\n", packet_loss_prct);
-// //     }
-// //     // const char  *fmt = ""
-
-// //     // const char  *fmt = "%u packets transmitted, %u received, %g%% packet loss\n";
-// //     // printf(fmt);
-
-// //     if (response_can_embed_sent_timespec(pctx) && pctx->state.probes.received > 0) {
-// //         const char      *fmt = "round-trip min/avg/max/stddev = %0.3f/%0.3f/%0.3f/%0.3f ms\n";
-// //         const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.probes.received);
-// //         printf(fmt, pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.rtt.max, rtt_stddev);
-// //     }
-// // };
 
 void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {
     ASSERT_PCTX(pctx);
@@ -104,8 +156,8 @@ void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {
             printf(", %zu duplicates", pctx->state.probes.duplicates);
         if (pctx->state.probes.corruptions > 0)
             printf(", %zu corrupted", pctx->state.probes.corruptions);
-        if (pctx->state.probes.errors > 0)
-            printf(", %zu errors", pctx->state.probes.errors);
+        if (pctx->state.probes.icmp_errors > 0)
+            printf(", %zu errors", pctx->state.probes.icmp_errors);
         const size_t    lost_packets = pctx->ops.get_lost_packets(pctx);
         const double    lost_packets_prct = lost_packets > 0 ? ((double)lost_packets / (double)pctx->state.probes.sent) * 100.0 : 0.0;
         printf(", %.2f%% packet loss\n", lost_packets_prct);

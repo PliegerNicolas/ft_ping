@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/19 20:49:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/21 20:54:12 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -94,7 +94,7 @@ typedef struct pingctx_s {
             size_t  sent;
             size_t  received;
             size_t  duplicates;
-            size_t  errors;
+            size_t  icmp_errors;
             size_t  corruptions;
         } probes;
         struct {
