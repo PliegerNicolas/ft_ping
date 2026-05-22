@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 16:21:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 16:23:27 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,7 +68,7 @@ pingio_t    new_ping_io() {
         .ops = {
             .init = init_ping_io,
             .mark_received = mark_response_as_received,
-            .is_received = is_response_marked_as_received,
+            .already_received = is_response_marked_as_received,
         }
     };
 }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 10:30:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 16:23:15 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -88,7 +88,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
     /* Operations */ \
     assert((pio)->ops.init); \
     assert((pio)->ops.mark_received); \
-    assert((pio)->ops.is_received); \
+    assert((pio)->ops.already_received); \
 } while (0)
 
 /* REQUEST */
@@ -180,8 +180,8 @@ typedef uint8_t icmp_message_buffer_t[ICMP_MAX_MESSAGE_SIZE];
 typedef uint8_t ip_packet_buffer_t[IP_MAX_PACKET_SIZE];
 
 typedef struct  request_s {
-    icmp_message_buffer_t buffer;
-    size_t length;
+    icmp_message_buffer_t   buffer;
+    size_t                  length;
     struct {
         // We let the kernel handle the IP header for the outgoing ICMP requests.
         struct {
@@ -202,9 +202,9 @@ typedef struct  request_s {
 } req_t;
 
 typedef struct response_s {
-    ip_packet_buffer_t *buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
-    size_t ip_packet_length;
-    size_t icmp_message_length;
+    ip_packet_buffer_t  *buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
+    size_t              ip_packet_length;
+    size_t              icmp_message_length;
     struct {
         struct {
             uint8_t *header;
@@ -230,8 +230,9 @@ typedef struct response_s {
         struct timespec rcvd_time;
     } timers;
     struct {
-        bool    is_duplicate;
-        uint8_t hop_limit;
+        bool            is_duplicate;
+        uint8_t         hop_limit;
+        struct timespec packet_rcvd_time;
     } ancillary_data;
     struct {
         // No init.
@@ -247,25 +248,25 @@ typedef struct response_s {
 } resp_t;
 
 typedef struct pingio_s {
-    icmp_message_buffer_t recv_buffer;
-    uint16_t ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
-    rcvd_bitmap_elem_t rcvd_bitmap[RCVD_BITMAP_SIZE];
+    icmp_message_buffer_t   recv_buffer;
+    uint16_t                ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
+    rcvd_bitmap_elem_t      rcvd_bitmap[RCVD_BITMAP_SIZE];
 
-    const sock_t *socket;
-    struct pollfd pollset;
-    struct iovec iovec[1];
-    struct msghdr msghdr;
+    const sock_t            *socket;
+    struct pollfd           pollset;
+    struct iovec            iovec[1];
+    struct msghdr           msghdr;
 
     struct {
         const netaddr_t *addr;
-        const char *input_host;
-        char ip[INET6_ADDRSTRLEN];
-        char fqdn[NI_MAXHOST];
+        const char      *input_host;
+        char            ip[INET6_ADDRSTRLEN];
+        char            fqdn[NI_MAXHOST];
     } dest;
     struct {
         void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host);
         void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
-        bool    (*is_received)(const struct pingio_s *self, const resp_t *resp);
+        bool    (*already_received)(const struct pingio_s *self, const resp_t *resp);
     } ops;
 } pingio_t;
 
@@ -290,6 +291,10 @@ validity_t      is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t i
 validity_t      is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 ipXhdr_t        parse_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 ipXhdr_t        parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
+
+/* io/ancillary_data.c */
+
+void            parse_msghdr_anciliary_data(pingio_t *pio, resp_t *resp);
 
 /* io/request.c + io/request/ */
 

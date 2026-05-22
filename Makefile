@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/22 10:31:27 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/22 15:51:34 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -69,6 +69,7 @@ SOURCES_FILE_NAMES	:=	main \
 						io/socket \
 						io/ip \
 						io/icmp \
+						io/ancillary_data \
 						io/operations/request \
 						io/operations/request/clear \
 						io/operations/request/init \
