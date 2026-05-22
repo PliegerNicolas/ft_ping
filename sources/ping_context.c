@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 10:16:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 15:49:06 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -118,7 +118,7 @@ static inline bool  has_sent_all_expected_requests(const struct pingctx_s *self)
 
 static inline bool  has_received_all_expected_responses(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->state.probes.sent;
+    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->config.params.max_probes;
 }
 
 static inline bool  has_sent_at_least_one_request(const struct pingctx_s *self) {

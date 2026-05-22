@@ -8,3 +8,5 @@ services:
     build:
       context: ./inetutils-2.0
     restart: unless-stopped
+    volumes:
+      - ./inetutils-2.0/data:/data:ro
