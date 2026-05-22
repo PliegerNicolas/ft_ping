@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 21:02:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 13:14:29 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 16:38:49 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -179,7 +179,7 @@ void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {
 
     if (pctx->ops.response_supports_embedded_timespec(pctx) && pctx->state.probes.received > 0) {
         const char      *fmt = "round-trip min/avg/max/stddev = %0.3f/%0.3f/%0.3f/%0.3f ms\n";
-        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.probes.received);
+        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.smean, pctx->state.rtt.avg, pctx->state.probes.received);
         printf(fmt, pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.rtt.max, rtt_stddev);
     }
 }
