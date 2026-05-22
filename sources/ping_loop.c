@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 23:16:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 13:09:47 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,18 +42,16 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     resp->ops.process(resp, rcvd_buffer, rcvd_bytes);
 
     const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
-    if (validity != IS_WELL_FORMED) {
-        if (validity == IS_CORRUPTED)
-            pctx->state.probes.corruptions++;
+    if (validity == IS_CORRUPTED)
+        return (pctx->state.probes.corruptions++), true;
+    else if (validity == IS_MAL_FORMED)
         return true;
-    }
 
     const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req);
-    if (solicitation != IS_SOLICITED) {
-        if (solicitation == IS_SOLICITED_ERROR)
-            pctx->state.probes.icmp_errors++;
+    if (solicitation == IS_SOLICITED_ERROR)
+        pctx->state.probes.icmp_errors++;
+    else if (solicitation == IS_UNSOLICITED)
         return true;
-    }
 
     // parse_msghdr_anciliary_data(pctx, &icmpresp);
     // parse_iphdr_anciliary_data(pctx, &iphdr, &icmpresp);
@@ -71,12 +69,14 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     if (timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) <= 0)
         resp->timers.rcvd_time = fallback_rcvd_time;
 
-    if (pio->ops.is_received(pio, resp)) {
-        pctx->state.probes.duplicates++;
-    } else {
-        pctx->state.probes.received++;
-        pctx->ops.upsert_rtt(pctx, resp);
-        pio->ops.mark_received(pio, resp); 
+    if (solicitation == IS_SOLICITED) {
+        if (pio->ops.is_received(pio, resp)) {
+            pctx->state.probes.duplicates++;
+        } else {
+            pctx->state.probes.received++;
+            pctx->ops.upsert_rtt_stddev(pctx, resp);
+            pio->ops.mark_received(pio, resp); 
+        }   
     }
 
     put_ping_response(pctx, pio, resp, reference_req);

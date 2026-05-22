@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 11:48:42 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 10:16:11 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -138,7 +138,7 @@ static inline bool  response_supports_embedded_timespec(const struct pingctx_s *
 
 /* Stats */
 
-static inline void  upsert_rtt(struct pingctx_s *self, const resp_t *resp) {
+static inline void  upsert_rtt_stddev(struct pingctx_s *self, const resp_t *resp) {
     ASSERT_PCTX(self);
     ASSERT_RESPONSE(resp);
     assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
@@ -163,154 +163,6 @@ static inline size_t    get_lost_packets(const struct pingctx_s *self) {
 }
 
 /* * ============================== EXTERNAL ============================== * */
-
-// /* Time */
-
-// /**
-//  * Timeout:
-//  * - With '--count': Specifies the maximum time to wait for a response to each probe, starting from when the probe is sent, and applies individually to each probe;
-//  * - Without '--count': Defines a global time limit for the entire ping operation, starting from when the first probe is sent, after which the process will terminate regardless of how many probes have been sent or responses received.
-// */
-
-// /** @note Refers to the `-t, --timeout` option. */
-// struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-//     return timespec_add(pctx->state.timers.start_time, ms_to_timespec((double)pctx->config.params.timeout_s * 1000.0));
-// };
-
-// /** @note Refers to the `-t, --timeout` option. */
-// struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-//     return timespec_sub(get_global_timeout_expiry_time(pctx), timespec_now());
-// };
-
-// /** @note Refers to the `-t, --timeout` option. */
-// bool    has_global_timeout_elapsed(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-//     const bool  global_timeout = pctx->config.params.timeout_s != ICMP_NO_TIMEOUT;
-//     return global_timeout && (timespec_cmp(timespec_now(), get_global_timeout_expiry_time(pctx)) >= 0);
-// };
-
-// /**
-//  * Interval:
-//  * - With '--count': Sets the minimum gap between probes, but is superseded by the Timeout if a response is not received, forcing a synchronous wait before the next probe is sent;
-//  * - Without '--count': Acts as a fixed cadence for continuous probing until the global Timeout is reached.
-// */
-
-// /** @note Refers to the `-i, --interval` option. */
-// struct timespec get_current_interval_expiry_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_add(pctx->state.timers.last_sent_request_time, ms_to_timespec(pctx->config.params.interval_s * 1000.0));
-// };
-
-// /** @note Refers to the `-i, --interval` option. */
-// struct timespec get_current_interval_remaining_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_sub(get_current_interval_expiry_time(pctx), timespec_now());
-// };
-
-// /** @note Refers to the `-i, --interval` option. */
-// bool    has_current_interval_elapsed(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_cmp(timespec_now(), get_current_interval_expiry_time(pctx)) >= 0;
-// };
-
-// /**
-//  * Linger:
-//  * - With '--count': Specifies the time to continue waiting for responses after the last probe is sent, starting from when the last probe is sent, and applies only if at least one probe was sent;
-//  * - Without '--count': Defines a grace period to wait for responses after the global Timeout is reached.
-// */
-
-// /** @note Refers to the `-l, --linger` option. */
-// struct timespec get_linger_expiry_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_add(pctx->state.timers.last_sent_request_time, ms_to_timespec((double)pctx->config.params.linger_s * 1000.0));
-// };
-
-// /** @note Refers to the `-l, --linger` option. */
-// struct timespec get_linger_remaining_time(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_sub(get_linger_expiry_time(pctx), timespec_now());
-// };
-
-// /** @note Refers to the `-l, --linger` option. */
-// bool    has_linger_window_elapsed(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
-//     return timespec_cmp(timespec_now(), get_linger_expiry_time(pctx)) >= 0;
-// };
-
-// /* Questions */
-
-// /** @note Refers to option `-p, --preload` */
-// bool    is_preloaded(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return pctx->config.params.preload > pctx->state.probes.sent;
-// }
-
-// bool    has_sent_at_least_one_probe(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return pctx->state.probes.sent > 0;
-// }
-
-// bool    has_sent_all_probes(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     const bool  sent_all_probes = pctx->state.probes.sent >= pctx->config.params.max_probes;
-//     return IS_LIMITED_MODE(pctx) && sent_all_probes;
-// }
-
-// bool    has_received_at_least_one_response(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return pctx->state.probes.received > 0;
-// }
-
-// bool    has_received_all_responses(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     const bool  received_all_probes = pctx->state.probes.received >= pctx->config.params.max_probes;
-//     return IS_LIMITED_MODE(pctx) && received_all_probes;
-// }
-
-// bool    response_can_embed_sent_timespec(const pingctx_t *pctx) {
-//     ASSERT_PCTX(pctx);
-//     return pctx->config.params.icmp_payload_size >= sizeof(struct timespec);
-// }
-
-
-// /* Stats */
-
-// double  calc_packet_loss_percentage(const pingctx_t *pctx) {
-//     assert(pctx);
-
-//     if (pctx->state.probes.sent == 0)
-//         return 0;
-//     return ((double)(pctx->state.probes.sent - pctx->state.probes.received) / (double)pctx->state.probes.sent) * 100.0;
-// }
-
-// void    upsert_rtt(pingctx_t *pctx, const resp_t *resp) {
-//     ASSERT_PCTX(pctx);
-//     ASSERT_RESPONSE(resp);
-//     assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
-
-//     if (response_can_embed_sent_timespec(pctx)) {
-//         assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
-
-//         const double rtt = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
-//         pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
-//         pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
-//         pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
-//         pctx->state.rtt.smean = calc_cumulative_rtt_smean(pctx->state.rtt.smean, rtt, pctx->state.probes.received);
-//     }
-// }
-
-/* Main */
 
 pingctx_t   new_ping_context(const options_t *options) {
     assert(options);
@@ -357,7 +209,7 @@ pingctx_t   new_ping_context(const options_t *options) {
             .has_received_at_least_one_response = has_received_at_least_one_response,
             .response_supports_embedded_timespec = response_supports_embedded_timespec,
             /* Stats */
-            .upsert_rtt = upsert_rtt,
+            .upsert_rtt_stddev = upsert_rtt_stddev,
             .get_lost_packets = get_lost_packets,
         },
     };

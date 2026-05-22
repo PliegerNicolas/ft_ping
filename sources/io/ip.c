@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:35 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 22:32:14 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 15:08:42 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -235,15 +235,30 @@ ipXhdr_t    parse_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len)
     if (ip4hdr.ihl * 4 < sizeof(struct iphdr))
         return (ipXhdr_t){ .version = V4, .protocol = IPPROTO_NONE };
 
+    const uint16_t  ip4hdr_total_length = MIN(ntohs(ip4hdr.tot_len), ip_packet_len);
+    if (ip4hdr_total_length < sizeof(struct iphdr) || ip4hdr_total_length > ip_packet_len)
+        return (ipXhdr_t){ .version = V4, .protocol = IPPROTO_NONE };
+
     const size_t    ip4hdr_size = sizeof(ip4hdr);
     const size_t    ip4hdr_options_size = (size_t)(ip4hdr.ihl * 4) - ip4hdr_size;
+    const size_t    ip4hdr_payload_size = ip4hdr_total_length - (ip4hdr.ihl * 4);
 
     ipXhdr_t    parsed_ip4hdr = (ipXhdr_t) {
         .version = V4,
         .protocol = ip4hdr.protocol,
-        .header_length = ip4hdr_size,
+        // Lengths
+        .base_length = ip4hdr_size,
         .options_length = ip4hdr_options_size,
+        .payload_length = ip4hdr_payload_size,
+        .fragmentation_offset = ntohs(ip4hdr.frag_off) & IP_OFFMASK,
+        // Validity & Authenticity
+        .id = ntohs(ip4hdr.id),
+        .checksum = ip4hdr.check,
+        // Metadata
         .hop_limit = ip4hdr.ttl,
+        .type_of_service = ip4hdr.tos,
+        .flags = (ntohs(ip4hdr.frag_off) & (IP_MF | IP_DF)) >> 13,
+        // Src/Dst
         .src = {{0}},
         .dest = {{0}},
     };
@@ -272,14 +287,14 @@ ipXhdr_t    parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len)
     struct ip6_hdr  ip6hdr = {0};
     memcpy(&ip6hdr, ip_packet, sizeof(ip6hdr));
 
-    const size_t    ip6hdr_size = sizeof(ip6hdr);
-    const size_t    ip6hdr_payload_size = MIN(ntohs(ip6hdr.ip6_plen), ip_packet_len);
+    const size_t    ip6hdr_len = sizeof(ip6hdr);
+    const size_t    ip6hdr_payload_len = MIN(ntohs(ip6hdr.ip6_plen), ip_packet_len);
 
-    if (ip6hdr_payload_size == 0 || (ip6hdr_payload_size > (ip_packet_len - ip6hdr_size)))
+    if (ip6hdr_payload_len == 0 || (ip6hdr_payload_len > (ip_packet_len - ip6hdr_len)))
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };
 
-    const uint8_t               *extension_headers_cursor = ip_packet + ip6hdr_size;
-    const struct ipv6_exthdrs   exthdrs = parse_ipV6_ext_hdrs(extension_headers_cursor, ip6hdr_payload_size, ip6hdr.ip6_nxt);
+    const uint8_t               *extension_headers_cursor = ip_packet + ip6hdr_len;
+    const struct ipv6_exthdrs   exthdrs = parse_ipV6_ext_hdrs(extension_headers_cursor, ip6hdr_payload_len, ip6hdr.ip6_nxt);
 
     if (exthdrs.malformed)
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };
@@ -287,9 +302,19 @@ ipXhdr_t    parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len)
     ipXhdr_t    parsed_ip6hdr = (ipXhdr_t) {
         .version = V6,
         .protocol = exthdrs.protocol,
-        .header_length = ip6hdr_size,
+        // Lengths
+        .base_length = ip6hdr_len,
         .options_length = exthdrs.total_length,
+        .payload_length = ip6hdr_payload_len,
+        .fragmentation_offset = 0, // No fragmentation in IPv6
+        // Validity & Authenticity
+        .id = 0, // No ID field in IPv6 header.
+        .checksum = 0, // No checksum in IPv6 header. It is delegated to layer 4.
+        // Metadata
         .hop_limit = ip6hdr.ip6_hlim,
+        .type_of_service = ip6hdr.ip6_vfc & 0x0F,
+        .flags = 0, // No flags field in IPv6 header.
+        // Src/Dst
         .src = {{0}},
         .dest = {{0}},
     };

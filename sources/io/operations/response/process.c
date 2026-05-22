@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 21:45:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 22:31:58 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 14:51:27 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,13 +45,13 @@ static ssize_t   set_request_ipV4_hdr(struct response_s *self, uint8_t *buffer_c
         return 0; // We allow the kernel to strip it.
 
     const ipXhdr_t  ip4hdr = self->ops.parse_iphdr(buffer_cursor, assumed_ip_packet_size);
-    const size_t    extended_ip4hdr_size = ip4hdr.header_length + ip4hdr.options_length;
+    const size_t    extended_ip4hdr_size = ip4hdr.base_length + ip4hdr.options_length;
 
     if (!in_response_buffer_bounds(self, buffer_cursor, extended_ip4hdr_size))
         return -1;
 
     self->map.ip.header = buffer_cursor + 0;
-    self->map.ip.extension_headers = buffer_cursor + ip4hdr.header_length;
+    self->map.ip.extension_headers = buffer_cursor + ip4hdr.base_length;
 
     return extended_ip4hdr_size;
 }
@@ -71,13 +71,13 @@ static ssize_t   set_request_ipV6_hdr(struct response_s *self, uint8_t *buffer_c
         return 0; // We allow the kernel to strip it.
 
     const ipXhdr_t  ip6hdr = self->ops.parse_iphdr(buffer_cursor, assumed_ip_packet_size);
-    const size_t    extended_ip6hdr_size = ip6hdr.header_length + ip6hdr.options_length;
+    const size_t    extended_ip6hdr_size = ip6hdr.base_length + ip6hdr.options_length;
 
     if (!in_response_buffer_bounds(self, buffer_cursor, extended_ip6hdr_size))
         return -1;
 
     self->map.ip.header = buffer_cursor + 0;
-    self->map.ip.extension_headers = buffer_cursor + ip6hdr.header_length;
+    self->map.ip.extension_headers = buffer_cursor + ip6hdr.base_length;
 
     return extended_ip6hdr_size;
 }
@@ -204,10 +204,10 @@ static ssize_t  set_request_icmpV4_error_payload(struct response_s *self) {
         const size_t    remaining_payload_size = assumed_icmp_payload_size - written_bytes;
         if (remaining_payload_size >= sizeof(struct iphdr)) {
             const ipXhdr_t  src_ip4hdr = self->ops.parse_iphdr(icmp_error_payload_cursor, remaining_payload_size);
-            const size_t    total_ip4hdr_length = src_ip4hdr.header_length + src_ip4hdr.options_length;
+            const size_t    total_ip4hdr_length = src_ip4hdr.base_length + src_ip4hdr.options_length;
             if (total_ip4hdr_length <= remaining_payload_size) {
                 self->map.icmp.error_payload.src_iphdr = icmp_error_payload_cursor;
-                self->map.icmp.error_payload.src_ip_extension_headers = icmp_error_payload_cursor + src_ip4hdr.header_length;
+                self->map.icmp.error_payload.src_ip_extension_headers = icmp_error_payload_cursor + src_ip4hdr.base_length;
 
                 icmp_error_payload_cursor += total_ip4hdr_length;
                 written_bytes += total_ip4hdr_length;
@@ -253,10 +253,10 @@ static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
         const size_t    remaining_payload_size = assumed_icmp_payload_size - written_bytes;
         if (remaining_payload_size >= sizeof(struct ip6_hdr)) {
             const ipXhdr_t  src_ip6hdr = self->ops.parse_iphdr(icmp_error_payload_cursor, remaining_payload_size);
-            const size_t    total_ip6hdr_length = src_ip6hdr.header_length + src_ip6hdr.options_length;
+            const size_t    total_ip6hdr_length = src_ip6hdr.base_length + src_ip6hdr.options_length;
             if (total_ip6hdr_length <= remaining_payload_size) {
                 self->map.icmp.error_payload.src_iphdr = icmp_error_payload_cursor;
-                self->map.icmp.error_payload.src_ip_extension_headers = icmp_error_payload_cursor + src_ip6hdr.header_length;
+                self->map.icmp.error_payload.src_ip_extension_headers = icmp_error_payload_cursor + src_ip6hdr.base_length;
 
                 icmp_error_payload_cursor += total_ip6hdr_length;
                 written_bytes += total_ip6hdr_length;

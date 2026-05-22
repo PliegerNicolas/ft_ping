@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 22:45:34 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 13:36:39 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -107,24 +107,19 @@ bool            is_interrupted();
 
 void            drop_privileges();
 
-/* ./out/help.c */
+/* ./out/\*.c */
 
 void            put_help();
-
-/* ./out/usage.c */
-
 void            put_usage();
-
-/* ./out/version.c */
-
 void            put_version();
-
-
-/* ./out/ping.c */
 
 void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
 void            put_ping_request(const pingctx_t *pctx);
 void            put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req);
 void            put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio);
+
+char            *pick_icmp_error_diagnostic_msg(const resp_t *resp);
+void            dump_icmp_error_src_iphdr(const resp_t *resp);
+void            dump_icmp_error_src_icmphdr(const resp_t *resp);
 
 #endif // PING_H

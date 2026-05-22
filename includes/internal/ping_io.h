@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 20:23:00 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 10:30:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -229,6 +229,10 @@ typedef struct response_s {
         struct timespec sent_time;
         struct timespec rcvd_time;
     } timers;
+    struct {
+        bool    is_duplicate;
+        uint8_t hop_limit;
+    } ancillary_data;
     struct {
         // No init.
         void            (*clear)(struct response_s *self);

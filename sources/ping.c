@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/20 12:31:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 10:28:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,3 +81,4 @@ exit_codes_t    ping(const options_t *options) {
 // TODO: implement anciliary data parsing in resp_t.
 // TODO: better `ping` for ease of read.
 // TODO: finish resp->ops.well_formed
+// TODO: sudo ./ft_ping localhost --size 24 marked as corrupted.

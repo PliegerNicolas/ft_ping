@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 20:54:12 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 10:15:50 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -131,7 +131,7 @@ typedef struct pingctx_s {
         bool    (*has_received_at_least_one_response)(const struct pingctx_s *self);
         bool    (*response_supports_embedded_timespec)(const struct pingctx_s *self);
         /* Stats */
-        void    (*upsert_rtt)(struct pingctx_s *self, const resp_t *resp);
+        void    (*upsert_rtt_stddev)(struct pingctx_s *self, const resp_t *resp);
         size_t  (*get_lost_packets)(const struct pingctx_s *self);
     } ops;
 } pingctx_t;
