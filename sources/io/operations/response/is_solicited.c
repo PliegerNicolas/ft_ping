@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:11 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 22:32:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/23 19:38:18 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,7 +41,7 @@ static solicitation_t   is_solicited_icmpVx_response(const struct response_s *se
 solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
-    assert(is_well_formed_icmpV4_hdr(self->map.icmp.header, self->icmp_message_length, NULL) == IS_WELL_FORMED);
+    assert(self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, NULL) == IS_WELL_FORMED);
 
     return is_solicited_icmpVx_response(self, reference_req);
 }
@@ -50,7 +50,7 @@ solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, cons
 solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
-    assert(is_well_formed_icmpV6_hdr(self->map.icmp.header, self->icmp_message_length, NULL) == IS_WELL_FORMED);
+    assert(self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, NULL) == IS_WELL_FORMED);
 
     return is_solicited_icmpVx_response(self, reference_req);
 }

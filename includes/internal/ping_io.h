@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 16:23:15 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/23 19:15:19 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -242,6 +242,8 @@ typedef struct response_s {
         solicitation_t  (*is_solicited)(const struct response_s *self, const req_t *reference_req);
         bool            (*has_echo_reply_type)(const struct response_s *self);
         bool            (*has_solicited_reply_type)(const struct response_s *self);
+        validity_t      (*is_well_formed_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length, const uint16_t *last_req_seqnum);
+        validity_t      (*is_well_formed_iphdr)(const uint8_t *ip_packet, const size_t ip_packet_len);
         icmpXhdr_t      (*parse_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length);
         ipXhdr_t        (*parse_iphdr)(const uint8_t *ip_packet, const size_t ip_packet_len);
     } ops;
@@ -316,8 +318,7 @@ bool            has_icmpV4_echo_reply_type(const struct response_s *self);
 bool            has_icmpV6_echo_reply_type(const struct response_s *self);
 bool            has_icmpV4_solicited_reply_type(const struct response_s *self);
 bool            has_icmpV6_solicited_reply_type(const struct response_s *self);
-validity_t      is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req);
-validity_t      is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req);
+validity_t      is_well_formed_ipVx_response(const struct response_s *self, const req_t *reference_req);
 solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, const req_t *reference_req);
 solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req);
 

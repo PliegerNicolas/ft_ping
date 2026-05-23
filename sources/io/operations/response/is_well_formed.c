@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:13 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 22:31:17 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/23 19:43:35 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -121,29 +121,45 @@ static validity_t   is_well_formed_icmpVx_echo_reply_payload(const struct respon
 static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
-    assert(!self->ops.has_echo_reply_type(self));
+    printf("solicited: %s\n", self->ops.has_solicited_reply_type(self) ? "true" : "false");
+    printf("echo reply type: %s\n", self->ops.has_echo_reply_type(self) ? "true" : "false");
+    assert(self->ops.has_solicited_reply_type(self) && !self->ops.has_echo_reply_type(self));
 
-    if (self->ops.has_echo_reply_type(self))
+    if (!self->ops.has_solicited_reply_type(self) || !self->ops.has_echo_reply_type(self))
         return IS_MAL_FORMED;
 
-    // We most probably have a truncated embedded ICMP message.
-    // Checksum of the embedded packet is impossible.
-
-    // Payload is mandatory on ICMP error messages.
-    // It should contain at least the original IP header and 8 bytes of the original payload (which usually includes the ICMP header of the original request).
     if (!has_payload(self))
         return IS_MAL_FORMED;
 
-    // TODO: Verify source iphdr
-    // TODO: Compare source ICMP messages for available length.
+    const uint8_t   *embedded_ip_packet = self->map.icmp.error_payload.src_iphdr;
+    const uint8_t   *embedded_icmp_msg = self->map.icmp.error_payload.src_icmphdr;
+    const uint8_t   *reference_icmp_msg = reference_req->map.icmp.header;
 
+    if (!embedded_ip_packet || !embedded_icmp_msg || !reference_icmp_msg)
+        return IS_MAL_FORMED;
+
+    validity_t      validity;
+
+    const size_t    embedded_ip_packet_len = embedded_ip_packet - self->map.icmp.payload_end;
+    const size_t    embedded_icmp_msg_len = embedded_icmp_msg - self->map.icmp.payload_end;
+    const size_t    reference_icmp_msg_len = reference_req->length;
+    
+    if (embedded_icmp_msg_len > reference_icmp_msg_len || embedded_ip_packet_len <= embedded_icmp_msg_len)
+        return IS_MAL_FORMED;
+
+    if ((validity = self->ops.is_well_formed_iphdr(embedded_ip_packet, embedded_ip_packet_len)) != IS_WELL_FORMED)
+        return validity;
+
+    if (memcmp(embedded_icmp_msg, reference_icmp_msg, embedded_icmp_msg_len) != 0)
+        return IS_MAL_FORMED;
+    
     return IS_WELL_FORMED;
 }
 
 /* * ============================== EXTERNAL ============================== * */
 
 /** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
-validity_t    is_well_formed_ipV4_response(const struct response_s *self, const req_t *reference_req) {
+validity_t  is_well_formed_ipVx_response(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
 
@@ -152,32 +168,18 @@ validity_t    is_well_formed_ipV4_response(const struct response_s *self, const 
     if ((validity = is_well_formed_base_response(self)) != IS_WELL_FORMED)
         return validity;
 
+    if (self->map.ip.header)
+        if ((validity = self->ops.is_well_formed_iphdr(self->map.ip.header, self->ip_packet_length)) != IS_WELL_FORMED)
+            return validity;
+
     const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->length).seqnum;
-    if ((validity = is_well_formed_icmpV4_hdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
+    if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
         return validity;
 
     if (self->ops.has_echo_reply_type(self))
         return is_well_formed_icmpVx_echo_reply_payload(self, reference_req);
-    else
+    else if (self->ops.has_solicited_reply_type(self))
         return is_well_formed_icmpVx_error_payload(self, reference_req);
-}
-
-/** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
-validity_t  is_well_formed_ipV6_response(const struct response_s *self, const req_t *reference_req) {
-    ASSERT_RESPONSE(self);
-    ASSERT_REQUEST(reference_req);
-
-    validity_t  validity;
-
-    if ((validity = is_well_formed_base_response(self)) != IS_WELL_FORMED)
-        return validity;
-
-    const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->length).seqnum;
-    if ((validity = is_well_formed_icmpV6_hdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
-        return validity;
-
-    if (self->ops.has_echo_reply_type(self))
-        return is_well_formed_icmpVx_echo_reply_payload(self, reference_req);
     else
-        return is_well_formed_icmpVx_error_payload(self, reference_req);
+        return IS_WELL_FORMED; // We consider unsupported ICMP types as well formed. They should be filtered out by `is_solicited`.
 }
