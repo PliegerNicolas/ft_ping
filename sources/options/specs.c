@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 21:42:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 13:09:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -144,7 +144,7 @@ bool    set_size_opt(options_t *options, const matched_opt_t matched_opt, const 
     if (!is_posarg_requirement_satisfied(posarg))
         ping_error_options_argument_required(EC_USAGE, matched_opt);
 
-    options->size = parse_int_or_exit(posarg.arg, 0, INT_MAX);
+    options->size = parse_int_or_exit(posarg.arg, 0, MIN(ICMP_MAX_PAYLOAD_SIZE, INT_MAX));
     return is_argument_expected(posarg.requirement);
 }
 

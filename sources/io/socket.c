@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 21:58:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 10:03:16 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:41:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,7 +42,7 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     assert(sock);
     assert(sock->fd >= 0);
 
-    // Set receive timeout, to controle the ping loop.
+    // Set receive timeout. It waits max 1 sec for an answer on recv_* functions. Just in case.
     struct timeval  tv = { .tv_sec = 1, .tv_usec = 0 };
     if (setsockopt(sock->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0)
         return false;
@@ -74,6 +74,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
                 return false;
             // Enable receiving TTL/Hop Limit of incoming packets, when possible.
             if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVTTL, &(int){1}, sizeof(int)) < 0)
+                return false;
+            // Disallow fragmentation
+            if (setsockopt(sock->fd, IPPROTO_IP, IP_MTU_DISCOVER, &(int){IP_PMTUDISC_DO}, sizeof(int)) < 0)
                 return false;
             break;
         case AF_INET6:

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:20 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 14:57:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 13:00:27 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -121,10 +121,9 @@ static ssize_t   set_request_icmpVx_payload_timespec(struct request_s *self, uin
 
     const struct timespec   zts = TIMESPEC_ZERO; // Will actually be set in `self->ops.upsert`. We just reserve space for it.
     if (!in_request_icmp_payload_bounds(self, buffer_cursor, sizeof(zts)))
-        return -1;
+        return 0;
     memcpy(buffer_cursor, &zts, sizeof(zts));
     self->map.icmp.payload_timespec = buffer_cursor;
-
     return sizeof(zts);
 }
 

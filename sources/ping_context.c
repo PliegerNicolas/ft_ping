@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 15:49:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:53:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,10 +28,7 @@ static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
     if (self->config.params.timeout_s == ICMP_NO_TIMEOUT)
         return false;
 
-    return timespec_expired(timespec_add(self->state.timers.start_time, (const struct timespec){
-        .tv_sec = self->config.params.timeout_s,
-        .tv_nsec = 0,
-    }));
+    return timespec_expired(timespec_add(self->state.timers.start_time, ms_to_timespec(self->config.params.timeout_s * 1000.0)));
 }
 
 /* Interval */
@@ -46,10 +43,7 @@ static inline double    get_remaining_pacing_interval_ms(const struct pingctx_s 
     assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
 
     const struct timespec   now = timespec_now();
-    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, (const struct timespec){
-        .tv_sec = self->config.params.interval_s,
-        .tv_nsec = 0,
-    });
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(self->config.params.interval_s * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
         return 0.0;
@@ -63,10 +57,9 @@ static inline bool  has_pacing_interval_elapsed(const struct pingctx_s *self) {
     if (timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) <= 0)
         return true;
 
-    return timespec_expired(timespec_add(self->state.timers.last_sent_request_time, (const struct timespec) {
-        .tv_sec = self->config.params.interval_s,
-        .tv_nsec = 0,        
-    }));
+    const double    interval = self->config.params.interval_s;
+
+    return timespec_expired(timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(interval * 1000.0)));
 }
 
 /* Linger */
@@ -82,10 +75,7 @@ static inline double    get_remaining_linger_period_ms(const struct pingctx_s *s
     assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
 
     const struct timespec   now = timespec_now();
-    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, (const struct timespec){
-        .tv_sec = self->config.params.linger_s,
-        .tv_nsec = 0,
-    });
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
         return 0.0;
@@ -96,10 +86,7 @@ static inline bool  has_linger_period_elapsed(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
     assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
 
-    return timespec_expired(timespec_add(self->state.timers.linger_start_time, (const struct timespec){
-        .tv_sec = self->config.params.linger_s,
-        .tv_nsec = 0,
-    }));
+    return timespec_expired(timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0)));
 }
 
 /* Preload */

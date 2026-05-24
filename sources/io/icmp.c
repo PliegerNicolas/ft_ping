@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 17:40:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/21 20:14:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 12:22:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,6 @@ validity_t  is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp
     assert(icmp_msg);
 
     struct icmphdr  icmp4hdr = {0};
-    const uint16_t  max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
     if (icmp_msg_len < sizeof(icmp4hdr))
         return IS_MAL_FORMED;
@@ -37,7 +36,7 @@ validity_t  is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp
         
     memcpy(&icmp4hdr, icmp_msg, sizeof(icmp4hdr));
 
-    if (ntohs(icmp4hdr.un.echo.sequence) > max_seqnum)
+    if (last_req_seqnum && ntohs(icmp4hdr.un.echo.sequence) > *last_req_seqnum)
         return IS_MAL_FORMED;
 
     return IS_WELL_FORMED;
@@ -53,14 +52,13 @@ validity_t  is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp
     assert(icmp_msg);
 
     struct icmp6_hdr    icmp6hdr = {0};
-    const uint16_t      max_seqnum = last_req_seqnum ? *last_req_seqnum : htons((uint16_t)-1);
 
     if (icmp_msg_len < sizeof(icmp6hdr))
         return IS_MAL_FORMED;
 
     memcpy(&icmp6hdr, icmp_msg, sizeof(icmp6hdr));
 
-    if (ntohs(icmp6hdr.icmp6_seq) > max_seqnum)
+    if (last_req_seqnum && ntohs(icmp6hdr.icmp6_seq) > *last_req_seqnum)
         return IS_MAL_FORMED;
 
     /**

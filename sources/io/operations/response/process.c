@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 21:45:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 14:51:27 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 12:56:53 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,6 +127,8 @@ static bool set_request_icmpVx_payload(struct response_s *self, uint8_t *buffer_
     if (!self->map.icmp.header)
         return false;
 
+    // printf("Assumed total ICMP message size: %zu\n", assumed_total_icmp_message_size);
+
     uint8_t *payload_start = buffer_cursor;
     if (!in_response_buffer_bounds(self, payload_start, 0))
         return false;
@@ -173,7 +175,7 @@ static ssize_t  set_request_icmpVx_echo_reply_payload(struct response_s *self) {
     // 2. [OPTIONAL] HEX_PATTERN
     {
         const size_t    remaining_payload_size = assumed_icmp_payload_size - written_bytes;
-        self->map.icmp.success_payload.pattern = payload_cursor;
+        self->map.icmp.success_payload.pattern = remaining_payload_size ? payload_cursor : NULL;
         payload_cursor += remaining_payload_size;
         written_bytes += remaining_payload_size;
     }
@@ -194,7 +196,7 @@ static ssize_t  set_request_icmpV4_error_payload(struct response_s *self) {
     const size_t    min_required_payload_size = sizeof(struct iphdr) + sizeof(struct icmphdr);
 
     if (assumed_icmp_payload_size < min_required_payload_size)
-        return -1;
+        return 0; // If it doesn't match, it's probably a valid ICMP request or an ignored ICMP type.
 
     uint8_t         *icmp_error_payload_cursor = self->map.icmp.payload_start;
     size_t          written_bytes = 0;
@@ -243,7 +245,7 @@ static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
     const size_t    min_required_payload_size = sizeof(struct iphdr) + sizeof(struct icmphdr);
 
     if (assumed_icmp_payload_size < min_required_payload_size)
-        return -1;
+        return 0; // If it doesn't match, it's probably a valid ICMP request or an ignored ICMP type.
 
     uint8_t         *icmp_error_payload_cursor = self->map.icmp.payload_start;
     size_t          written_bytes = 0;

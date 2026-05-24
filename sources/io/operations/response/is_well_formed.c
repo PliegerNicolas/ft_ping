@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:13 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/23 19:43:35 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 13:00:36 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,6 +66,7 @@ static validity_t   is_well_formed_base_response(const struct response_s *self) 
             return IS_MAL_FORMED;
     }
 
+
     return IS_WELL_FORMED;
 }
 
@@ -121,8 +122,6 @@ static validity_t   is_well_formed_icmpVx_echo_reply_payload(const struct respon
 static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s *self, const req_t *reference_req) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
-    printf("solicited: %s\n", self->ops.has_solicited_reply_type(self) ? "true" : "false");
-    printf("echo reply type: %s\n", self->ops.has_echo_reply_type(self) ? "true" : "false");
     assert(self->ops.has_solicited_reply_type(self) && !self->ops.has_echo_reply_type(self));
 
     if (!self->ops.has_solicited_reply_type(self) || !self->ops.has_echo_reply_type(self))

@@ -6,10 +6,9 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:50:06 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/18 18:06:43 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 13:36:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
 
 #ifndef PING_MACROS_H
 # define PING_MACROS_H

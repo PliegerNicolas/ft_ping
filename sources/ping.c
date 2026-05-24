@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/23 20:13:25 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:06:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,9 @@ void    init_address_info_list(const options_t *options, struct addrinfo **ai_li
 }
 
 /* * ============================== EXTERNAL ============================== * */
+
+       #include <sys/ioctl.h>
+       #include <net/if.h>
 
 exit_codes_t    ping(const options_t *options) {
     assert(options);
@@ -63,8 +66,6 @@ exit_codes_t    ping(const options_t *options) {
     if (socket.fd < 3)
         ping_error(EC_NO_REPLY, 0, "unknown host");
     
-    printf("socket: %d\n", socket.fd);
-
     if (!set_icmp_socket_options(options, &socket)) {
         close(socket.fd);
         ping_error(EC_ERROR, errno, "setsockopt failed");
@@ -78,5 +79,3 @@ exit_codes_t    ping(const options_t *options) {
     const exit_codes_t  ecode = ping_loop(&pctx, &pio);
     return close(socket.fd), ecode;
 }
-
-// TODO: sudo ./ft_ping localhost --size 24 marked as corrupted.

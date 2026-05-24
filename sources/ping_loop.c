@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/23 19:46:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:56:05 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,6 +82,9 @@ static bool process_preloaded_requests(pingctx_t *pctx, pingio_t *pio, req_t *re
     ASSERT_PIO(pio);
     ASSERT_REQUEST(req);
 
+    if (!pctx->ops.should_preload_requests(pctx))
+        return true;
+
     while (true) {
         if (is_interrupted() || !pctx->ops.should_preload_requests(pctx) || pctx->ops.has_global_timeout_elapsed(pctx))
             break;
@@ -120,7 +123,7 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
             return ping_error(0, errno, "poll failed"), false;
         if (!poll_data_on_socket(pollset.revents))
             continue;
-        
+
         if (!process_rcvd_ip_packet(pctx, pio, req, resp))
             return false;
     }
@@ -134,9 +137,9 @@ static bool process_linger_period(pingctx_t * pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
-    if (pctx->ops.has_received_all_expected_responses(pctx))
+    if (is_interrupted() || pctx->ops.has_global_timeout_elapsed(pctx))
         return true;
-    if (!pctx->ops.has_sent_at_least_one_request(pctx) || timespec_cmp(resp->timers.sent_time, TIMESPEC_ZERO) <= 0)
+    if (!pctx->ops.has_sent_all_expected_requests(pctx) && pctx->ops.has_received_all_expected_responses(pctx))
         return true;
 
     struct pollfd   pollset = pio->pollset; // Set to satisfy fsanitize with -O2 or -O3 optimization.
@@ -182,9 +185,8 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
 
     signal(SIGINT, sigint_handler);
 
-    if (pctx->ops.should_preload_requests(pctx))
-        if (!process_preloaded_requests(pctx, pio, &req))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;
+    if (!process_preloaded_requests(pctx, pio, &req))
+        return signal(SIGINT, SIG_DFL), EC_ERROR;
 
     while (true) {
         if (is_interrupted())

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 16:23:27 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:01:10 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
     self->dest.addr = dest_addr;
     self->dest.input_host = input_host;
     resolve_ip(self->socket->ai_family, &self->dest.addr->sockaddr, self->dest.ip, sizeof(self->dest.ip));
-    resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Causes still reachable leak.
+    // resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Causes still reachable leak.
 
     self->iovec[0].iov_base = self->recv_buffer;
     self->iovec[0].iov_len = sizeof(self->recv_buffer);
