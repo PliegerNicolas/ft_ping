@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 15:35:49 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:50:37 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,6 +46,8 @@
 
 # include <time.h>
 
+# include <stdio.h>
+
 /* Non libc */
 # include <math.h>
 
@@ -66,6 +68,11 @@
 #  define NI_MAXHOST 1025
 # endif
 
+// As defined in <math.h>
+# ifndef NAN
+#  define NAN (__builtin_nanf (""))
+# endif
+
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
@@ -73,6 +80,12 @@
 /* * ========================= FORWARD DECLARATIONS ======================== * */
 
 /* * ================================ ENUMS ================================ * */
+
+/** @note Works for `ICMP` and `IP` */
+typedef enum uint8_t {
+    V4 = 4,
+    V6 = 6,
+} version_t;
 
 /* * =============================== STRUCTS =============================== * */
 
@@ -88,6 +101,35 @@ typedef struct netaddr_s {
     socklen_t               sockaddr_len;
 } netaddr_t;
 
+/** @note Only includes fields present in both `struct iphdr` and `struct ip6_hdr` */
+typedef struct ipXhdr_s {
+    version_t   version;
+    uint8_t     protocol;
+    /** @note Length of the IP header fields extending beyond the base protocol struct (IPv4 options length or total IPv6 extension headers size). */
+    size_t      base_length;
+    size_t      options_length;
+    size_t      payload_length;
+    uint8_t     hop_limit;
+    uint8_t     type_of_service;
+    uint16_t    id;
+    uint16_t    checksum;
+    uint16_t    fragmentation_offset;
+    uint16_t    flags;
+    netaddr_t   src;
+    netaddr_t   dest;
+} ipXhdr_t;
+
+/** @note Only includes fields present in both `struct icmphdr` and `struct icmp6_hdr` */
+typedef struct icmpXhdr_s {
+    version_t   version;
+    uint8_t     type;
+    uint8_t     code;
+    uint16_t    checksum;
+    uint16_t    id;
+    uint16_t    seqnum;
+    size_t      size;
+} icmpXhdr_t;
+
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
@@ -101,6 +143,7 @@ const char      *strnbrk(const char *s, const char *chars, size_t len);
 const char      *strrnws(const char *s, size_t len);
 const char      *strrnnws(const char *s, size_t len);
 size_t          find_start_of_prev_word(const char *str, const size_t start_idx, const size_t max_lookahead);
+void            fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_len, const char *hex_pattern);
 
 /* ./int.c */
 
@@ -109,6 +152,7 @@ const char      *parse_int(const char *s, int *out);
 /* ./double.c */
 
 const char      *parse_double(const char *s, double *out);
+bool            is_nan(double value);
 
 /* ./char.c */
 
@@ -123,6 +167,7 @@ uint8_t         hex_char_to_byte(const int c);
 const char      *strchr_non_hex(const char *s);
 size_t          bytearray_to_hexstr(const uint8_t *bytes, const size_t bytes_len, char *hex_str_buffer, const size_t hex_str_buffer_len);
 size_t          hexstr_to_bytearray(const char *hex_str, const size_t hex_str_len, uint8_t *bytes_buffer, const size_t bytes_buffer_len);
+void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size);
 
 /* ./time.c */
 
@@ -144,5 +189,10 @@ double          calc_rtt_stddev(const double smean, const double mean, const siz
 
 void            resolve_ip(const int ai_family, const struct sockaddr_storage *addr, char *ip_str, const size_t ip_str_size);
 void            resolve_fqdn(const struct sockaddr_storage *addr, const socklen_t addrlen, char *host_str, const size_t host_str_size);
+void            netaddr_to_ip(const netaddr_t *netaddr, char *ip_str, const size_t ip_str_size);
+
+/* ./checksum.c */
+
+uint16_t        compute_checksum(const uint8_t *hex_char_buffer, size_t len);
 
 #endif // PING_UTILS_H

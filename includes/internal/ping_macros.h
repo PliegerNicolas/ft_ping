@@ -6,10 +6,9 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:50:06 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 16:48:26 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 13:36:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
 
 #ifndef PING_MACROS_H
 # define PING_MACROS_H
@@ -55,7 +54,7 @@
 
 # define ICMP4_MAX_PAYLOAD_SIZE (ICMP4_MAX_MESSAGE_SIZE - ICMP4_HEADER_SIZE)
 # define ICMP4_MIN_PAYLOAD_SIZE (0)
-# define ICMP4_MIN_ERROR_PAYLOAD_SIZE (IP4_HEADER_SIZE + 8)
+# define ICMP4_MIN_ERROR_PAYLOAD_SIZE (ICMP4_HEADER_SIZE)
 # define ICMP4_MAX_ERROR_PAYLOAD_SIZE (ICMP4_MAX_PAYLOAD_SIZE)
 
 # define ICMP4_MAX_MESSAGE_SIZE (IP4_MAX_PAYLOAD_SIZE)
@@ -63,11 +62,8 @@
 # define ICMP4_MIN_ERROR_MESSAGE_SIZE (ICMP4_HEADER_SIZE + ICMP4_MIN_ERROR_PAYLOAD_SIZE)
 # define ICMP4_MAX_ERROR_MESSAGE_SIZE (ICMP4_MAX_MESSAGE_SIZE)
 
-# define ICMP4_MAX_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_MAX_MESSAGE_SIZE)
-# define ICMP4_MIN_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_HEADER_SIZE)
-
-# define ICMPV4_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmphdr *)0)->un.echo.sequence)))
-# define ICMPV4_MIN_SEQNUM_VALUE (0)
+# define IP4_MAX_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_MAX_MESSAGE_SIZE)
+# define IP4_MIN_PACKET_SIZE (IP4_HEADER_SIZE + ICMP4_HEADER_SIZE)
 
 /* Protocol: ICMPv6 (RFC4443) */
 
@@ -83,11 +79,8 @@
 # define ICMP6_MIN_ERROR_MESSAGE_SIZE (ICMP6_HEADER_SIZE + IP6_HEADER_SIZE)
 # define ICMP6_MAX_ERROR_MESSAGE_SIZE (ICMP6_MAX_MESSAGE_SIZE)
 
-# define ICMP6_MAX_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_MAX_MESSAGE_SIZE)
-# define ICMP6_MIN_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_HEADER_SIZE)
-
-# define ICMPV6_MAX_SEQNUM_VALUE (1 << (8 * sizeof(((struct icmp6_hdr *)0)->icmp6_seq)))
-# define ICMPV6_MIN_SEQNUM_VALUE (0)
+# define IP6_MAX_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_MAX_MESSAGE_SIZE)
+# define IP6_MIN_PACKET_SIZE (IP6_HEADER_SIZE + ICMP6_HEADER_SIZE)
 
 /* Protocols: common */
 
@@ -104,11 +97,11 @@
 # define ICMP_MIN_ERROR_MESSAGE_SIZE (MIN(ICMP4_MIN_ERROR_MESSAGE_SIZE, ICMP6_MIN_ERROR_MESSAGE_SIZE))
 # define ICMP_MAX_ERROR_MESSAGE_SIZE (MAX(ICMP4_MAX_ERROR_MESSAGE_SIZE, ICMP6_MAX_ERROR_MESSAGE_SIZE))
 
-# define ICMP_MIN_PACKET_SIZE (MIN(ICMP4_MIN_PACKET_SIZE, ICMP6_MIN_PACKET_SIZE))
-# define ICMP_MAX_PACKET_SIZE (MAX(ICMP4_MAX_PACKET_SIZE, ICMP6_MAX_PACKET_SIZE))
+# define IP_MIN_PACKET_SIZE (MIN(IP4_MIN_PACKET_SIZE, IP6_MIN_PACKET_SIZE))
+# define IP_MAX_PACKET_SIZE (MAX(IP4_MAX_PACKET_SIZE, IP6_MAX_PACKET_SIZE))
 
-# define ICMP_MAX_SEQNUM_VALUE (MAX(ICMPV4_MAX_SEQNUM_VALUE, ICMPV6_MAX_SEQNUM_VALUE))
-# define ICMP_MIN_SEQNUM_VALUE (MIN(ICMPV4_MIN_SEQNUM_VALUE, ICMPV6_MIN_SEQNUM_VALUE))
+# define ICMP_MAX_SEQNUM_VALUE (UINT16_MAX)
+# define ICMP_MIN_SEQNUM_VALUE (0)
 
 /* Other */
 

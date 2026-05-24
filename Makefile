@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/14 15:00:46 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/22 15:51:34 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -60,12 +60,28 @@ HEADERS_FILE_EXTENSION			:=	.h
 # Files
 SOURCES_FILE_NAMES	:=	main \
 						ping \
-						ping_host \
-						ping_response \
+						ping_address \
+						ping_loop \
 						ping_context \
-						socket \
+						ping_io \
 						signal \
 						privileges \
+						io/socket \
+						io/ip \
+						io/icmp \
+						io/ancillary_data \
+						io/operations/request \
+						io/operations/request/clear \
+						io/operations/request/init \
+						io/operations/request/upsert \
+						io/operations/request/send \
+						io/operations/response \
+						io/operations/response/process \
+						io/operations/response/is_well_formed \
+						io/operations/response/is_solicited \
+						io/operations/response/has_echo_reply_type \
+						io/operations/response/has_solicited_reply_type \
+						io/operations/response/clear \
 						options/default \
 						options/options \
 						options/specs \
@@ -73,12 +89,6 @@ SOURCES_FILE_NAMES	:=	main \
 						options/deserialize/pick_option \
 						options/deserialize/posarg \
 						options/deserialize/set_option \
-						icmp/checksum \
-						icmp/req \
-						icmp/resp \
-						icmp/header \
-						ip/auciliary_data \
-						ip/header \
 						utils/string \
 						utils/char \
 						utils/hex \
@@ -87,13 +97,14 @@ SOURCES_FILE_NAMES	:=	main \
 						utils/time \
 						utils/rtt \
 						utils/net \
+						utils/checksum \
 						error/base \
 						error/options \
 						out/help \
 						out/usage \
 						out/version \
-						out/ping \
-						out/dump
+                        out/icmp_error \
+						out/ping
 
 
 SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))

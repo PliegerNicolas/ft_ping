@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/09 16:12:59 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/12 23:11:15 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/20 10:03:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,4 +68,16 @@ size_t  hexstr_to_bytearray(const char *hex_str, const size_t hex_str_len, uint8
     if (hex_str_len % 2 != 0)
         bytes_buffer[i++] = hex_char_to_byte(hex_str[hex_str_len - 1]) << 4;
     return i;
+}
+
+void    dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const size_t group_size) {
+    if (!buffer || buffer_len == 0)
+        return;
+
+    for (size_t i = 0; i < buffer_len; i++) {
+        printf("%02x", buffer[i]);
+        if (group_size && (i + 1) % group_size == 0 && (i + 1) < buffer_len)
+            printf(" ");
+    }
+    printf("\n");
 }

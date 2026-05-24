@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/12 22:55:02 by nplieger          #+#    #+#             */
-/*   Updated: 2026/04/22 22:21:06 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/22 10:25:03 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -43,4 +43,8 @@ const char  *parse_double(const char *s, double *out) {
 
     *out = value;
     return NULL;
+}
+
+bool    is_nan(double value) {
+    return value != value;
 }

@@ -6,234 +6,198 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 15:46:07 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:53:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "ping_context.h"
 
 /* * =============================== STATIC =============================== * */
 
-/* * ============================== EXTERNAL ============================== * */
+/* Timeout */
 
-/* Time */
-
-/**
- * Timeout:
- * - With '--count': Specifies the maximum time to wait for a response to each probe, starting from when the probe is sent, and applies individually to each probe;
- * - Without '--count': Defines a global time limit for the entire ping operation, starting from when the first probe is sent, after which the process will terminate regardless of how many probes have been sent or responses received.
-*/
-
-/** @note Refers to the `-t, --timeout` option. */
-struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-    return timespec_add(pctx->state.timers.start_time, ms_to_timespec((double)pctx->config.params.timeout_s * 1000.0));
-};
-
-/** @note Refers to the `-t, --timeout` option. */
-struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-    return timespec_sub(get_global_timeout_expiry_time(pctx), timespec_now());
-};
-
-/** @note Refers to the `-t, --timeout` option. */
-bool    has_global_timeout_elapsed(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
-    const bool  global_timeout = pctx->config.params.timeout_s != ICMP_NO_TIMEOUT;
-    return global_timeout && (timespec_cmp(timespec_now(), get_global_timeout_expiry_time(pctx)) >= 0);
-};
-
-/**
- * Interval:
- * - With '--count': Sets the minimum gap between probes, but is superseded by the Timeout if a response is not received, forcing a synchronous wait before the next probe is sent;
- * - Without '--count': Acts as a fixed cadence for continuous probing until the global Timeout is reached.
-*/
-
-/** @note Refers to the `-i, --interval` option. */
-struct timespec get_current_interval_expiry_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_add(pctx->state.timers.last_sent_probe_time, ms_to_timespec(pctx->config.params.interval_s * 1000.0));
-};
-
-/** @note Refers to the `-i, --interval` option. */
-struct timespec get_current_interval_remaining_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_sub(get_current_interval_expiry_time(pctx), timespec_now());
-};
-
-/** @note Refers to the `-i, --interval` option. */
-bool    has_current_interval_elapsed(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_cmp(timespec_now(), get_current_interval_expiry_time(pctx)) >= 0;
-};
-
-/**
- * Linger:
- * - With '--count': Specifies the time to continue waiting for responses after the last probe is sent, starting from when the last probe is sent, and applies only if at least one probe was sent;
- * - Without '--count': Defines a grace period to wait for responses after the global Timeout is reached.
-*/
-
-/** @note Refers to the `-l, --linger` option. */
-struct timespec get_linger_expiry_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_add(pctx->state.timers.last_sent_probe_time, ms_to_timespec((double)pctx->config.params.linger_s * 1000.0));
-};
-
-/** @note Refers to the `-l, --linger` option. */
-struct timespec get_linger_remaining_time(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_sub(get_linger_expiry_time(pctx), timespec_now());
-};
-
-/** @note Refers to the `-l, --linger` option. */
-bool    has_linger_window_elapsed(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    assert(timespec_cmp(pctx->state.timers.last_sent_probe_time, TIMESPEC_ZERO) > 0);
-    return timespec_cmp(timespec_now(), get_linger_expiry_time(pctx)) >= 0;
-};
-
-/* Questions */
-
-/** @note Refers to option `-p, --preload` */
-bool    is_preloaded(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return pctx->config.params.preload > pctx->state.probes.sent;
+static inline void  upsert_global_timeout_timer(struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    self->state.timers.start_time = timespec_now();
 }
 
-/** @param seqnum Must be provided in host byte order */
-bool    has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum) {
-    ASSERT_PCTX(pctx);
-    return RCVD_BITMAP_BIT_ISSET(pctx->history.rcvd_bitmap, seqnum);
-};
+static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.start_time, TIMESPEC_ZERO) > 0);
 
-bool    has_sent_at_least_one_probe(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return pctx->state.probes.sent > 0;
+    if (self->config.params.timeout_s == ICMP_NO_TIMEOUT)
+        return false;
+
+    return timespec_expired(timespec_add(self->state.timers.start_time, ms_to_timespec(self->config.params.timeout_s * 1000.0)));
 }
 
-bool    has_sent_all_probes(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    const bool  sent_all_probes = pctx->state.probes.sent >= pctx->config.params.max_probes;
-    return IS_LIMITED_MODE(pctx) && sent_all_probes;
+/* Interval */
+
+static inline void  upsert_pacing_interval_timer(struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    self->state.timers.last_sent_request_time = timespec_now();
 }
 
-bool    has_received_at_least_one_response(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    return pctx->state.probes.received > 0;
+static inline double    get_remaining_pacing_interval_ms(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+
+    const struct timespec   now = timespec_now();
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(self->config.params.interval_s * 1000.0));
+
+    if (timespec_cmp(now, current_interval_expiry_time) >= 0)
+        return 0.0;
+    return timespec_to_ms(timespec_sub(current_interval_expiry_time, now));
 }
 
-bool    has_received_all_responses(const pingctx_t *pctx) {
-    ASSERT_PCTX(pctx);
-    const bool  received_all_probes = pctx->state.probes.received >= pctx->config.params.max_probes;
-    return IS_LIMITED_MODE(pctx) && received_all_probes;
+static inline bool  has_pacing_interval_elapsed(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+
+    if (timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) <= 0)
+        return true;
+
+    const double    interval = self->config.params.interval_s;
+
+    return timespec_expired(timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(interval * 1000.0)));
+}
+
+/* Linger */
+
+static inline void  upsert_linger_period_timer(struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
+    self->state.timers.linger_start_time = self->state.timers.last_sent_request_time; // inetutils2.0 uses `timespec_now()`. iputils uses `last_sent_probe_time`
+}
+
+static inline double    get_remaining_linger_period_ms(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
+
+    const struct timespec   now = timespec_now();
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0));
+
+    if (timespec_cmp(now, current_interval_expiry_time) >= 0)
+        return 0.0;
+    return timespec_to_ms(timespec_sub(current_interval_expiry_time, now));
+}
+
+static inline bool  has_linger_period_elapsed(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
+
+    return timespec_expired(timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0)));
+}
+
+/* Preload */
+
+static inline bool  should_preload_requests(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->state.probes.sent < self->config.params.preload;
+}
+
+/* Responses */
+
+static inline bool  has_sent_all_expected_requests(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.sent >= self->config.params.max_probes;
+}
+
+static inline bool  has_received_all_expected_responses(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->config.params.max_probes;
+}
+
+static inline bool  has_sent_at_least_one_request(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->state.probes.sent > 0;
+}
+
+static inline bool  has_received_at_least_one_response(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->state.probes.received > 0;
+}
+
+static inline bool  response_supports_embedded_timespec(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    return self->config.params.icmp_payload_size >= sizeof(struct timespec);
 }
 
 /* Stats */
 
-double  calc_packet_loss_percentage(const pingctx_t *pctx) {
-    assert(pctx);
+static inline void  upsert_rtt_stddev(struct pingctx_s *self, const resp_t *resp) {
+    ASSERT_PCTX(self);
+    ASSERT_RESPONSE(resp);
+    assert(timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
 
-    if (pctx->state.probes.sent == 0)
-        return 0;
-    return ((double)(pctx->state.probes.sent - pctx->state.probes.received) / (double)pctx->state.probes.sent) * 100.0;
-}
-
-void    calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp) {
-    ASSERT_PCTX(pctx);
-    ASSERT_ICMPRESP(icmpresp);
-    assert(timespec_cmp(icmpresp->timers.sent_time, TIMESPEC_ZERO) > 0 && timespec_cmp(icmpresp->timers.rcvd_time, TIMESPEC_ZERO) > 0);
-
-    if (timespec_cmp(icmpresp->timers.rcvd_time, icmpresp->timers.sent_time) < 0)
+    if (!response_supports_embedded_timespec(self))
+        return;
+    if (timespec_cmp(resp->timers.rcvd_time, TIMESPEC_ZERO) <= 0 || timespec_cmp(resp->timers.sent_time, TIMESPEC_ZERO) <= 0 || timespec_cmp(resp->timers.rcvd_time, resp->timers.sent_time) <= 0)
         return;
 
-    const double rtt = timespec_to_ms(timespec_sub(icmpresp->timers.rcvd_time, icmpresp->timers.sent_time));
-
-    pctx->state.rtt.min = MIN(pctx->state.rtt.min, rtt);
-    pctx->state.rtt.max = MAX(pctx->state.rtt.max, rtt);
-    pctx->state.rtt.avg = calc_cumulative_rtt_avg(pctx->state.rtt.avg, rtt, pctx->state.probes.received);
-    pctx->state.rtt.smean = calc_cumulative_rtt_smean(pctx->state.rtt.smean, rtt, pctx->state.probes.received);
+    const double    rtt = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
+    self->state.rtt.min = MIN(self->state.rtt.min, rtt);
+    self->state.rtt.max = MAX(self->state.rtt.max, rtt);
+    self->state.rtt.avg = calc_cumulative_rtt_avg(self->state.rtt.avg, rtt, self->state.probes.received);
+    self->state.rtt.smean = calc_cumulative_rtt_smean(self->state.rtt.smean, rtt, self->state.probes.received);
 }
 
-/* Main */
+static inline size_t    get_lost_packets(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    if (self->state.probes.sent == 0 || self->state.probes.received > self->state.probes.sent)
+        return 0;
+    return self->state.probes.sent - self->state.probes.received;
+}
 
-pingctx_t   build_ping_context(
-    const options_t *options,
-    const sock_t    *sock,
-    const netaddr_t *netaddr
-) {
+/* * ============================== EXTERNAL ============================== * */
+
+pingctx_t   new_ping_context(const options_t *options) {
     assert(options);
-    assert(sock && sock->fd >= 0);
-    assert(netaddr && netaddr->sockaddr_len > 0);
 
-    // struct sockaddr_storage std_addr = {0};
-    // if (addrlen <= sizeof(std_addr))
-    //     memcpy(&std_addr, addr, addrlen);
-
-    pingctx_t   pctx = {
-        .config = {
-            .socket = sock,
-            .dest = {
-                .netaddr = *netaddr,
-                .input_host = options->host_operand,
-            },
-            .params = {
-                .ident = getpid() & 0xFFFF,
-                .max_probes = options->count == ICMP_INFINITE_MAX_PROBES
-                    ? ICMP_INFINITE_MAX_PROBES
-                    : CLAMP(options->count, ICMP_MIN_MAX_PROBES, ICMP_MAX_MAX_PROBES),
-                .timeout_s = options->timeout_s == ICMP_NO_TIMEOUT
-                    ? ICMP_NO_TIMEOUT
-                    : CLAMP(options->timeout_s, ICMP_MIN_TIMEOUT_S, ICMP_MAX_TIMEOUT_S),
-                .linger_s = CLAMP(options->linger_s, ICMP_MIN_LINGER_S, ICMP_MAX_LINGER_S),
-                .interval_s = options->rtf_flood
-                    ? ICMP_MIN_INTERVAL_S
-                    : CLAMP(options->interval_s, ICMP_MIN_INTERVAL_S, ICMP_MAX_INTERVAL_S),
-                .preload = CLAMP(options->preload, ICMP_MIN_PRELOAD, ICMP_MAX_PRELOAD),
-                .icmp_payload_size = CLAMP(options->size, ICMP_MIN_PAYLOAD_SIZE, ICMP_MAX_PAYLOAD_SIZE),
-                .hex_pattern = options->hex_pattern,
-            },
-            .mode_verbose = options->rtf_verbose,
-            .mode_flood = options->rtf_flood,
-            .mode_numeric = options->rtf_numeric,
+    return (pingctx_t) {
+        .config.params = {
+            .ident = getpid() & 0xFFFF,
+            .max_probes = options->count == ICMP_INFINITE_MAX_PROBES ? ICMP_INFINITE_MAX_PROBES : CLAMP(options->count, ICMP_MIN_MAX_PROBES, ICMP_MAX_MAX_PROBES),
+            .timeout_s = options->timeout_s == ICMP_NO_TIMEOUT ? ICMP_NO_TIMEOUT : CLAMP(options->timeout_s, ICMP_MIN_TIMEOUT_S, ICMP_MAX_TIMEOUT_S),
+            .linger_s = CLAMP(options->linger_s, ICMP_MIN_LINGER_S, ICMP_MAX_LINGER_S),
+            .interval_s = options->rtf_flood ? ICMP_MIN_INTERVAL_S : CLAMP(options->interval_s, ICMP_MIN_INTERVAL_S, ICMP_MAX_INTERVAL_S),
+            .preload = CLAMP(options->preload, ICMP_MIN_PRELOAD, ICMP_MAX_PRELOAD),
+            .icmp_payload_size = CLAMP(options->size, ICMP_MIN_PAYLOAD_SIZE, ICMP_MAX_PAYLOAD_SIZE),
+            .hex_pattern = options->hex_pattern,
         },
-        .state = {
-            .host_info = {
-                .fqdn = {0},
-                .ip = {0},
-            },
-            .probes = {0},
-            .timers = {{0}},
-            .rtt = {
-                .last_received = 0,
-                .min = DBL_MAX,
-                .max = DBL_MIN,
-                .avg = 0.0,
-                .smean = 0.0,
-            },
+        .config.mode_verbose = options->rtf_verbose,
+        .config.mode_flood = options->rtf_flood,
+        .config.mode_numeric = options->rtf_numeric,
+        .state.rtt = {
+            .last_received = 0,
+            .min = DBL_MAX,
+            .max = DBL_MIN,
+            .avg = 0.0,
+            .smean = 0.0,
         },
-        .history = {
-            .rcvd_bitmap = {0},
-        },
-        .io = {
-            .ctrlbuf = {0},
-            .recvbuf = {0},
-            .pollset = NULL,
-            .iovec = NULL,
-            .msghdr = NULL,
+        .ops = {
+            /* Timeout */
+            .upsert_global_timeout_timer = upsert_global_timeout_timer,
+            .has_global_timeout_elapsed = has_global_timeout_elapsed,
+            /* Interval/Pacing */
+            .upsert_pacing_interval_timer = upsert_pacing_interval_timer,
+            .get_remaining_pacing_interval_ms = get_remaining_pacing_interval_ms,
+            .has_pacing_interval_elapsed = has_pacing_interval_elapsed,
+            /* Linger */
+            .upsert_linger_period_timer = upsert_linger_period_timer,
+            .get_remaining_linger_period_ms = get_remaining_linger_period_ms,
+            .has_linger_period_elapsed = has_linger_period_elapsed,
+            /* Preload */
+            .should_preload_requests = should_preload_requests,
+            /* Sent/Received */
+            .has_sent_all_expected_requests = has_sent_all_expected_requests,
+            .has_received_all_expected_responses = has_received_all_expected_responses,
+            .has_sent_at_least_one_request = has_sent_at_least_one_request,
+            .has_received_at_least_one_response = has_received_at_least_one_response,
+            .response_supports_embedded_timespec = response_supports_embedded_timespec,
+            /* Stats */
+            .upsert_rtt_stddev = upsert_rtt_stddev,
+            .get_lost_packets = get_lost_packets,
         },
     };
-
-    resolve_ip(sock->ai_family, &pctx.config.dest.netaddr.sockaddr, pctx.state.host_info.ip, sizeof(pctx.state.host_info.ip));
-    if (!pctx.config.mode_numeric)
-        resolve_fqdn(&pctx.config.dest.netaddr.sockaddr, pctx.config.dest.netaddr.sockaddr_len, pctx.state.host_info.fqdn, sizeof(pctx.state.host_info.fqdn));
-
-    return pctx;
 }

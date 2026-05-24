@@ -1,32 +1,28 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   header.c                                           :+:      :+:    :+:   */
+/*   clear.c                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/04/07 22:56:28 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/11 11:15:42 by nplieger         ###   ########.fr       */
+/*   Created: 2026/05/18 18:02:15 by nplieger          #+#    #+#             */
+/*   Updated: 2026/05/19 19:47:33 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-# include "ping_icmp.h"
+#include "ping.h"
 
 /* * =============================== STATIC =============================== * */
 
 /* * ============================== EXTERNAL ============================== * */
 
-size_t  infer_icmphdr_size(const int ai_family) {
-    assert(ai_family == AF_INET || ai_family == AF_INET6);
+/** @note Clears everything but the `(request_t *)->ops` struct. */
+void    clear_request(struct request_s *self) {
+    assert(self);
 
-    switch (ai_family) {
-        case AF_INET:
-            return ICMP4_HEADER_SIZE;
-        case AF_INET6:
-            return ICMP6_HEADER_SIZE;
-        default:
-            errno = EAFNOSUPPORT;
-            return 0;
-    }
+    typeof(self->ops)   saved_ops = self->ops;
+    *self = (struct request_s){0};
+    self->ops = saved_ops;
+
+    ASSERT_UNINITIALIZED_REQUEST(self);
 }
-

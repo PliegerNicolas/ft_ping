@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/14 16:34:08 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/24 14:24:04 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,16 +18,13 @@
 /* *************************************************************************** */
 
 /* Annexe headers */
-# include "ping_utils.h"
-# include "ping_options.h"
 # include "ping_macros.h"
-# include "ping_icmp.h"
+# include "ping_options.h"
+# include "ping_io.h"
 
 /* libc */
-# include <float.h>
-
-# include <poll.h>
 # include <time.h>
+# include <unistd.h>
 
 /* Non libc */
 
@@ -51,30 +48,12 @@ typedef uint8_t rcvd_bitmap_elem_t;
 # define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] & RCVD_BITMAP_BIT_VALUE(seqnum))
 # define RCVD_BITMAP_BIT_SET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] |= RCVD_BITMAP_BIT_VALUE(seqnum))
 
-/* UTILS */
-
-# define IS_LIMITED_MODE(pctx) (((struct pingctx_s *)(pctx))->config.params.max_probes > 0)
-
 /* ASSERTS */
+
+/* PCTX */
 
 # define ASSERT_PCTX(pctx) do { \
     assert(pctx); \
-    /* Socket identity */ \
-    assert((pctx)->config.socket); \
-    assert((pctx)->config.socket->fd >= 0); \
-    assert((pctx)->config.socket->ai_family == AF_INET || (pctx)->config.socket->ai_family == AF_INET6); \
-    assert((pctx)->config.socket->ai_socktype == SOCK_DGRAM || (pctx)->config.socket->ai_socktype == SOCK_RAW); \
-    assert((pctx)->config.socket->ai_protocol == IPPROTO_ICMP || (pctx)->config.socket->ai_protocol == IPPROTO_ICMPV6); \
-    /* Destination identity */ \
-    assert((pctx)->config.dest.netaddr.sockaddr_len > 0); \
-    /* IO identity */ \
-    assert((pctx)->io.pollset); \
-    assert((pctx)->io.pollset->fd == (pctx)->config.socket->fd); \
-    assert((pctx)->io.pollset->events == POLLIN); \
-    assert((pctx)->io.iovec); \
-    assert((pctx)->io.iovec->iov_base); \
-    assert((pctx)->io.msghdr); \
-    assert((pctx)->io.msghdr->msg_iov && (pctx)->io.msghdr->msg_iovlen == 1); \
 } while (0)
 
 /* *************************************************************************** */
@@ -91,11 +70,6 @@ typedef struct icmpresp_s icmpresp_t;
 
 typedef struct pingctx_s {
     const struct {
-        const sock_t    *socket;
-        struct {
-            netaddr_t       netaddr;
-            const char      *input_host;
-        } dest;
         struct {
             uint16_t        ident;
             unsigned int    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
@@ -117,18 +91,16 @@ typedef struct pingctx_s {
     } config;
     struct {
         struct {
-            char    fqdn[NI_MAXHOST];
-            char    ip[INET6_ADDRSTRLEN];
-        } host_info;
-        struct {
             size_t  sent;
             size_t  received;
-            size_t  duplicats;
-            size_t  invalid;
+            size_t  duplicates;
+            size_t  icmp_errors;
+            size_t  corruptions;
         } probes;
         struct {
             struct timespec start_time;
-            struct timespec last_sent_probe_time;
+            struct timespec linger_start_time;
+            struct timespec last_sent_request_time; // TODO: could move this to req_t maybe.
         } timers;
         struct {
             int     last_received;
@@ -139,16 +111,29 @@ typedef struct pingctx_s {
         } rtt;
     } state;
     struct {
-        rcvd_bitmap_elem_t  rcvd_bitmap[RCVD_BITMAP_SIZE];
-        // We could store send timespecs here but too much effort for a third imperfect fallback solution.
-    } history;
-    struct {
-        uint8_t             recvbuf[ICMP_MAX_PACKET_SIZE];
-        uint16_t            ctrlbuf[ICMP_MSG_CONTROL_SIZE];
-        struct pollfd       *pollset;
-        struct iovec        *iovec;
-        struct msghdr       *msghdr;
-    } io;
+        /* Timeout */
+        void    (*upsert_global_timeout_timer)(struct pingctx_s *self);
+        bool    (*has_global_timeout_elapsed)(const struct pingctx_s *self);
+        /* Interval/Pacing */
+        void    (*upsert_pacing_interval_timer)(struct pingctx_s *self);
+        double  (*get_remaining_pacing_interval_ms)(const struct pingctx_s *self);
+        bool    (*has_pacing_interval_elapsed)(const struct pingctx_s *self);
+        /* Linger */
+        void    (*upsert_linger_period_timer)(struct pingctx_s *self);
+        double  (*get_remaining_linger_period_ms)(const struct pingctx_s *self);
+        bool    (*has_linger_period_elapsed)(const struct pingctx_s *self);
+        /* Preload */
+        bool    (*should_preload_requests)(const struct pingctx_s *self);
+        /* Sent/Received */
+        bool    (*has_sent_all_expected_requests)(const struct pingctx_s *self);
+        bool    (*has_received_all_expected_responses)(const struct pingctx_s *self);
+        bool    (*has_sent_at_least_one_request)(const struct pingctx_s *self);
+        bool    (*has_received_at_least_one_response)(const struct pingctx_s *self);
+        bool    (*response_supports_embedded_timespec)(const struct pingctx_s *self);
+        /* Stats */
+        void    (*upsert_rtt_stddev)(struct pingctx_s *self, const resp_t *resp);
+        size_t  (*get_lost_packets)(const struct pingctx_s *self);
+    } ops;
 } pingctx_t;
 
 /* *************************************************************************** */
@@ -157,26 +142,6 @@ typedef struct pingctx_s {
 
 /* ./ping_context.c */
 
-pingctx_t       build_ping_context(const options_t *config, const sock_t *sock, const netaddr_t *netaddr);
-
-struct timespec get_global_timeout_expiry_time(const pingctx_t *pctx);
-struct timespec get_global_timeout_remaining_time(const pingctx_t *pctx);
-bool            has_global_timeout_elapsed(const pingctx_t *pctx);
-struct timespec get_current_interval_expiry_time(const pingctx_t *pctx);
-struct timespec get_current_interval_remaining_time(const pingctx_t *pctx);
-bool            has_current_interval_elapsed(const pingctx_t *pctx);
-struct timespec get_linger_expiry_time(const pingctx_t *pctx);
-struct timespec get_linger_remaining_time(const pingctx_t *pctx);
-bool            has_linger_window_elapsed(const pingctx_t *pctx);
-
-bool            is_preloaded(const pingctx_t *pctx);
-bool            has_response_been_processed(const pingctx_t *pctx, const uint16_t seqnum);
-bool            has_sent_at_least_one_probe(const pingctx_t *pctx);
-bool            has_sent_all_probes(const pingctx_t *pctx);
-bool            has_received_at_least_one_response(const pingctx_t *pctx);
-bool            has_received_all_responses(const pingctx_t *pctx);
-
-double          calc_packet_loss_percentage(const pingctx_t *pctx);
-void            calc_rtt(pingctx_t *pctx, const icmpresp_t *icmpresp);
+pingctx_t   new_ping_context(const options_t *options);
 
 #endif // PING_CONTEXT_H
