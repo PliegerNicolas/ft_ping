@@ -9,4 +9,4 @@ services:
       context: ./inetutils-2.0
     restart: unless-stopped
     volumes:
-      - ./inetutils-2.0/data:/data:ro
+      - ./inetutils-2.0/ft_ping:/ft_ping:rw
