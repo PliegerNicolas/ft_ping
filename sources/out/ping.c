@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 21:02:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 16:39:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/26 23:33:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,7 +46,7 @@ static double   calc_response_rtt_ms(const resp_t *resp) {
 
 static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp) {
     ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
+    (void)pctx;
     ASSERT_RESPONSE(resp);
     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
@@ -67,11 +67,12 @@ static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio,
     }
 }
 
-static void put_ping_response_suffix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req) {
+static void put_ping_response_suffix(const pingctx_t *pctx, const resp_t *resp, const req_t *reference_req) {
     ASSERT_PCTX(pctx);
-    ASSERT_PIO(pio);
+    (void)pctx;
     ASSERT_RESPONSE(resp);
     ASSERT_REQUEST(reference_req);
+    (void)reference_req;
     assert(resp->ops.is_well_formed(resp, reference_req) == IS_WELL_FORMED && resp->ops.is_solicited(resp, reference_req) != IS_UNSOLICITED);
     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
@@ -115,10 +116,10 @@ void    put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *p
 
     if (pctx->config.mode_verbose) {
         const char  *fmt_verbose = "PING: %s (%s): %ld data bytes, id %#x = %d\n";
-        printf(fmt_verbose, input_host, ip, reference_req->length, ident, ident);
+        printf(fmt_verbose, input_host, ip, reference_req->icmp_msg_length, ident, ident);
     } else {
         const char  *fmt = "PING: %s (%s): %ld data bytes\n";
-        printf(fmt, input_host, ip, reference_req->length);
+        printf(fmt, input_host, ip, reference_req->icmp_msg_length);
     }
 }
 
@@ -154,7 +155,7 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
     }
 
     put_ping_response_prefix(pctx, pio, resp);
-    put_ping_response_suffix(pctx, pio, resp, reference_req);
+    put_ping_response_suffix(pctx, resp, reference_req);
 }
 
 void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {

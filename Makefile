@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/26 14:25:02 by nplieger         ###   ########.fr        #
+#    Updated: 2026/05/26 23:34:35 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -18,7 +18,7 @@ NAME				:=	ft_ping
 
 # Compilation flags and utils.
 CC					:=	gcc
-CFLAGS				:=	-Wall -Wextra -Werror
+CFLAGS				:=	-Wall -Wextra -Werror -DNDEBUG
 
 # Linkage
 LD_FLAGS			:= -lm
@@ -35,7 +35,7 @@ ifeq (debug, $(filter debug, $(MAKECMDGOALS)))
 endif
 
 ifeq (optimize, $(filter optimize, $(MAKECMDGOALS)))
-	CFLAGS				+=	-O3
+	CFLAGS				+=	-O3 -DNDEBUG
 endif
 
 ifeq (sanitize, $(filter sanitize, $(MAKECMDGOALS)))

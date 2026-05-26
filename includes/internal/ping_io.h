@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/23 19:15:19 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/26 22:38:57 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,34 +67,47 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 /* PIO */
 
-# define ASSERT_UNINITIALIZED_PIO(pio) do { \
+# define ASSERT_BASE_PIO(pio) do { \
     assert(pio); \
-} while (0)
-
-# define ASSERT_PIO(pio) do { \
-    assert(pio); \
-    /* Socket identity */ \
-    ASSERT_SOCKET((pio)->socket); \
-    /* Destination identity */ \
-    assert((pio)->dest.input_host); \
-    assert((pio)->dest.addr); \
-    assert((pio)->dest.addr->sockaddr_len > 0); \
-    /* IO identity */ \
-    assert((pio)->pollset.fd == (pio)->socket->fd); \
-    assert((pio)->pollset.events == POLLIN); \
-    assert((pio)->iovec[0].iov_base && (pio)->iovec[0].iov_base == &(pio)->recv_buffer); \
-    assert((pio)->msghdr.msg_iov == (pio)->iovec); \
-    assert((pio)->msghdr.msg_iovlen == 1); \
+    /* Recv Buffer */ \
+    assert((pio)->recv_buffer); \
+    assert((pio)->recv_buffer_length == IP_MAX_PACKET_SIZE); \
     /* Operations */ \
     assert((pio)->ops.init); \
     assert((pio)->ops.mark_received); \
     assert((pio)->ops.already_received); \
 } while (0)
 
+# define ASSERT_PIO(pio) do { \
+    assert(pio); \
+    ASSERT_BASE_PIO(pio); \
+    /* Socket identity */ \
+    ASSERT_SOCKET((pio)->socket); \
+    /* Destination identity */ \
+    assert((pio)->dest.input_host); \
+    assert((pio)->dest.addr); \
+    assert((pio)->dest.addr->sockaddr_len > 0); \
+    /* Pollset */ \
+    assert((pio)->pollset.fd == (pio)->socket->fd); \
+    assert((pio)->pollset.events == POLLIN); \
+    /* Iovec */ \
+    assert((pio)->iovec[0].iov_base && (pio)->iovec[0].iov_base == (pio)->recv_buffer); \
+    assert((pio)->iovec[0].iov_len == (pio)->recv_buffer_length); \
+    /* Msghdr: iovec */ \
+    assert((pio)->msghdr.msg_iov == (pio)->iovec); \
+    assert((pio)->msghdr.msg_iovlen == 1); \
+    /* Msghdr: control (ancillary data) */ \
+    assert((pio)->msghdr.msg_control == (pio)->ctrl_buffer); \
+    assert((pio)->msghdr.msg_controllen <= (pio)->ctrl_buffer_length); \
+} while (0)
+
 /* REQUEST */
 
-# define ASSERT_UNINITIALIZED_REQUEST(req) do { \
+# define ASSERT_BASE_REQUEST(req) do { \
     assert(req); \
+    /* Buffer */ \
+    assert((req)->buffer); \
+    assert((req)->buffer_length >= ICMP_MIN_MESSAGE_SIZE && (req)->buffer_length <= ICMP_MAX_MESSAGE_SIZE); \
     /* Operations */ \
     assert((req)->ops.init); \
     assert((req)->ops.upsert); \
@@ -104,20 +117,17 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define ASSERT_REQUEST(req) do { \
     assert(req); \
+    ASSERT_BASE_REQUEST(req); \
     /* Buffer */ \
-    assert((req)->length >= ICMP_MIN_MESSAGE_SIZE && (req)->length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((req)->icmp_msg_length >= ICMP_MIN_MESSAGE_SIZE && (req)->icmp_msg_length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((req)->buffer_length == (req)->icmp_msg_length); \
     /* Map */ \
     assert((req)->map.icmp.header); \
-    /* Operations */ \
-    assert((req)->ops.init); \
-    assert((req)->ops.upsert); \
-    assert((req)->ops.send); \
-    assert((req)->ops.parse_icmphdr); \
 } while (0)
 
 /* RESPONSE */
 
-# define ASSERT_UNINITIALIZED_RESPONSE(resp) do { \
+# define ASSERT_BASE_RESPONSE(resp) do { \
     assert(resp); \
     /* Operations */ \
     assert((resp)->ops.process); \
@@ -132,22 +142,14 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define ASSERT_RESPONSE(resp) do { \
     assert(resp); \
+    ASSERT_BASE_RESPONSE(resp); \
     /* Buffer */ \
     assert((resp)->buffer); \
+    assert((resp)->buffer_length <= IP_MAX_PACKET_SIZE); \
     assert((resp)->ip_packet_length >= IP_MIN_PACKET_SIZE && (resp)->ip_packet_length <= IP_MAX_PACKET_SIZE); \
     assert((resp)->icmp_message_length >= ICMP_MIN_MESSAGE_SIZE && (resp)->icmp_message_length <= ICMP_MAX_MESSAGE_SIZE); \
     /* Map */ \
     assert((resp)->map.icmp.header); \
-    /* Timers */ \
-    /* Operations */ \
-    assert((resp)->ops.process); \
-    assert((resp)->ops.clear); \
-    assert((resp)->ops.is_well_formed); \
-    assert((resp)->ops.is_solicited); \
-    assert((resp)->ops.has_echo_reply_type); \
-    assert((resp)->ops.has_solicited_reply_type); \
-    assert((resp)->ops.parse_iphdr); \
-    assert((resp)->ops.parse_icmphdr); \
 } while (0)
 
 /* *************************************************************************** */
@@ -175,13 +177,13 @@ typedef enum {
 
 /* * =============================== STRUCTS =============================== * */
 
-typedef uint8_t icmp_payload_buffer_t[ICMP_MAX_PAYLOAD_SIZE];
-typedef uint8_t icmp_message_buffer_t[ICMP_MAX_MESSAGE_SIZE];
-typedef uint8_t ip_packet_buffer_t[IP_MAX_PACKET_SIZE];
+typedef uint8_t ippkt_t;
+typedef uint8_t icmpmsg_t;
 
 typedef struct  request_s {
-    icmp_message_buffer_t   buffer;
-    size_t                  length;
+    icmpmsg_t   *buffer;
+    size_t      buffer_length;
+    size_t      icmp_msg_length;
     struct {
         // We let the kernel handle the IP header for the outgoing ICMP requests.
         struct {
@@ -202,9 +204,10 @@ typedef struct  request_s {
 } req_t;
 
 typedef struct response_s {
-    ip_packet_buffer_t  *buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
-    size_t              ip_packet_length;
-    size_t              icmp_message_length;
+    ippkt_t **buffer; // To `uint8_t[ICMP_MAX_PACKET_SIZE]`.
+    size_t  buffer_length;
+    size_t  ip_packet_length;
+    size_t  icmp_message_length;
     struct {
         struct {
             uint8_t *header;
@@ -237,7 +240,7 @@ typedef struct response_s {
     struct {
         // No init.
         void            (*clear)(struct response_s *self);
-        void            (*process)(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+        void            (*process)(struct response_s *self, ippkt_t **rcvd_buffer, const size_t rcvd_bytes);
         validity_t      (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
         solicitation_t  (*is_solicited)(const struct response_s *self, const req_t *reference_req);
         bool            (*has_echo_reply_type)(const struct response_s *self);
@@ -250,8 +253,11 @@ typedef struct response_s {
 } resp_t;
 
 typedef struct pingio_s {
-    icmp_message_buffer_t   recv_buffer;
+    ippkt_t                 *recv_buffer;
+    size_t                  recv_buffer_length;
+
     uint16_t                ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
+    size_t                  ctrl_buffer_length;
     rcvd_bitmap_elem_t      rcvd_bitmap[RCVD_BITMAP_SIZE];
 
     const sock_t            *socket;
@@ -279,6 +285,7 @@ typedef struct pingio_s {
 /* ./ping_io.c */
 
 pingio_t        new_ping_io();
+void            del_ping_io(pingio_t *pio);
 
 /* io/icmp */
 
@@ -307,13 +314,14 @@ void            upsert_icmpV4_request(struct request_s *self);
 void            upsert_icmpV6_request(struct request_s *self);
 bool            send_request(const struct request_s *self, pingctx_t *pctx, const pingio_t *pio);
 
-req_t           new_request(const sock_t *socket);
+req_t           new_request(const sock_t *socket, const pingctx_t *pctx);
+void            del_request(req_t *req);
 
 /* io/response.c + io/response/ */
 
 void            clear_response(struct response_s *self);
-void            process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
-void            process_ipV6_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes);
+void            process_ipV4_response(struct response_s *self, ippkt_t **rcvd_buffer, const size_t rcvd_bytes);
+void            process_ipV6_response(struct response_s *self, ippkt_t **rcvd_buffer, const size_t rcvd_bytes);
 bool            has_icmpV4_echo_reply_type(const struct response_s *self);
 bool            has_icmpV6_echo_reply_type(const struct response_s *self);
 bool            has_icmpV4_solicited_reply_type(const struct response_s *self);
@@ -323,5 +331,6 @@ solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, cons
 solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req);
 
 resp_t          new_response(const sock_t *socket);
+void            del_response(resp_t *resp);
 
 #endif // PING_IO_H
