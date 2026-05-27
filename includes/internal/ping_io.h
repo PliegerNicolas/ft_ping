@@ -242,7 +242,7 @@ typedef struct response_s {
         void            (*clear)(struct response_s *self);
         void            (*process)(struct response_s *self, ippkt_t **rcvd_buffer, const size_t rcvd_bytes);
         validity_t      (*is_well_formed)(const struct response_s *self, const req_t *reference_req);
-        solicitation_t  (*is_solicited)(const struct response_s *self, const req_t *reference_req);
+        solicitation_t  (*is_solicited)(const struct response_s *self, const req_t *reference_req, const pingio_t *pio);
         bool            (*has_echo_reply_type)(const struct response_s *self);
         bool            (*has_solicited_reply_type)(const struct response_s *self);
         validity_t      (*is_well_formed_icmphdr)(const uint8_t *icmp_msg, const size_t icmp_msg_length, const uint16_t *last_req_seqnum);
@@ -275,6 +275,8 @@ typedef struct pingio_s {
         void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host);
         void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
         bool    (*already_received)(const struct pingio_s *self, const resp_t *resp);
+        bool    (*uses_icmp_unprivileged_dgram_socket)(const struct pingio_s *self);
+        bool    (*uses_icmp_raw_socket)(const struct pingio_s *self);
     } ops;
 } pingio_t;
 
@@ -284,7 +286,7 @@ typedef struct pingio_s {
 
 /* ./ping_io.c */
 
-pingio_t        new_ping_io();
+pingio_t        new_ping_io(const sock_t *socket);
 void            del_ping_io(pingio_t *pio);
 
 /* io/icmp */
@@ -327,8 +329,8 @@ bool            has_icmpV6_echo_reply_type(const struct response_s *self);
 bool            has_icmpV4_solicited_reply_type(const struct response_s *self);
 bool            has_icmpV6_solicited_reply_type(const struct response_s *self);
 validity_t      is_well_formed_ipVx_response(const struct response_s *self, const req_t *reference_req);
-solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, const req_t *reference_req);
-solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req);
+solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, const req_t *reference_req, const pingio_t *pio);
+solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req, const pingio_t *pio);
 
 resp_t          new_response(const sock_t *socket);
 void            del_response(resp_t *resp);

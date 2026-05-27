@@ -34,6 +34,38 @@ static void mark_response_as_received(struct pingio_s *self, const resp_t *resp)
     RCVD_BITMAP_BIT_SET(self->rcvd_bitmap, seqnum);
 }
 
+static bool uses_icmpV4_unprivileged_dgram_socket(const struct pingio_s *self) {
+    ASSERT_PIO(self);
+
+    return self->socket && self->socket->fd >= 0
+        && self->socket->ai_socktype == SOCK_DGRAM
+        && self->socket->ai_protocol == IPPROTO_ICMP;
+}
+
+static bool uses_icmpV6_unprivileged_dgram_socket(const struct pingio_s *self) {
+    ASSERT_PIO(self);
+
+    return self->socket && self->socket->fd >= 0
+        && self->socket->ai_socktype == SOCK_DGRAM
+        && self->socket->ai_protocol == IPPROTO_ICMPV6;
+}
+
+static bool uses_icmpV4_raw_socket(const struct pingio_s *self) {
+    ASSERT_PIO(self);
+
+    return self->socket && self->socket->fd >= 0
+        && self->socket->ai_socktype == SOCK_RAW
+        && self->socket->ai_protocol == IPPROTO_ICMP;
+}
+
+static bool uses_icmpV6_raw_socket(const struct pingio_s *self) {
+    ASSERT_PIO(self);
+
+    return self->socket && self->socket->fd >= 0
+        && self->socket->ai_socktype == SOCK_RAW
+        && self->socket->ai_protocol == IPPROTO_ICMPV6;
+}
+
 static void init_ping_io(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host) {
     ASSERT_BASE_PIO(self);
 
@@ -67,15 +99,39 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
     ASSERT_PIO(self);
 }
 
+static bool map_ping_io_ops(const sock_t *socket, pingio_t *pio) {
+    ASSERT_SOCKET(socket);
+    assert(pio);
+
+    pio->ops.init = init_ping_io;
+    pio->ops.mark_received = mark_response_as_received;
+    pio->ops.already_received = is_response_marked_as_received;
+    
+    switch(socket->ai_family) {
+        case AF_INET:
+            pio->ops.uses_icmp_raw_socket = uses_icmpV4_raw_socket;
+            pio->ops.uses_icmp_unprivileged_dgram_socket = uses_icmpV4_unprivileged_dgram_socket;
+            return true;
+        case AF_INET6:
+            pio->ops.uses_icmp_raw_socket = uses_icmpV6_raw_socket;
+            pio->ops.uses_icmp_unprivileged_dgram_socket = uses_icmpV6_unprivileged_dgram_socket;
+            return true;
+        default:
+            assert(0 && "Unexpected socket ai_family.");
+            errno = EAFNOSUPPORT;
+            return false;
+    }
+}
+
 /* * ============================== EXTERNAL ============================== * */
 
-pingio_t    new_ping_io() {
+pingio_t    new_ping_io(const sock_t *socket) {
+    ASSERT_SOCKET(socket);
 
     pingio_t    pio = {0};
 
-    pio.ops.init = init_ping_io;
-    pio.ops.mark_received = mark_response_as_received;
-    pio.ops.already_received = is_response_marked_as_received;
+    if (!map_ping_io_ops(socket, &pio))
+        return (pingio_t){0};
 
     const size_t    recv_buffer_size = IP_MAX_PACKET_SIZE;
     pio.recv_buffer = malloc(recv_buffer_size * sizeof(*pio.recv_buffer));
@@ -83,7 +139,7 @@ pingio_t    new_ping_io() {
         return (errno = ENOMEM), (pingio_t){0};
     pio.recv_buffer_length = recv_buffer_size;
 
-    // TODO malloc it.
+    // @todo: malloc it ?
     (void)pio.ctrl_buffer;
     pio.ctrl_buffer_length = sizeof(pio.ctrl_buffer);
 

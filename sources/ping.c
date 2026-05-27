@@ -85,11 +85,11 @@ exit_codes_t    ping(const options_t *options) {
     }
 
     pingctx_t   pctx = new_ping_context(options);
-
     errno = 0;
-    pingio_t    pio = new_ping_io();
+    pingio_t    pio = new_ping_io(&socket);
     if (errno)
         return ping_error(0, errno, "Failed ping I/O initialization"), exit_ping(EC_ERROR, &socket, &pio);
+
     pio.ops.init(&pio, &socket, &dest_addr, options->host_operand);
 
     return exit_ping(ping_loop(&pctx, &pio), &socket, &pio);

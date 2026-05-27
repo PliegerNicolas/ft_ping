@@ -24,13 +24,6 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
-    printf("=================\n");
-    printf("%p\n", pio->iovec[0].iov_base);
-    printf("%p\n", pio->recv_buffer);
-
-    printf("Sent ICMP msg:\n");
-    dump_buffer_as_hex(reference_req->map.icmp.header, reference_req->icmp_msg_length, 2);
-
     pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
     pio->msghdr.msg_flags = 0;
 
@@ -41,9 +34,6 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
             return true; // If a signal was caught, we just ignore the error and try again.
         return ping_error(0, errno, "recvmsg failed"), false;
     }
-
-    printf("iovec after recvmsg:\n");
-    dump_buffer_as_hex(pio->msghdr.msg_iov[0].iov_base, (size_t)rcvd_bytes_or_error, 2);
 
     const struct timespec   fallback_rcvd_time = timespec_now();
 
@@ -61,7 +51,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     else if (validity == IS_MAL_FORMED)
         return true;
 
-    const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req);
+    const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req, pio);
     if (solicitation == IS_SOLICITED_ERROR)
         pctx->state.probes.icmp_errors++;
     else if (solicitation == IS_UNSOLICITED)
@@ -206,9 +196,9 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     if (errno)
         return ping_error(0, errno, "Failed response creation."), exit_ping_loop(EC_ERROR, &req, &resp);
 
-    printf("ai_family: %d\n", pio->socket->ai_family);
-    printf("ai_protocol: %d\n", pio->socket->ai_protocol);
-    printf("ai_socktype: %d\n", pio->socket->ai_socktype);
+    // printf("ai_family: %d\n", pio->socket->ai_family);
+    // printf("ai_protocol: %d\n", pio->socket->ai_protocol);
+    // printf("ai_socktype: %d\n", pio->socket->ai_socktype);
 
     req.ops.init(&req, pctx);
     put_ping_initialization_message(pctx, pio, &req);

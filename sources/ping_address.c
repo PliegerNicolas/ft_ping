@@ -37,7 +37,7 @@ static int  pick_icmp_ai_family(const options_t *options) {
     // The ICMP protocol is part of the core IPv4 and IPv6 protocol implementations.
     // We will only consider 'AF_INET | AF_INET6' ai_families.
     // At this time, AF_UNSPEC only returns AF_INET and AF_INET6 addresses due to DNS standards.
-    // TODO: for future proofing we might want to filter the results. I'm not gonna bother.
+    // @todo: for future proofing we might want to filter the results. I'm not gonna bother.
     static const int    options_to_ai_family[4] = {
         [0b00] = AF_UNSPEC,
         [0b01] = AF_INET,
