@@ -77,6 +77,11 @@ exit_codes_t    ping(const options_t *options) {
         ping_error(EC_ERROR, errno, "setsockopt failed");
     }
 
+    if (connect(socket.fd, (const struct sockaddr*)&dest_addr.sockaddr, dest_addr.sockaddr_len) != 0) {
+        close(socket.fd);
+        ping_error(EC_ERROR, errno, "connect failed");
+    }
+
     pingctx_t   pctx = new_ping_context(options);
 
     errno = 0;
