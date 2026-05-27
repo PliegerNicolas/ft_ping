@@ -70,29 +70,7 @@ static size_t   calc_icmp_msg_length(const sock_t *socket, const pingctx_t *pctx
 
 /* * ============================== EXTERNAL ============================== * */
 
-req_t   new_request(const sock_t *socket, const pingctx_t *pctx) {
-    ASSERT_SOCKET(socket);
-    ASSERT_PCTX(pctx);
-
-    req_t   request = {0};
-
-    if (!map_request_ops(socket, &request))
-        return (req_t){0};
-    
-    const size_t    target_icmp_msg_length = calc_icmp_msg_length(socket, pctx);
-    if (target_icmp_msg_length == 0)
-        return (req_t){0};
-
-    request.buffer = malloc(sizeof(*request.buffer) * target_icmp_msg_length);
-    if (!request.buffer)
-        return (errno = ENOMEM), (req_t){0};
-    request.buffer_length = target_icmp_msg_length;
-
-    ASSERT_BASE_REQUEST(&request);
-    return request;
-}
-
-void    del_request(req_t *req) {
+req_t   *del_request(req_t *req) {
     ASSERT_BASE_REQUEST(req);
 
     if (req->buffer)
@@ -101,4 +79,27 @@ void    del_request(req_t *req) {
     req->buffer_length = 0;
 
     memset(req, 0, sizeof(*req));
+    return req;
+}
+
+req_t   new_request(const sock_t *socket, const pingctx_t *pctx) {
+    ASSERT_SOCKET(socket);
+    ASSERT_PCTX(pctx);
+
+    req_t   request = {0};
+
+    if (!map_request_ops(socket, &request))
+        return *del_request(&request);
+    
+    const size_t    target_icmp_msg_length = calc_icmp_msg_length(socket, pctx);
+    if (target_icmp_msg_length == 0)
+        return *del_request(&request);
+
+    request.buffer = malloc(target_icmp_msg_length * sizeof(*request.buffer));
+    if (!request.buffer)
+        return (errno = ENOMEM), *del_request(&request);
+    request.buffer_length = target_icmp_msg_length;
+
+    ASSERT_BASE_REQUEST(&request);
+    return request;
 }

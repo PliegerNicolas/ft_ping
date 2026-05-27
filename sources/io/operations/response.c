@@ -52,19 +52,20 @@ static bool map_response_ops(const sock_t *socket, resp_t *response) {
 
 /* * ============================== EXTERNAL ============================== * */
 
+resp_t  *del_response(resp_t *resp) {
+    ASSERT_BASE_RESPONSE(resp);
+
+    memset(resp, 0, sizeof(*resp));
+    return resp;
+}
+
 resp_t   new_response(const sock_t *socket) {
     ASSERT_SOCKET(socket);
 
     resp_t  response = {0};
 
     if (!map_response_ops(socket, &response))
-        return (resp_t){0};
+        return *del_response(&response);
 
     return response;
-}
-
-void    del_response(resp_t *resp) {
-    ASSERT_BASE_RESPONSE(resp);
-
-    memset(resp, 0, sizeof(*resp));
 }

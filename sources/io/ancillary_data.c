@@ -27,7 +27,7 @@ void    parse_msghdr_anciliary_data(pingio_t *pio, resp_t *resp) {
         switch (c->cmsg_level) {
             case IPPROTO_IP:
                 switch(c->cmsg_type) {
-                    case IP_RECVTTL: {
+                    case IP_TTL: {
                         int hop_limit;
                         if (data_len >= sizeof(hop_limit)) {
                             memcpy(&hop_limit, data, sizeof(hop_limit));
@@ -55,7 +55,7 @@ void    parse_msghdr_anciliary_data(pingio_t *pio, resp_t *resp) {
                 break;
             case SOL_SOCKET:
                 switch(c->cmsg_type) {
-                    case SO_TIMESTAMPNS: {
+                    case SCM_TIMESTAMPNS: {
                         struct timespec ts;
                         if (data_len >= sizeof(ts)) {
                             memcpy(&ts, data, sizeof(ts));
@@ -63,6 +63,14 @@ void    parse_msghdr_anciliary_data(pingio_t *pio, resp_t *resp) {
                         }
                         break;
                     }
+                    // case SCM_TIMESTAMP: {
+                    //     struct timeval  tv;
+                    //     if (data_len >= sizeof(tv)) {
+                    //         memcpy(&tv, data, sizeof(tv));
+                    //         resp->ancillary_data.packet_rcvd_time.tv_sec = tv.tv_sec;
+                    //         resp->ancillary_data.packet_rcvd_time.tv_nsec = tv.tv_usec * 1000;
+                    //     }
+                    // }
                     default:
                         break;
                 }

@@ -41,7 +41,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     const size_t    rcvd_bytes = (size_t)rcvd_bytes_or_error;
 
     if (rcvd_bytes > IP_MAX_PACKET_SIZE)
-        return true; // We ignore packets that are extraneous (do not fit in the given buffer. It should never occur...).
+        return true; // We ignore packets that are extraneous (do not fit in the given buffer. This should never occur...).
 
     resp->ops.process(resp, &rcvd_buffer, rcvd_bytes);
 
@@ -69,6 +69,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
 
     if (solicitation == IS_SOLICITED) {
         if (pio->ops.already_received(pio, resp)) {
+            resp->ancillary_data.is_duplicate = true;
             pctx->state.probes.duplicates++;
         } else {
             pctx->state.probes.received++;

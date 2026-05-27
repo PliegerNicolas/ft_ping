@@ -115,13 +115,14 @@ void    put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *p
     const char      *input_host = pio->dest.input_host;
     const char      *ip = pio->dest.ip;
     const uint16_t  ident = pctx->config.params.ident;
+    const ptrdiff_t icmp_payload_size = reference_req->map.icmp.payload_end && reference_req->map.icmp.payload_start ? reference_req->map.icmp.payload_end - reference_req->map.icmp.payload_start : 0;
 
     if (pctx->config.mode_verbose) {
         const char  *fmt_verbose = "PING: %s (%s): %ld data bytes, id %#x = %d\n";
-        printf(fmt_verbose, input_host, ip, reference_req->icmp_msg_length, ident, ident);
+        printf(fmt_verbose, input_host, ip, icmp_payload_size, ident, ident);
     } else {
         const char  *fmt = "PING: %s (%s): %ld data bytes\n";
-        printf(fmt, input_host, ip, reference_req->icmp_msg_length);
+        printf(fmt, input_host, ip, icmp_payload_size);
     }
 }
 

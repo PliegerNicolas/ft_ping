@@ -42,17 +42,17 @@
 
 typedef uint8_t rcvd_bitmap_elem_t;
 
-# define RCVD_TRACKED_PROBES (ICMP_MAX_SEQNUM_VALUE)
-# define RCVD_BITMAP_ELEM_BITS (sizeof(rcvd_bitmap_elem_t) * CHAR_BIT)
-# define RCVD_BITMAP_SIZE ((RCVD_TRACKED_PROBES + (RCVD_BITMAP_ELEM_BITS - 1)) / (RCVD_BITMAP_ELEM_BITS))
+# define RCVD_TRACKED_PROBES (ICMP_MAX_SEQNUM_VALUE + 1)
+# define RCVD_BITMAP_BITS_PER_ELEM (sizeof(rcvd_bitmap_elem_t) * CHAR_BIT)
+# define RCVD_BITMAP_SIZE ((RCVD_TRACKED_PROBES + (RCVD_BITMAP_BITS_PER_ELEM - 1)) / RCVD_BITMAP_BITS_PER_ELEM)
 
-# define RCVD_BITMAP_WRAP(seqnum) ((seqnum) % RCVD_TRACKED_PROBES)
-# define RCVD_BITMAP_ARRAY_IDX(seqnum) (RCVD_BITMAP_WRAP(seqnum) / RCVD_BITMAP_ELEM_BITS)
-# define RCVD_BITMAP_ELEM_IDX(seqnum) (RCVD_BITMAP_WRAP(seqnum) % RCVD_BITMAP_ELEM_BITS)
-# define RCVD_BITMAP_BIT_VALUE(seqnum) (1 << (RCVD_BITMAP_ELEM_IDX(seqnum)))
+# define RCVD_BITMAP_WRAP(seqnum, bitmap_size) ((seqnum) % (bitmap_size * RCVD_BITMAP_BITS_PER_ELEM))
+# define RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size) (RCVD_BITMAP_WRAP(seqnum, bitmap_size) / RCVD_BITMAP_BITS_PER_ELEM)
+# define RCVD_BITMAP_ELEM_IDX(seqnum, bitmap_size) (RCVD_BITMAP_WRAP(seqnum, bitmap_size) % RCVD_BITMAP_BITS_PER_ELEM)
+# define RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size) ((rcvd_bitmap_elem_t)(1u << RCVD_BITMAP_ELEM_IDX(seqnum, bitmap_size)))
 
-# define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] & RCVD_BITMAP_BIT_VALUE(seqnum))
-# define RCVD_BITMAP_BIT_SET(rcvd_tbl, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum)] |= RCVD_BITMAP_BIT_VALUE(seqnum))
+# define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] & RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
+# define RCVD_BITMAP_BIT_SET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] |= RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
 
 /* ASSERTS */
 
@@ -72,6 +72,12 @@ typedef uint8_t rcvd_bitmap_elem_t;
     /* Recv Buffer */ \
     assert((pio)->recv_buffer); \
     assert((pio)->recv_buffer_length == IP_MAX_PACKET_SIZE); \
+    /* Ctrl Buffer */ \
+    assert((pio)->ctrl_buffer); \
+    assert((pio)->ctrl_buffer_length == ICMP_MSG_CONTROL_SIZE); \
+    /* Rcvd Bitmap */ \
+    assert((pio)->rcvd_bitmap); \
+    assert((pio)->rcvd_bitmap_length == RCVD_BITMAP_SIZE); \
     /* Operations */ \
     assert((pio)->ops.init); \
     assert((pio)->ops.mark_received); \
@@ -146,8 +152,8 @@ typedef uint8_t rcvd_bitmap_elem_t;
     /* Buffer */ \
     assert((resp)->buffer); \
     assert((resp)->buffer_length <= IP_MAX_PACKET_SIZE); \
-    assert((resp)->ip_packet_length >= IP_MIN_PACKET_SIZE && (resp)->ip_packet_length <= IP_MAX_PACKET_SIZE); \
     assert((resp)->icmp_message_length >= ICMP_MIN_MESSAGE_SIZE && (resp)->icmp_message_length <= ICMP_MAX_MESSAGE_SIZE); \
+    assert((resp)->ip_packet_length >= (resp)->icmp_message_length && (resp)->ip_packet_length <= IP_MAX_PACKET_SIZE); \
     /* Map */ \
     assert((resp)->map.icmp.header); \
 } while (0)
@@ -256,9 +262,11 @@ typedef struct pingio_s {
     ippkt_t                 *recv_buffer;
     size_t                  recv_buffer_length;
 
-    uint16_t                ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
+    rcvd_bitmap_elem_t      *rcvd_bitmap; //[RCVD_BITMAP_SIZE];
+    size_t                  rcvd_bitmap_length;
+
+    uint16_t                *ctrl_buffer; //[ICMP_MSG_CONTROL_SIZE];
     size_t                  ctrl_buffer_length;
-    rcvd_bitmap_elem_t      rcvd_bitmap[RCVD_BITMAP_SIZE];
 
     const sock_t            *socket;
     struct pollfd           pollset;
@@ -287,7 +295,7 @@ typedef struct pingio_s {
 /* ./ping_io.c */
 
 pingio_t        new_ping_io(const sock_t *socket);
-void            del_ping_io(pingio_t *pio);
+pingio_t        *del_ping_io(pingio_t *pio);
 
 /* io/icmp */
 
@@ -317,7 +325,7 @@ void            upsert_icmpV6_request(struct request_s *self);
 bool            send_request(const struct request_s *self, pingctx_t *pctx, const pingio_t *pio);
 
 req_t           new_request(const sock_t *socket, const pingctx_t *pctx);
-void            del_request(req_t *req);
+req_t           *del_request(req_t *req);
 
 /* io/response.c + io/response/ */
 
@@ -333,6 +341,6 @@ solicitation_t  is_solicited_icmpV4_response(const struct response_s *self, cons
 solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, const req_t *reference_req, const pingio_t *pio);
 
 resp_t          new_response(const sock_t *socket);
-void            del_response(resp_t *resp);
+resp_t          *del_response(resp_t *resp);
 
 #endif // PING_IO_H

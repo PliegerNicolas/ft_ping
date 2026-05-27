@@ -26,9 +26,7 @@ static inline bool  has_valid_lengths(const struct response_s *self) {
 
     if (self->icmp_message_length < ICMP_MIN_MESSAGE_SIZE || self->icmp_message_length > ICMP_MAX_MESSAGE_SIZE)
         return false;
-    if (self->ip_packet_length < self->icmp_message_length)
-        return false;
-    if (self->ip_packet_length < IP_MIN_PACKET_SIZE || self->ip_packet_length > IP_MAX_PACKET_SIZE)
+    if (self->ip_packet_length < self->icmp_message_length || self->ip_packet_length > IP_MAX_PACKET_SIZE)
         return false;
 
     if (self->map.ip.header) {
