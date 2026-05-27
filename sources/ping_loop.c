@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 23:20:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/27 11:58:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,10 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
+    printf("=================\n");
+    printf("Sent ICMP msg:\n");
+    dump_buffer_as_hex(reference_req->map.icmp.header, reference_req->icmp_msg_length, 2);
+
     pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
     const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, 0);
     if (rcvd_bytes_or_error < 0) {
@@ -31,6 +35,9 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
             return true; // If a signal was caught, we just ignore the error and try again.
         return ping_error(0, errno, "recvmsg failed"), false;
     }
+
+    printf("Received packet (%zd bytes):\n", (size_t)rcvd_bytes_or_error);
+    dump_buffer_as_hex(pio->recv_buffer, (size_t)rcvd_bytes_or_error, 2);
 
     const struct timespec   fallback_rcvd_time = timespec_now();
 
