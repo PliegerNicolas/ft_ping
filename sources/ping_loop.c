@@ -37,7 +37,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     }
 
     printf("Received packet (%zd bytes):\n", (size_t)rcvd_bytes_or_error);
-    dump_buffer_as_hex(pio->recv_buffer, (size_t)rcvd_bytes_or_error, 2);
+    dump_buffer_as_hex(pio->msghdr.msg_iov->iov_base, (size_t)rcvd_bytes_or_error, 2);
 
     const struct timespec   fallback_rcvd_time = timespec_now();
 

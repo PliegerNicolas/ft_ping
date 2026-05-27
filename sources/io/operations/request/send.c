@@ -21,7 +21,8 @@ bool    send_request(const struct request_s *self, pingctx_t *pctx, const pingio
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
 
-    const ssize_t   sent_bytes = sendto(pio->socket->fd, self->buffer, self->icmp_msg_length, 0, (struct sockaddr*)&pio->dest.addr->sockaddr, pio->dest.addr->sockaddr_len);
+    // const ssize_t   sent_bytes = sendto(pio->socket->fd, self->buffer, self->icmp_msg_length, 0, (struct sockaddr*)&pio->dest.addr->sockaddr, pio->dest.addr->sockaddr_len);
+    const ssize_t   sent_bytes = send(pio->socket->fd, self->buffer, self->icmp_msg_length, 0);
     if (sent_bytes < 0 || (size_t)sent_bytes != self->icmp_msg_length)
         return ping_error(0, errno, "sendto failed"), false;
 
