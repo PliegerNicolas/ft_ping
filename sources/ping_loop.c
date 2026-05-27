@@ -25,10 +25,16 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     assert(resp);
 
     printf("=================\n");
+    printf("%p\n", pio->iovec[0].iov_base);
+    printf("%p\n", pio->recv_buffer);
+
     printf("Sent ICMP msg:\n");
     dump_buffer_as_hex(reference_req->map.icmp.header, reference_req->icmp_msg_length, 2);
 
     pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
+    pio->msghdr.msg_flags = 0;
+
+    errno = 0;
     const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, 0);
     if (rcvd_bytes_or_error < 0) {
         if (errno == EINTR)
@@ -36,8 +42,8 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
         return ping_error(0, errno, "recvmsg failed"), false;
     }
 
-    printf("Received packet (%zd bytes):\n", (size_t)rcvd_bytes_or_error);
-    dump_buffer_as_hex(pio->msghdr.msg_iov->iov_base, (size_t)rcvd_bytes_or_error, 2);
+    printf("iovec after recvmsg:\n");
+    dump_buffer_as_hex(pio->msghdr.msg_iov[0].iov_base, (size_t)rcvd_bytes_or_error, 2);
 
     const struct timespec   fallback_rcvd_time = timespec_now();
 
@@ -199,6 +205,10 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     resp_t  resp = new_response(pio->socket);
     if (errno)
         return ping_error(0, errno, "Failed response creation."), exit_ping_loop(EC_ERROR, &req, &resp);
+
+    printf("ai_family: %d\n", pio->socket->ai_family);
+    printf("ai_protocol: %d\n", pio->socket->ai_protocol);
+    printf("ai_socktype: %d\n", pio->socket->ai_socktype);
 
     req.ops.init(&req, pctx);
     put_ping_initialization_message(pctx, pio, &req);

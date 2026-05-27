@@ -53,7 +53,7 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
 
     // Msghdr: iovec
     self->msghdr.msg_iov = self->iovec;
-    self->msghdr.msg_iovlen = sizeof(self->iovec) / sizeof(*self->iovec);
+    self->msghdr.msg_iovlen = 1;
     // Msghdr: ctrl buffer (ancillary data).
     self->msghdr.msg_control = self->ctrl_buffer;
     self->msghdr.msg_controllen = sizeof(self->ctrl_buffer);
@@ -62,7 +62,7 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
     self->dest.addr = dest_addr;
     self->dest.input_host = input_host;
     resolve_ip(self->socket->ai_family, &self->dest.addr->sockaddr, self->dest.ip, sizeof(self->dest.ip));
-    // resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Causes still reachable leak.
+    resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Causes still reachable leak.
 
     ASSERT_PIO(self);
 }
