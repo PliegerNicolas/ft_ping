@@ -24,7 +24,7 @@ run_test() {
     echo "================================";
 
     echo "$_color_cyan[ft_ping]$_color_reset";
-    ft_output=$(\time -p $FT_PING $_host $_args 2>&1);
+    ft_output=$(time -p $FT_PING $_host $_args 2>&1);
     ft_ping_output=$(printf "%s" "${ft_output%real*}")
     ft_ping_time_stats="${ft_output#$ft_ping_output}";
     ft_ping_real_time=$(echo "$ft_ping_time_stats" | awk '/real/ {print $2}');
@@ -32,7 +32,7 @@ run_test() {
     echo "${_color_light_gray}Real time:${_color_reset} ${ft_ping_real_time}s\n";
     
     echo "$_color_cyan[inetutils-2.0]$_color_reset";
-    iu_output=$(\time -p $INETUTILS_PING $_host $_args 2>&1);
+    iu_output=$(time -p $INETUTILS_PING $_host $_args 2>&1);
     iu_ping_output=$(printf "%s" "${iu_output%real*}")
     iu_ping_time_stats="${iu_output#$iu_ping_output}";
     iu_ping_real_time=$(echo "$iu_ping_time_stats" | awk '/real/ {print $2}');
