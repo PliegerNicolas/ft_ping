@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 14:56:05 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/27 11:58:01 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,10 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
+    pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
+    pio->msghdr.msg_flags = 0;
+
+    errno = 0;
     const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, 0);
     if (rcvd_bytes_or_error < 0) {
         if (errno == EINTR)
@@ -33,13 +37,13 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
 
     const struct timespec   fallback_rcvd_time = timespec_now();
 
-    ip_packet_buffer_t      *rcvd_buffer = (ip_packet_buffer_t *)pio->recv_buffer;
-    const size_t            rcvd_bytes = (size_t)rcvd_bytes_or_error;
+    ippkt_t         *rcvd_buffer = (ippkt_t *)pio->recv_buffer;
+    const size_t    rcvd_bytes = (size_t)rcvd_bytes_or_error;
 
     if (rcvd_bytes > IP_MAX_PACKET_SIZE)
-        return true; // We ignore packets that are extraneous (do not fit in the given buffer).
+        return true; // We ignore packets that are extraneous (do not fit in the given buffer. This should never occur...).
 
-    resp->ops.process(resp, rcvd_buffer, rcvd_bytes);
+    resp->ops.process(resp, &rcvd_buffer, rcvd_bytes);
 
     const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
     if (validity == IS_CORRUPTED)
@@ -47,7 +51,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     else if (validity == IS_MAL_FORMED)
         return true;
 
-    const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req);
+    const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req, pio);
     if (solicitation == IS_SOLICITED_ERROR)
         pctx->state.probes.icmp_errors++;
     else if (solicitation == IS_UNSOLICITED)
@@ -65,6 +69,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
 
     if (solicitation == IS_SOLICITED) {
         if (pio->ops.already_received(pio, resp)) {
+            resp->ancillary_data.is_duplicate = true;
             pctx->state.probes.duplicates++;
         } else {
             pctx->state.probes.received++;
@@ -166,18 +171,35 @@ static bool process_linger_period(pingctx_t * pctx, pingio_t *pio, const req_t *
     return true;
 }
 
+static exit_codes_t exit_ping_loop(const exit_codes_t ecode, req_t *req, resp_t *resp) {
+    signal(SIGINT, SIG_DFL);
+
+    if (req)
+        del_request(req);
+    if (resp)
+        del_response(resp);
+
+    return ecode;
+}
+
 /* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
 
-    req_t   req = new_request(pio->socket);
-    if (errno == EAFNOSUPPORT)
-        return ping_error(0, errno, "Failed request creation."), EC_ERROR;
+    errno = 0;
+    req_t   req = new_request(pio->socket, pctx);
+    if (errno)
+        return ping_error(0, errno, "Failed request creation."), exit_ping_loop(EC_ERROR, &req, NULL);
+    errno = 0;
     resp_t  resp = new_response(pio->socket);
-    if (errno == EAFNOSUPPORT)
-        return ping_error(0, errno, "Failed response creation."), EC_ERROR;
+    if (errno)
+        return ping_error(0, errno, "Failed response creation."), exit_ping_loop(EC_ERROR, &req, &resp);
+
+    // printf("ai_family: %d\n", pio->socket->ai_family);
+    // printf("ai_protocol: %d\n", pio->socket->ai_protocol);
+    // printf("ai_socktype: %d\n", pio->socket->ai_socktype);
 
     req.ops.init(&req, pctx);
     put_ping_initialization_message(pctx, pio, &req);
@@ -186,7 +208,7 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     signal(SIGINT, sigint_handler);
 
     if (!process_preloaded_requests(pctx, pio, &req))
-        return signal(SIGINT, SIG_DFL), EC_ERROR;
+        return exit_ping_loop(EC_ERROR, &req, &resp);
 
     while (true) {
         if (is_interrupted())
@@ -195,14 +217,12 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
             break;
 
         if (!process_request_interval(pctx, pio, &req, &resp))
-            return signal(SIGINT, SIG_DFL), EC_ERROR;
+            return exit_ping_loop(EC_ERROR, &req, &resp);
     }
 
     if (!process_linger_period(pctx, pio, &req, &resp))
-        return signal(SIGINT, SIG_DFL), EC_ERROR;
-
-    signal(SIGINT, SIG_DFL);
+        return exit_ping_loop(EC_ERROR, &req, &resp);
 
     put_ping_statistics(pctx, pio);
-    return pctx->ops.has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY;
+    return exit_ping_loop(pctx->ops.has_received_at_least_one_response(pctx) ? EC_SUCCESS : EC_NO_REPLY, &req, &resp);
 }

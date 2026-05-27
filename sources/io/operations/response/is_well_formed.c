@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:13 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 13:00:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/26 22:50:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,9 +26,7 @@ static inline bool  has_valid_lengths(const struct response_s *self) {
 
     if (self->icmp_message_length < ICMP_MIN_MESSAGE_SIZE || self->icmp_message_length > ICMP_MAX_MESSAGE_SIZE)
         return false;
-    if (self->ip_packet_length < self->icmp_message_length)
-        return false;
-    if (self->ip_packet_length < IP_MIN_PACKET_SIZE || self->ip_packet_length > IP_MAX_PACKET_SIZE)
+    if (self->ip_packet_length < self->icmp_message_length || self->ip_packet_length > IP_MAX_PACKET_SIZE)
         return false;
 
     if (self->map.ip.header) {
@@ -141,7 +139,7 @@ static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s 
 
     const size_t    embedded_ip_packet_len = embedded_ip_packet - self->map.icmp.payload_end;
     const size_t    embedded_icmp_msg_len = embedded_icmp_msg - self->map.icmp.payload_end;
-    const size_t    reference_icmp_msg_len = reference_req->length;
+    const size_t    reference_icmp_msg_len = reference_req->icmp_msg_length;
     
     if (embedded_icmp_msg_len > reference_icmp_msg_len || embedded_ip_packet_len <= embedded_icmp_msg_len)
         return IS_MAL_FORMED;
@@ -171,7 +169,7 @@ validity_t  is_well_formed_ipVx_response(const struct response_s *self, const re
         if ((validity = self->ops.is_well_formed_iphdr(self->map.ip.header, self->ip_packet_length)) != IS_WELL_FORMED)
             return validity;
 
-    const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->length).seqnum;
+    const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->icmp_msg_length).seqnum;
     if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
         return validity;
 

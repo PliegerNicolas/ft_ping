@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 14:42:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/26 23:34:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,9 +21,10 @@ void    init_address_info_list(const options_t *options, struct addrinfo **ai_li
 
     struct addrinfo hints = build_icmp_addrinfo_hints(options);
     const int       gai_status = getaddrinfo(options->host_operand, NULL, &hints, ai_list);
-
+    
     if (gai_status != 0) {
-        freeaddrinfo(*ai_list);
+        if (*ai_list)
+            freeaddrinfo(*ai_list);
         if (DEBUG)
             ping_error(EC_ERROR, 0, "%s: %s", options->host_operand, gai_strerror(gai_status));
         else
@@ -31,10 +32,15 @@ void    init_address_info_list(const options_t *options, struct addrinfo **ai_li
     }
 }
 
-/* * ============================== EXTERNAL ============================== * */
+static exit_codes_t exit_ping(const exit_codes_t ecode, sock_t *socket, pingio_t *pio) {
+    if (socket && socket->fd >= 0)
+        close(socket->fd);
+    if (pio)
+        del_ping_io(pio);
+    return ecode;
+}
 
-       #include <sys/ioctl.h>
-       #include <net/if.h>
+/* * ============================== EXTERNAL ============================== * */
 
 exit_codes_t    ping(const options_t *options) {
     assert(options);
@@ -71,11 +77,20 @@ exit_codes_t    ping(const options_t *options) {
         ping_error(EC_ERROR, errno, "setsockopt failed");
     }
 
+    // Even for SOCK_DGRAM (connectionless socket), we use `connect()` to set a default destination
+    // and restrict received packets to that peer (kernel-side filtering).
+    if (connect(socket.fd, (const struct sockaddr*)&dest_addr.sockaddr, dest_addr.sockaddr_len) == -1) {
+        close(socket.fd);
+        ping_error(EC_ERROR, errno, "connect failed");
+    }
+
     pingctx_t   pctx = new_ping_context(options);
-    pingio_t    pio = new_ping_io();
+    errno = 0;
+    pingio_t    pio = new_ping_io(&socket);
+    if (errno)
+        return ping_error(0, errno, "Failed ping I/O initialization"), exit_ping(EC_ERROR, &socket, &pio);
 
     pio.ops.init(&pio, &socket, &dest_addr, options->host_operand);
 
-    const exit_codes_t  ecode = ping_loop(&pctx, &pio);
-    return close(socket.fd), ecode;
+    return exit_ping(ping_loop(&pctx, &pio), &socket, &pio);
 }

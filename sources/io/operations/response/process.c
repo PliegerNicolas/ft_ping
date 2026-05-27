@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 21:45:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 12:56:53 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/05/26 23:15:24 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,13 +17,15 @@
 /* BOUNDS */
 
 static bool in_response_buffer_bounds(const resp_t *resp, const uint8_t *ptr, const size_t size) {
-    assert(resp && resp->buffer);
+    ASSERT_BASE_RESPONSE(resp);
 
-    if (!resp->buffer)
+    if (!resp->buffer || !*resp->buffer || resp->buffer_length == 0)
         return false;
-    const uint8_t   *buffer_start = (const uint8_t *)(*resp->buffer);
-    const uint8_t   *buffer_end = buffer_start + sizeof(*resp->buffer); // Where sizeof(*rcvd_buffer) == IP_MAX_PACKET_SIZE
-    return ptr && (ptr >= buffer_start) && (ptr < buffer_end) && (size <= (size_t)(buffer_end - ptr));
+
+    const uint8_t   *buffer_start = *resp->buffer;
+    const uint8_t   *buffer_end = buffer_start + resp->buffer_length;
+
+    return ptr && (ptr >= buffer_start) && (ptr <= buffer_end) && (size <= (size_t)(buffer_end - ptr)); // Last byte isn't deferencable
 }
 
 /* SETTERS */
@@ -31,7 +33,7 @@ static bool in_response_buffer_bounds(const resp_t *resp, const uint8_t *ptr, co
 /* IP HEADERS */
 
 static ssize_t   set_request_ipV4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(buffer_cursor);
 
     if (!buffer_cursor)
@@ -57,7 +59,7 @@ static ssize_t   set_request_ipV4_hdr(struct response_s *self, uint8_t *buffer_c
 }
 
 static ssize_t   set_request_ipV6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_ip_packet_size) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(buffer_cursor);
 
     if (!buffer_cursor)
@@ -85,7 +87,7 @@ static ssize_t   set_request_ipV6_hdr(struct response_s *self, uint8_t *buffer_c
 /* ICMP HEADER */
 
 static ssize_t   set_request_icmpV4_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(buffer_cursor);
 
     if (!buffer_cursor)
@@ -101,7 +103,7 @@ static ssize_t   set_request_icmpV4_hdr(struct response_s *self, uint8_t *buffer
 }
 
 static ssize_t   set_request_icmpV6_hdr(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(buffer_cursor);
 
     if (!buffer_cursor)
@@ -119,7 +121,7 @@ static ssize_t   set_request_icmpV6_hdr(struct response_s *self, uint8_t *buffer
 /* ICMP PAYLOAD */
 
 static bool set_request_icmpVx_payload(struct response_s *self, uint8_t *buffer_cursor, const size_t assumed_total_icmp_message_size) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(buffer_cursor);
 
     if (!buffer_cursor)
@@ -151,7 +153,7 @@ static bool set_request_icmpVx_payload(struct response_s *self, uint8_t *buffer_
 /* ECHO REPLY PAYLOAD */
 
 static ssize_t  set_request_icmpVx_echo_reply_payload(struct response_s *self) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(self->map.icmp.payload_start && self->map.icmp.payload_end);
 
     if (!self->map.icmp.payload_start || !self->map.icmp.payload_end || self->map.icmp.payload_end < self->map.icmp.payload_start)
@@ -186,7 +188,7 @@ static ssize_t  set_request_icmpVx_echo_reply_payload(struct response_s *self) {
 /* ICMP ERROR PAYLOAD */
 
 static ssize_t  set_request_icmpV4_error_payload(struct response_s *self) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(self->map.icmp.payload_start && self->map.icmp.payload_end);
     
     if (!self->map.icmp.payload_start || !self->map.icmp.payload_end || self->map.icmp.payload_end < self->map.icmp.payload_start)
@@ -235,7 +237,7 @@ static ssize_t  set_request_icmpV4_error_payload(struct response_s *self) {
 }
 
 static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
-    assert(self);
+    ASSERT_BASE_RESPONSE(self);
     assert(self->map.icmp.payload_start && self->map.icmp.payload_end);
     
     if (!self->map.icmp.payload_start || !self->map.icmp.payload_end || self->map.icmp.payload_end < self->map.icmp.payload_start)
@@ -286,20 +288,25 @@ static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
 /* * ============================== EXTERNAL ============================== * */
 
 /** @note Ensures that each set pointer in `self->map` is within bounds and references a valid memory region for the intended data. */
-void    process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
-    assert(self);
-    assert(rcvd_buffer && rcvd_bytes <= IP_MAX_PACKET_SIZE);
+void    process_ipV4_response(struct response_s *self, uint8_t **rcvd_buffer, const size_t rcvd_bytes) {
+    ASSERT_BASE_RESPONSE(self);
+    assert(rcvd_buffer && *rcvd_buffer);
+    assert(rcvd_bytes <= IP_MAX_PACKET_SIZE);
 
-    if (!rcvd_buffer || rcvd_bytes > sizeof(*rcvd_buffer)) // Where sizeof(*rcvd_buffer) == IP_MAX_PACKET_SIZE
+    if (!rcvd_buffer || !*rcvd_buffer)
+        return;
+    if (rcvd_bytes == 0 || rcvd_bytes > IP_MAX_PACKET_SIZE)
         return;
 
     self->ops.clear(self);
-    ASSERT_UNINITIALIZED_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
+
     self->buffer = rcvd_buffer;
+    self->buffer_length = rcvd_bytes;
 
     uint8_t         *buffer = (*self->buffer);
     ssize_t         written_bytes = 0;
-    const size_t    assumed_ip_packet_size = MIN(rcvd_bytes, sizeof(*rcvd_buffer));
+    const size_t    assumed_ip_packet_size = MIN(rcvd_bytes, IP_MAX_PACKET_SIZE);
 
     written_bytes = set_request_ipV4_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
     if (written_bytes < 0)
@@ -314,6 +321,7 @@ void    process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_
         return;
     self->ip_packet_length += written_bytes;
     self->icmp_message_length += written_bytes;
+
 
     if (!set_request_icmpVx_payload(self, buffer + self->ip_packet_length, assumed_icmp_message_size))
         return;
@@ -343,20 +351,25 @@ void    process_ipV4_response(struct response_s *self, ip_packet_buffer_t *rcvd_
 }
 
 /** @note Ensures that each set pointer in `self->map` is within bounds and references a valid memory region for the intended data. */
-void    process_ipV6_response(struct response_s *self, ip_packet_buffer_t *rcvd_buffer, const size_t rcvd_bytes) {
-    assert(self);
-    assert(rcvd_buffer && rcvd_bytes <= IP_MAX_PACKET_SIZE);
+void    process_ipV6_response(struct response_s *self, uint8_t **rcvd_buffer, const size_t rcvd_bytes) {
+    ASSERT_BASE_RESPONSE(self);
+    assert(rcvd_buffer && *rcvd_buffer);
+    assert(rcvd_bytes <= IP_MAX_PACKET_SIZE);
 
-    if (!rcvd_buffer || rcvd_bytes > sizeof(*rcvd_buffer)) // Where sizeof(*rcvd_buffer) == IP_MAX_PACKET_SIZE
+    if (!rcvd_buffer || !*rcvd_buffer)
+        return;
+    if (rcvd_bytes == 0 || rcvd_bytes > IP_MAX_PACKET_SIZE)
         return;
 
     self->ops.clear(self);
-    ASSERT_UNINITIALIZED_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
+
     self->buffer = rcvd_buffer;
+    self->buffer_length = rcvd_bytes;
 
     uint8_t         *buffer = (*self->buffer);
     ssize_t         written_bytes = 0;
-    const size_t    assumed_ip_packet_size = MIN(rcvd_bytes, sizeof(*rcvd_buffer));
+    const size_t    assumed_ip_packet_size = MIN(rcvd_bytes, IP_MAX_PACKET_SIZE);
 
     written_bytes = set_request_ipV6_hdr(self, buffer + self->ip_packet_length, assumed_ip_packet_size);
     if (written_bytes < 0)
