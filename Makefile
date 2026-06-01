@@ -152,24 +152,29 @@ RESET		:=		\033[0m
 # 1. [iputils] Set CAP_NET_RAW capabilities to the executable file. Use 'setcap cap_net_raw+ep $(EXECUTABLE)'.
 # 2. [inetutils] Set the 'setuid' flag as root to the executable file. Use 'chown root:root $(EXECUTABLE)' and 'u+s' $(EXECUTABLE)'.
 # 3. Run the program as ROOT (su, sudo...)
+# 4. Rely on unprivileged ICMP datagram sockets.
 
-define enable_net_capabilities
-	@if [ "$$(id -u)" -eq 0 ]; then \
-		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set CAP_NET_RAW capabilities for '$(1)' executable."; \
+define enable_net_raw_capabilities
+	if [ "$$(id -u)" -eq 0 ] && command -v setcap >/dev/null 2>&1; then \
+		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Setting CAP_NET_RAW capabilities for '$(1)' executable."; \
 		setcap cap_net_raw+ep $(1); \
-	else \
-		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping CAP_NET_RAW capabilities for '$(1)' executable."; \
-		echo "   $(GRAY)You'll have to run it as ROOT or find another strategy to get necessary permissions."; \
 	fi
 endef
 
 define enable_setuid_flag
-	@if [ "$$(id -u)" -eq 0 ]; then \
+	if [ "$$(id -u)" -eq 0 ]; then \
 		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set setuid flag for '$(1)' executable."; \
 		chown root:root $(1); \
 		chmod u+s $(1); \
+	fi
+endef
+
+define set_ping_executable_privileges
+	if [ "$$(id -u)" -eq 0 ]; then \
+		$(call enable_net_raw_capabilities,$(1)) || $(call enable_setuid_flag,$(1)); \
 	else \
-		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setuid flag for '$(1)' executable."; \
+		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setting CAP_NET_RAW capabilities and setuid flag for '$(1)' executable."; \
+		echo "   $(GRAY)You'll rely on unprivileged ICMP datagram sockets, running the programme as root or any other method to obtain the required permissions."; \
 	fi
 endef
 
@@ -220,8 +225,7 @@ all: $(ARTEFACT_NAME)
 $(ARTEFACT_NAME): $(OBJECTS)
 	@$(call linkage_message)
 	@$(CC) $(CFLAGS) $(HEADERS) -o $@ $(OBJECTS) $(LD_FLAGS) $(LIBFT_MINI_LD_FLAGS)
-# 	@$(call enable_net_capabilities,$(ARTEFACT_NAME))
-# 	@$(call enable_setuid_flag,$(ARTEFACT_NAME))
+	@$(call set_ping_executable_privileges,$(ARTEFACT_NAME))
 	@$(call make_successful)
 
 # Rule to build object and dependency files (.o & .d) from source files (.c)
