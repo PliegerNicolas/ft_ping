@@ -122,7 +122,7 @@ static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s 
     ASSERT_REQUEST(reference_req);
     assert(self->ops.has_solicited_reply_type(self) && !self->ops.has_echo_reply_type(self));
 
-    if (!self->ops.has_solicited_reply_type(self) || !self->ops.has_echo_reply_type(self))
+    if (!self->ops.has_solicited_reply_type(self) || self->ops.has_echo_reply_type(self))
         return IS_MAL_FORMED;
 
     if (!has_payload(self))
@@ -137,19 +137,26 @@ static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s 
 
     validity_t      validity;
 
-    const size_t    embedded_ip_packet_len = embedded_ip_packet - self->map.icmp.payload_end;
-    const size_t    embedded_icmp_msg_len = embedded_icmp_msg - self->map.icmp.payload_end;
+    const size_t    embedded_ip_packet_len = self->map.icmp.payload_end - embedded_ip_packet;
+    const size_t    embedded_icmp_msg_len = self->map.icmp.payload_end - embedded_icmp_msg;
     const size_t    reference_icmp_msg_len = reference_req->icmp_msg_length;
-    
+
     if (embedded_icmp_msg_len > reference_icmp_msg_len || embedded_ip_packet_len <= embedded_icmp_msg_len)
         return IS_MAL_FORMED;
 
     if ((validity = self->ops.is_well_formed_iphdr(embedded_ip_packet, embedded_ip_packet_len)) != IS_WELL_FORMED)
         return validity;
+    if ((validity = self->ops.is_well_formed_icmphdr(embedded_icmp_msg, embedded_icmp_msg_len, NULL)) != IS_WELL_FORMED)
+        return validity;
 
-    if (memcmp(embedded_icmp_msg, reference_icmp_msg, embedded_icmp_msg_len) != 0)
-        return IS_MAL_FORMED;
+    const uint8_t   *embedded_icmp_payload = self->map.icmp.error_payload.src_payload_start;
+    const uint8_t   *reference_icmp_payload = reference_req->map.icmp.payload_start;
     
+    const size_t    embedded_icmp_payload_length = self->map.icmp.payload_end - embedded_icmp_payload;
+
+    if (memcmp(embedded_icmp_payload, reference_icmp_payload, embedded_icmp_payload_length))
+        return IS_MAL_FORMED;
+
     return IS_WELL_FORMED;
 }
 
@@ -162,6 +169,7 @@ validity_t  is_well_formed_ipVx_response(const struct response_s *self, const re
 
     validity_t  validity;
 
+
     if ((validity = is_well_formed_base_response(self)) != IS_WELL_FORMED)
         return validity;
 
@@ -173,10 +181,11 @@ validity_t  is_well_formed_ipVx_response(const struct response_s *self, const re
     if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
         return validity;
 
-    if (self->ops.has_echo_reply_type(self))
+    if (self->ops.has_echo_reply_type(self)) {
         return is_well_formed_icmpVx_echo_reply_payload(self, reference_req);
-    else if (self->ops.has_solicited_reply_type(self))
+    } else if (self->ops.has_solicited_reply_type(self)) {
         return is_well_formed_icmpVx_error_payload(self, reference_req);
-    else
+    } else {
         return IS_WELL_FORMED; // We consider unsupported ICMP types as well formed. They should be filtered out by `is_solicited`.
+    }
 }

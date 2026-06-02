@@ -2,10 +2,14 @@
 
 # These tests do only test timers. It doesn't any form of proof of correctness of the output.
 
-make fclean && make optimize;
-docker compose -f ./docker/compose.yml up -d --build;
+log() {
+    echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*";
+}
 
-FT_PING="sudo ./ft_ping";
+make -C .. fclean && make -C .. optimize;
+docker compose -f ../docker/compose.yml up -d --build;
+
+FT_PING="sudo ../ft_ping";
 INETUTILS_PING="docker exec -i inetutils-2.0 ping";
 TOLERANCE=0.5; # In seconds.
 
