@@ -2,24 +2,51 @@
 
 # These tests do only test timers. It doesn't any form of proof of correctness of the output.
 
-make fclean && make optimize;
-
-FT_PING="sudo ./ft_ping";
-INETUTILS_PING="docker exec -i inetutils-2.0 ping";
-TOLERANCE=0.5; # In seconds.
-
-reject_icmp_requests() {
-    icmp_error_type="$1";
-    sudo /usr/sbin/iptables -A INPUT -p icmp --icmp-type echo-request -j REJECT --reject-with $icmp_error_type
-    sudo /usr/sbin/ip6tables -A INPUT -p icmpv6 --icmpv6-type echo-request -j REJECT --reject-with $icmp_error_type
+log() {
+    echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*";
 }
 
-restore() {
-    icmp_error_type="$1";
-    sudo /usr/sbin/iptables -D INPUT -p icmp --icmp-type echo-request -j REJECT --reject-with $icmp_error_type
-    sudo /usr/sbin/ip6tables -D INPUT -p icmpv6 --icmpv6-type echo-request -j REJECT --reject-with $icmp_error_type
+make -C .. fclean && make -C .. optimize;
+
+iptables_reject() {
+    icmp4_error_type="$1";
+    icmp6_error_type="$2";
+
+    if [ -z "$icmp4_error_type" ] || [ -z "$icmp6_error_type" ]; then
+        log "Error: missing arguments. Expected <icmp4_error_type> <icmp6_error_type>";
+        exit 1;
+    fi
+
+    sudo /usr/sbin/iptables -A INPUT -p icmp --icmp-type echo-request -j REJECT --reject-with "$icmp4_error_type";
+    sudo /usr/sbin/ip6tables -A INPUT -p icmpv6 --icmpv6-type echo-request -j REJECT --reject-with "$icmp6_error_type";
 }
 
-reject_icmp_requests;
-$FT_PING localhost --count 5
-restore;
+iptables_flush() {
+    sudo /usr/sbin/iptables -F;
+    sudo /usr/sbin/ip6tables -F;
+}
+
+ping_prohibited() {
+    iptables_flush;
+    iptables_reject "icmp-net-prohibited" "icmp6-adm-prohibited";
+    ../ft_ping localhost --count 5
+    iptables_flush;
+}
+
+ping_dest_unreachable() {
+    iptables_flush;
+    iptables_reject "icmp-host-unreachable" "icmp6-addr-unreachable";
+    ../ft_ping localhost --count 5
+    iptables_flush;
+}
+
+ping_ttl_exceeded() {
+    iptables_flush;
+    iptables_reject "icmp-net-unreachable" "icmp6-no-route";
+    ../ft_ping localhost --count 5
+    iptables_flush;
+}
+
+ping_prohibited;
+ping_dest_unreachable;
+ping_ttl_exceeded;

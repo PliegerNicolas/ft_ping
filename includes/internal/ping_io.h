@@ -230,6 +230,7 @@ typedef struct response_s {
                 uint8_t *src_iphdr;
                 uint8_t *src_ip_extension_headers;
                 uint8_t *src_icmphdr;
+                uint8_t *src_payload_start;
             } error_payload;
             uint8_t *payload_end;
         } icmp;

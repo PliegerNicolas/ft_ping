@@ -2,6 +2,10 @@
 
 # These tests do only test timers. It doesn't any form of proof of correctness of the output.
 
+log() {
+    echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*";
+}
+
 make -C .. fclean && make -C .. optimize;
 docker compose -f ../docker/compose.yml up -d --build;
 

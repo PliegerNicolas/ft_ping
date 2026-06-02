@@ -233,6 +233,15 @@ static ssize_t  set_request_icmpV4_error_payload(struct response_s *self) {
         }
     }
 
+    // 2. [OPTIONAL] SOURCE ICMP PAYLOAD
+    {
+        const size_t    remaining_payload_size = assumed_icmp_payload_size - written_bytes;
+        self->map.icmp.error_payload.src_payload_start = icmp_error_payload_cursor;
+
+        icmp_error_payload_cursor += remaining_payload_size;
+        written_bytes += remaining_payload_size;
+    }
+
     return written_bytes;
 }
 
@@ -280,6 +289,15 @@ static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
                 written_bytes += src_icmp6hdr.size;
             }
         }
+    }
+
+    // 2. [OPTIONAL] SOURCE ICMP PAYLOAD
+    {
+        const size_t    remaining_payload_size = assumed_icmp_payload_size - written_bytes;
+        self->map.icmp.error_payload.src_payload_start = icmp_error_payload_cursor;
+
+        icmp_error_payload_cursor += remaining_payload_size;
+        written_bytes += remaining_payload_size;
     }
 
     return written_bytes;
