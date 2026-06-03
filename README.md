@@ -10,10 +10,10 @@ To understand how the PING command works see the ICMP protocol specifications ([
 ## Flow Chart
 
 1. **Parse command-line arguments** (`getopt()`style).
-2. **Resolve provided `host_operand` and select best matching destination address.**. ICMP operates over IP, so only IPv4 (AF_INET) or IPv6 (AF_INET6) addresses are valid.
-3. **Create and configure the source socket based on parsed options.** Use `SOCK_RAW` for full control, or `SOCK_DGRAM` as a fallback for unprivileged operation.
+2. **Resolve provided `host_operand` and select first routable destination address.**. ICMP operates over IP, so only IPv4 (AF_INET) or IPv6 (AF_INET6) addresses are valid.
+3. **Create and configure the source socket based on parsed options.** Use unprivileged ICMP `SOCK_DGRAM` or `SOCK_RAW` as fallback. `SOCK_RAW` might necessitate dedicated privileges (net_raw or sudo).
 4. **Build the ICMP Echo Request message**. If not provided by the OS network stack, build the IP datagram using this ICMP message as its payload.
 5. **Send the IP datagram to the target**.
-6. **Wait for a reply or any other halting condition.**
-7. **Compute the round-trip time (RTT) and display the result**.
-8. **Repeat until the end condition is met or a SIGINT is received (Ctrl+C)**.
+6. **Process and display incoming replie(s) for a given (interval) time.** Goto step 5 if interval elapsed. Continue if any other halting condition occured.
+7. **Wait for and process any late response for a given (linger) time.**
+8. **Display final statistics**.
