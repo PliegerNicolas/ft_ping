@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 23:34:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 10:24:30 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,6 +83,8 @@ exit_codes_t    ping(const options_t *options) {
         close(socket.fd);
         ping_error(EC_ERROR, errno, "connect failed");
     }
+
+    drop_privileges();
 
     pingctx_t   pctx = new_ping_context(options);
     errno = 0;

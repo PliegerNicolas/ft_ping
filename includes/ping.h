@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 13:36:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 10:25:34 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,6 +46,7 @@
 # include <netdb.h>
 
 # include <unistd.h>
+# include <grp.h>
 # include <ctype.h>
 
 /* Non libc */

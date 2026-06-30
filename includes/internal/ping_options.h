@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 14:22:11 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 14:08:59 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -97,8 +97,8 @@ typedef enum prog_cntlr_flag_e {
 
 /** @note Intended to be used with `options_t.ip_timestamp_flag`. */
 typedef enum ip_timestamp_flag_e {
-    IP_TIMESTAMP_TSADDR     = 0,
-    IP_TIMESTAMP_TSONLY     = 1,
+    IP_TIMESTAMP_TSADDR = 0,
+    IP_TIMESTAMP_TSONLY = 1,
 } ip_timestamp_flag_t;
 
 typedef enum positional_argument_requirement_e {

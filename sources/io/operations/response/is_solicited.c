@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:11 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 21:45:09 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 13:29:55 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ static solicitation_t   is_solicited_icmpVx_response(const struct response_s *se
     const icmpXhdr_t    ref_icmphdr = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->icmp_msg_length);
     const icmpXhdr_t    resp_icmphdr = self->ops.parse_icmphdr(self->map.icmp.header, self->icmp_message_length);
 
-    // @todo: Compare target IP with response's source IP.
+    // TODO: Compare target IP with response's source IP.
     // We used `connect()` so the kernel filters it for us. But it would be better to remain plateform-agnostic.
 
     if (self->ops.has_solicited_reply_type(self)) {

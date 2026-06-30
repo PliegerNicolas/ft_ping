@@ -6,7 +6,7 @@
 #    By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/01 10:36:26 by nplieger          #+#    #+#              #
-#    Updated: 2026/05/27 11:54:53 by nplieger         ###   ########.fr        #
+#    Updated: 2026/06/30 12:16:32 by nplieger         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -154,29 +154,57 @@ RESET		:=		\033[0m
 # 3. Run the program as ROOT (su, sudo...)
 # 4. Rely on unprivileged ICMP datagram sockets.
 
+USE_CAPNET_RAW	?= 1
+USE_SETUID		?= 0
+
 define enable_net_raw_capabilities
-	if [ "$$(id -u)" -eq 0 ] && command -v setcap >/dev/null 2>&1; then \
-		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Setting CAP_NET_RAW capabilities for '$(1)' executable."; \
-		setcap cap_net_raw+ep $(1); \
+	if ! command -v setcap >/dev/null 2>&1; then \
+		echo "❌ $(ORANGE)Binary 'setcap' not found: $(GRAY)failed to set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
+	elif setcap cap_net_raw+ep $(1) 2>/dev/null; then \
+		echo "✅ $(GREEN)Successfully set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
+	else \
+		echo "❌ $(ORANGE)Not enough permissions: $(GRAY)failed to set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
 	fi
 endef
 
 define enable_setuid_flag
-	if [ "$$(id -u)" -eq 0 ]; then \
-		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set setuid flag for '$(1)' executable."; \
-		chown root:root $(1); \
-		chmod u+s $(1); \
+	if chown root:root $(1) 2>/dev/null && chmod u+s $(1) 2>/dev/null; then \
+		echo "✅ $(GREEN)Successfully set SetUID flag on '$(1)'.$(RESET)"; \
+	else \
+		echo "❌ $(ORANGE)Not enough permissions: $(GRAY)failed to set SetUID flag on '$(1)'.$(RESET)"; \
 	fi
 endef
 
+define no_privileges
+	echo "📍 $(ORANGE) No privileges set: $(GRAY)run '$(1)' as root or with appropriate capabilities.$(RESET)"
+endef
+
 define set_ping_executable_privileges
-	if [ "$$(id -u)" -eq 0 ]; then \
-		$(call enable_net_raw_capabilities,$(1)) || $(call enable_setuid_flag,$(1)); \
+	@if [ "$(USE_CAPNET_RAW)" -ne 0 ]; then \
+		$(call enable_net_raw_capabilities,$(1)); \
+	elif [ "$(USE_SETUID)" -ne 0 ]; then \
+		$(call enable_setuid_flag,$(1)); \
 	else \
-		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setting CAP_NET_RAW capabilities and setuid flag for '$(1)' executable."; \
-		echo "   $(GRAY)You'll rely on unprivileged ICMP datagram sockets, running the programme as root or any other method to obtain the required permissions."; \
+		$(call no_privileges,$(1)); \
 	fi
 endef
+
+# define enable_setuid_flag
+# 	if [ "$$(id -u)" -eq 0 ]; then \
+# 		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set setuid flag for '$(1)' executable."; \
+# 		chown root:root $(1); \
+# 		chmod u+s $(1); \
+# 	fi
+# endef
+
+# define set_ping_executable_privileges
+# 	if [ "$$(id -u)" -eq 0 ]; then \
+# 		$(call enable_net_raw_capabilities,$(1)) || $(call enable_setuid_flag,$(1)); \
+# 	else \
+# 		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setting CAP_NET_RAW capabilities and setuid flag for '$(1)' executable."; \
+# 		echo "   $(GRAY)You'll rely on unprivileged ICMP datagram sockets, running the programme as root or any other method to obtain the required permissions."; \
+# 	fi
+# endef
 
 #* *************************************************************************** *#
 #* *                               MESSAGES                                  * *#
@@ -241,8 +269,9 @@ clean:
 	@rm -rf $(OBJECTS_DIR_PATH)
 
 # Rule to delete all objects (.o), dependencies (.d) and artifact (.a, .so, .dll, ...).
-fclean: clean
+fclean:
 	@$(call fclean_message)
+	@rm -rf $(OBJECTS_DIR_PATH)
 	@rm -f $(ARTEFACT_NAME)
 
 # Rule to clean all and build it everything from scratch again.

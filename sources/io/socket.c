@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 21:58:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 14:41:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 14:08:38 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,6 +35,8 @@ static int resolve_ai_protocol(const int ai_family) {
             return IPPROTO_ICMP;
     }
 }
+
+// htons(ETH_P_ALL)
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -66,6 +68,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     // Set IP specific socket options.
     switch (sock->ai_family) {
         case AF_INET:
+            // Allow receiving ICMP error messages via ancillary data (IP_RECVERR).
+            if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVERR, &(int){1}, sizeof(int)) < 0)
+                return false;
             // Set hop limit (TTL) if option set.
             if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &options->time_to_live, sizeof(options->time_to_live)) < 0)
                 return false;
@@ -80,6 +85,9 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
                 return false;
             break;
         case AF_INET6:
+            // Allow receiving ICMPv6 error messages via ancillary data (IPV6_RECVERR).
+            if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVERR, &(int){1}, sizeof(int)) < 0)
+                return false;
             // Set hop limit (TTL) if option set.
             if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &options->time_to_live, sizeof(options->time_to_live)) < 0)
                 return false;

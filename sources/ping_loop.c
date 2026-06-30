@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/27 11:58:01 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 13:27:13 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,8 @@
 /* * =============================== STATIC =============================== * */
 
 static inline bool  poll_data_on_socket(const int poll_revents) {
-    return (poll_revents & (POLLIN | POLLERR));
+    // TODO: handle POLLERR separatly to get ICMP error messages. cf. MSG_ERRQUEUE on recvmsg.
+    return (poll_revents & (POLLIN));
 }
 
 static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *reference_req, resp_t *resp) {
@@ -28,7 +29,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     pio->msghdr.msg_flags = 0;
 
     errno = 0;
-    const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, 0);
+    const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, MSG_DONTWAIT);
     if (rcvd_bytes_or_error < 0) {
         if (errno == EINTR)
             return true; // If a signal was caught, we just ignore the error and try again.

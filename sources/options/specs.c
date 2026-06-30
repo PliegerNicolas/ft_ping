@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/06 03:19:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 13:09:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/06/30 14:08:22 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -295,13 +295,13 @@ const option_spec_t *get_options() {
         // `options_t.pattern`
         { { "pattern" }, "p", ARG_REQUIRED, ARG_TYPE_STR, "Fill ICMP packet with given pattern (hex)", set_pattern_opt }, // ✅
         // `options_t.time_to_live`
-        { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, ARG_TYPE_NBR, "Specify N as time-to-live", set_time_to_live_opt }, // ✅
+        { { "ttl", "time-to-live" }, NULL, ARG_REQUIRED, ARG_TYPE_NBR, "Specify N as time-to-live", set_time_to_live_opt }, // ✅ // DOESN'T SHOW ERROR ATTENTION
         // `options_t.type_of_service`
-        { { "tos" }, "T", ARG_REQUIRED, ARG_TYPE_NBR, "Set type of service (TOS) to NUM", set_type_of_service_opt }, // ❓
+        { { "tos" }, "T", ARG_REQUIRED, ARG_TYPE_NBR, "Set type of service (TOS) to NUM", set_type_of_service_opt }, // ✅
         // `options_t.ip_timestamp_flag`
-        { { "ip-timestamp" }, NULL, ARG_REQUIRED, ARG_TYPE_ENUM, "IP timestamp of type FLAG, which is one of \"tsonly\" or \"tsaddr\"", set_ip_timestamp_opt }, // ❓
+        { { "ip-timestamp" }, NULL, ARG_REQUIRED, ARG_TYPE_ENUM, "IP timestamp of type FLAG, which is one of \"tsonly\" or \"tsaddr\"", set_ip_timestamp_opt }, // ❌
         // `options_t.runtime_flags`
-        { { "verbose" }, "v", ARG_NONE, ARG_TYPE_NONE, "Verbose output", set_verbose_opt }, // ❌
+        { { "verbose" }, "v", ARG_NONE, ARG_TYPE_NONE, "Verbose output", set_verbose_opt }, // ❓ Depends on error management. 
         { { "ipv4" }, "4", ARG_NONE, ARG_TYPE_NONE, "Use IPv4", set_ipv4_opt }, // ✅
         { { "ipv6" }, "6", ARG_NONE, ARG_TYPE_NONE, "Use IPv6", set_ipv6_opt }, // ✅
         { { "flood" }, "f", ARG_NONE, ARG_TYPE_NONE, "Flood ping (root only)", set_flood_opt }, // ✅
