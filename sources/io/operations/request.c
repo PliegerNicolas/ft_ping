@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:39:22 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 21:11:39 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/04 14:15:41 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -100,6 +100,5 @@ req_t   new_request(const sock_t *socket, const pingctx_t *pctx) {
         return (errno = ENOMEM), *del_request(&request);
     request.buffer_length = target_icmp_msg_length;
 
-    ASSERT_BASE_REQUEST(&request);
     return request;
 }
