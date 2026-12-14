@@ -77,13 +77,13 @@ SOURCES_FILE_NAMES  := main.c \
                        io/operations/response/has_echo_reply_type.c \
                        io/operations/response/has_solicited_reply_type.c \
                        io/operations/response/clear.c \
-                       options/default.c \
-                       options/options.c \
-                       options/specs.c \
-                       options/deserialize/parse_arg.c \
-                       options/deserialize/pick_option.c \
-                       options/deserialize/posarg.c \
-                       options/deserialize/set_option.c \
+                       config/defaults.c \
+                       config/set.c \
+                       cli/parse.c \
+                       cli/long_word.c \
+                       cli/short_word.c \
+                       cli/errors.c \
+                       cli/options.c \
                        utils/string.c \
                        utils/char.c \
                        utils/hex.c \
@@ -94,7 +94,6 @@ SOURCES_FILE_NAMES  := main.c \
                        utils/net.c \
                        utils/checksum.c \
                        error/base.c \
-                       error/options.c \
                        out/help.c \
                        out/usage.c \
                        out/version.c \

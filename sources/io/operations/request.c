@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/15 18:39:22 by nplieger          #+#    #+#             */
-/*   Updated: 2026/12/04 14:15:41 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -63,7 +63,7 @@ static size_t   calc_icmp_msg_length(const sock_t *socket, const pingctx_t *pctx
     if (icmp_hdr_length == 0 || icmp_hdr_length > ICMP_MAX_MESSAGE_SIZE)
         return 0;
 
-    icmp_payload_length = MIN(pctx->config.params.icmp_payload_size, ICMP_MAX_MESSAGE_SIZE - icmp_hdr_length);
+    icmp_payload_length = MIN(pctx->config->size, ICMP_MAX_MESSAGE_SIZE - icmp_hdr_length);
 
     return icmp_hdr_length + icmp_payload_length;
 }

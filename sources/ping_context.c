@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 14:53:46 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,13 +25,17 @@ static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
     assert(timespec_cmp(self->state.timers.start_time, TIMESPEC_ZERO) > 0);
 
-    if (self->config.params.timeout_s == ICMP_NO_TIMEOUT)
+    if (self->config->timeout_s == ICMP_NO_TIMEOUT)
         return false;
 
-    return timespec_expired(timespec_add(self->state.timers.start_time, ms_to_timespec(self->config.params.timeout_s * 1000.0)));
+    return timespec_expired(timespec_add(self->state.timers.start_time, ms_to_timespec(self->config->timeout_s * 1000.0)));
 }
 
 /* Interval */
+
+static inline double    get_pacing_interval_s(const struct pingctx_s *self) {
+    return self->config->rtf_flood ? ICMP_MIN_INTERVAL_S : self->config->interval_s;
+}
 
 static inline void  upsert_pacing_interval_timer(struct pingctx_s *self) {
     ASSERT_PCTX(self);
@@ -43,7 +47,7 @@ static inline double    get_remaining_pacing_interval_ms(const struct pingctx_s 
     assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
 
     const struct timespec   now = timespec_now();
-    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(self->config.params.interval_s * 1000.0));
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(get_pacing_interval_s(self) * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
         return 0.0;
@@ -57,7 +61,7 @@ static inline bool  has_pacing_interval_elapsed(const struct pingctx_s *self) {
     if (timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) <= 0)
         return true;
 
-    const double    interval = self->config.params.interval_s;
+    const double    interval = get_pacing_interval_s(self);
 
     return timespec_expired(timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(interval * 1000.0)));
 }
@@ -75,7 +79,7 @@ static inline double    get_remaining_linger_period_ms(const struct pingctx_s *s
     assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
 
     const struct timespec   now = timespec_now();
-    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0));
+    const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config->linger_s * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
         return 0.0;
@@ -86,26 +90,26 @@ static inline bool  has_linger_period_elapsed(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
     assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
 
-    return timespec_expired(timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config.params.linger_s * 1000.0)));
+    return timespec_expired(timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config->linger_s * 1000.0)));
 }
 
 /* Preload */
 
 static inline bool  should_preload_requests(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->state.probes.sent < self->config.params.preload;
+    return self->state.probes.sent < self->config->preload;
 }
 
 /* Responses */
 
 static inline bool  has_sent_all_expected_requests(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.sent >= self->config.params.max_probes;
+    return self->config->count != ICMP_INFINITE_MAX_PROBES && self->state.probes.sent >= self->config->count;
 }
 
 static inline bool  has_received_all_expected_responses(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->config.params.max_probes != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->config.params.max_probes;
+    return self->config->count != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->config->count;
 }
 
 static inline bool  has_sent_at_least_one_request(const struct pingctx_s *self) {
@@ -120,7 +124,7 @@ static inline bool  has_received_at_least_one_response(const struct pingctx_s *s
 
 static inline bool  response_supports_embedded_timespec(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->config.params.icmp_payload_size >= sizeof(struct timespec);
+    return self->config->size >= sizeof(struct timespec);
 }
 
 /* Stats */
@@ -151,23 +155,12 @@ static inline size_t    get_lost_packets(const struct pingctx_s *self) {
 
 /* * ============================== EXTERNAL ============================== * */
 
-pingctx_t   new_ping_context(const options_t *options) {
-    assert(options);
+pingctx_t   new_ping_context(const struct config_s *cfg) {
+    assert(cfg);
 
     return (pingctx_t) {
-        .config.params = {
-            .ident = getpid() & 0xFFFF,
-            .max_probes = options->count == ICMP_INFINITE_MAX_PROBES ? ICMP_INFINITE_MAX_PROBES : CLAMP(options->count, ICMP_MIN_MAX_PROBES, ICMP_MAX_MAX_PROBES),
-            .timeout_s = options->timeout_s == ICMP_NO_TIMEOUT ? ICMP_NO_TIMEOUT : CLAMP(options->timeout_s, ICMP_MIN_TIMEOUT_S, ICMP_MAX_TIMEOUT_S),
-            .linger_s = CLAMP(options->linger_s, ICMP_MIN_LINGER_S, ICMP_MAX_LINGER_S),
-            .interval_s = options->rtf_flood ? ICMP_MIN_INTERVAL_S : CLAMP(options->interval_s, ICMP_MIN_INTERVAL_S, ICMP_MAX_INTERVAL_S),
-            .preload = CLAMP(options->preload, ICMP_MIN_PRELOAD, ICMP_MAX_PRELOAD),
-            .icmp_payload_size = CLAMP(options->size, ICMP_MIN_PAYLOAD_SIZE, ICMP_MAX_PAYLOAD_SIZE),
-            .hex_pattern = options->hex_pattern,
-        },
-        .config.mode_verbose = options->rtf_verbose,
-        .config.mode_flood = options->rtf_flood,
-        .config.mode_numeric = options->rtf_numeric,
+        .config = cfg,
+        .ident = getpid() & 0xFFFF,
         .state.rtt = {
             .last_received = 0,
             .min = DBL_MAX,

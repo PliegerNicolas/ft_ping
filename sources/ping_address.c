@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/21 02:27:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 23:30:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,21 +33,21 @@
 //     return protocol_entry ? protocol_entry->p_proto : fallback;
 // }
 
-static int  pick_icmp_ai_family(const options_t *options) {
+static int  pick_icmp_ai_family(const struct config_s *cfg) {
     // The ICMP protocol is part of the core IPv4 and IPv6 protocol implementations.
     // We will only consider 'AF_INET | AF_INET6' ai_families.
     // At this time, AF_UNSPEC only returns AF_INET and AF_INET6 addresses due to DNS standards.
     // @todo: for future proofing we might want to filter the results. I'm not gonna bother.
-    static const int    options_to_ai_family[4] = {
+    static const int    rtf_to_ai_family[4] = {
         [0b00] = AF_UNSPEC,
         [0b01] = AF_INET,
         [0b10] = AF_INET6,
         [0b11] = AF_UNSPEC,
     };
     unsigned idx =
-        ((options->rtf_ipv4 == true) << 0)|
-        ((options->rtf_ipv6 == true) << 1);
-    return options_to_ai_family[idx];
+        ((cfg->rtf_ipv4 == true) << 0)|
+        ((cfg->rtf_ipv6 == true) << 1);
+    return rtf_to_ai_family[idx];
 }
 
 static int  pick_icmp_ai_socktype() {
@@ -71,7 +71,7 @@ static int  pick_icmp_ai_flags() {
     // AI_V4MAPPED: we do not desired to use IPv4 mapped addresses.
     // AI_ALL: we do not desired to use IPv4 mapped addresses.
     // AI_ADDR: interesting but the loopback address is excluded.
-    //                For this to be usable, should add a dedicated filter based on options->host_operand.
+    //                For this to be usable, should add a dedicated filter based on cfg->host_operand.
     // AI_IDN: we do not care about languages in this implementation.
     // AI_CANONIDN: we do not care about languages in this implementation.
     // AI_NUMERICSERV: ignored as we do not ping PORTs.
@@ -80,10 +80,10 @@ static int  pick_icmp_ai_flags() {
 
 /* * ============================== EXTERNAL ============================== * */
 
-struct addrinfo build_icmp_addrinfo_hints(const options_t *options) {
-    assert(options);
+struct addrinfo build_icmp_addrinfo_hints(const struct config_s *cfg) {
+    assert(cfg);
     return (struct addrinfo) {
-        .ai_family = pick_icmp_ai_family(options),
+        .ai_family = pick_icmp_ai_family(cfg),
         .ai_socktype = pick_icmp_ai_socktype(),
         .ai_protocol = pick_icmp_ai_protocol(),
         .ai_flags = pick_icmp_ai_flags(),

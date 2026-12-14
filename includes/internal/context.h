@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 14:24:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@
 /* Project headers */
 # include "feature_macros.h"
 # include "common.h"
-# include "options.h"
+# include "config.h"
 # include "io.h"
 
 /* Library headers */
@@ -55,26 +55,8 @@
 /* * ========================== STRUCTS & UNIONS =========================== * */
 
 typedef struct pingctx_s {
-    const struct {
-        struct {
-            uint16_t        ident;
-            unsigned int    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
-            unsigned int    timeout_s;          /** Matches `options_t.timeout_secs`. In other terms: -t, --timeout */
-            unsigned int    linger_s;           /** Matches `options_t.linger`. In other terms: -l, --linger */
-            double          interval_s;         /** Matches `options_t.interval_secs`. In other terms: -i, --interval */
-            unsigned int    preload;            /** Matches `options_t.preload`. In other terms: -p, --preload */
-            unsigned int    icmp_payload_size;  /** Matches `options_t.size`. In other terms: -s, --size */
-            const char      *hex_pattern;       /** Matches `options_t.pattern`. In other terms: -P, --pattern */
-        } params;
-        union {
-            uint8_t modes;  // Access all bitmask flags at once.
-            struct {        // Or access them per value.
-                uint8_t mode_verbose:1;
-                uint8_t mode_flood:1;
-                uint8_t mode_numeric:1;
-            };
-        };
-    } config;
+    const struct config_s   *config;
+    const uint16_t          ident;
     struct {
         struct {
             size_t  sent;
@@ -132,6 +114,6 @@ typedef struct pingctx_s {
 
 /* ping_context.c */
 
-pingctx_t   new_ping_context(const options_t *options);
+pingctx_t   new_ping_context(const struct config_s *cfg);
 
 #endif /* CONTEXT_H */

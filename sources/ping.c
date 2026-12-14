@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 18:28:16 by nplieger          #+#    #+#             */
-/*   Updated: 2026/06/30 10:24:30 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,18 +15,18 @@
 /* * =============================== STATIC =============================== * */
 
 /** @return Exits on failure or initializes `ai_list`. */
-void    init_address_info_list(const options_t *options, struct addrinfo **ai_list) {
-    assert(options);
+void    init_address_info_list(const struct config_s *cfg, struct addrinfo **ai_list) {
+    assert(cfg);
     assert(ai_list && *ai_list == NULL);
 
-    struct addrinfo hints = build_icmp_addrinfo_hints(options);
-    const int       gai_status = getaddrinfo(options->host_operand, NULL, &hints, ai_list);
+    struct addrinfo hints = build_icmp_addrinfo_hints(cfg);
+    const int       gai_status = getaddrinfo(cfg->host_operand, NULL, &hints, ai_list);
     
     if (gai_status != 0) {
         if (*ai_list)
             freeaddrinfo(*ai_list);
         if (DEBUG)
-            ping_error(EC_ERROR, 0, "%s: %s", options->host_operand, gai_strerror(gai_status));
+            ping_error(EC_ERROR, 0, "%s: %s", cfg->host_operand, gai_strerror(gai_status));
         else
             ping_error(EC_ERROR, 0, "unknown host");
     }
@@ -42,14 +42,14 @@ static exit_codes_t exit_ping(const exit_codes_t ecode, sock_t *socket, pingio_t
 
 /* * ============================== EXTERNAL ============================== * */
 
-exit_codes_t    ping(const options_t *options) {
-    assert(options);
+exit_codes_t    ping(const struct config_s *cfg) {
+    assert(cfg);
 
-    if (!options->host_operand)
+    if (!cfg->host_operand)
         ping_error_and_usage(EC_USAGE, 0, "missing host operand");
 
     struct addrinfo *ai_list = NULL;
-    init_address_info_list(options, &ai_list);
+    init_address_info_list(cfg, &ai_list);
 
     sock_t      socket = {0};
     netaddr_t   dest_addr = {0};
@@ -72,7 +72,7 @@ exit_codes_t    ping(const options_t *options) {
     if (socket.fd < 3)
         ping_error(EC_NO_REPLY, 0, "unknown host");
     
-    if (!set_icmp_socket_options(options, &socket)) {
+    if (!set_icmp_socket_options(cfg, &socket)) {
         close(socket.fd);
         ping_error(EC_ERROR, errno, "setsockopt failed");
     }
@@ -86,13 +86,13 @@ exit_codes_t    ping(const options_t *options) {
 
     drop_privileges();
 
-    pingctx_t   pctx = new_ping_context(options);
+    pingctx_t   pctx = new_ping_context(cfg);
     errno = 0;
     pingio_t    pio = new_ping_io(&socket);
     if (errno)
         return ping_error(0, errno, "Failed ping I/O initialization"), exit_ping(EC_ERROR, &socket, &pio);
 
-    pio.ops.init(&pio, &socket, &dest_addr, options->host_operand);
+    pio.ops.init(&pio, &socket, &dest_addr, cfg->host_operand);
 
     return exit_ping(ping_loop(&pctx, &pio), &socket, &pio);
 }

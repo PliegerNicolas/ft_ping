@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/06/30 10:25:34 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,7 @@ typedef struct pingctx_s pingctx_t;
 # include "feature_macros.h"
 # include "internal/common.h"
 # include "internal/error.h"
-# include "internal/options.h"
+# include "internal/config.h"
 # include "internal/io.h"
 # include "internal/context.h"
 
@@ -67,18 +67,18 @@ typedef struct pingctx_s pingctx_t;
 /* *************************************************************************** */
 
 /* ping.c */
-exit_codes_t    ping(const options_t *config);
+exit_codes_t    ping(const struct config_s *cfg);
 
 /* ping_loop.c */
 exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio);
 
 /* ping_address.c */
-struct addrinfo build_icmp_addrinfo_hints(const options_t *options);
+struct addrinfo build_icmp_addrinfo_hints(const struct config_s *cfg);
 bool            is_address_routable(const netaddr_t *addr);
 
 /* io/socket.c */
 sock_t          build_icmp_socket(const int ai_family);
-bool            set_icmp_socket_options(const options_t *config, const sock_t *sock);
+bool            set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock);
 
 /* signal.c */
 void            sigint_handler(int signum);

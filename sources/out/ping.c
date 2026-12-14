@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 21:02:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 23:33:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -98,7 +98,7 @@ static void put_ping_response_suffix(const pingctx_t *pctx, const pingio_t *pio,
         printf("%s\n", is_duplicate? " (DUP!)" : "");
     } else {
         printf("%s\n", pick_icmp_error_diagnostic_msg(resp));
-        if (pctx->config.mode_verbose) {
+        if (pctx->config->rtf_verbose) {
             dump_icmp_error_src_iphdr(resp);
             dump_icmp_error_src_icmphdr(resp);
         }
@@ -114,10 +114,10 @@ void    put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *p
 
     const char      *input_host = pio->dest.input_host;
     const char      *ip = pio->dest.ip;
-    const uint16_t  ident = pctx->config.params.ident;
+    const uint16_t  ident = pctx->ident;
     const ptrdiff_t icmp_payload_size = reference_req->map.icmp.payload_end && reference_req->map.icmp.payload_start ? reference_req->map.icmp.payload_end - reference_req->map.icmp.payload_start : 0;
 
-    if (pctx->config.mode_verbose) {
+    if (pctx->config->rtf_verbose) {
         const char  *fmt_verbose = "PING: %s (%s): %ld data bytes, id %#x = %d\n";
         printf(fmt_verbose, input_host, ip, icmp_payload_size, ident, ident);
     } else {
@@ -134,7 +134,7 @@ void    put_ping_request(const pingctx_t *pctx) {
     if (timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) <= 0)
         return;
 
-    if (pctx->config.mode_flood) {
+    if (pctx->config->rtf_flood) {
         putchar('.');
         return;
     }
@@ -152,7 +152,7 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
     if (!resp->ops.has_solicited_reply_type(resp))
         return;
 
-    if (pctx->config.mode_flood) {
+    if (pctx->config->rtf_flood) {
         putchar('\b');
         return;
     }

@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/10 02:39:46 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 14:25:54 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -154,7 +154,7 @@
 
 # define ICMP_MSG_CONTROL_SIZE (512)
 
-/* Option utils */
+/* Config utils */
 
 # define ICMP_INFINITE_MAX_PROBES (0)
 # define ICMP_NO_TIMEOUT (0)
@@ -231,9 +231,6 @@ typedef struct icmpXhdr_s {
 
 /* utils/string.c */
 
-bool            is_empty_str(const char *str);
-size_t          count_leading_chars(const char *arg, const char c, const size_t max);
-char            *split_str_by_char(char *str, const char c);
 const char      *strnbrk(const char *s, const char *chars, size_t len);
 const char      *strrnws(const char *s, size_t len);
 const char      *strrnnws(const char *s, size_t len);

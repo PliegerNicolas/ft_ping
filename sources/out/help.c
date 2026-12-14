@@ -6,11 +6,12 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/03/12 21:09:59 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/15 00:16:40 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "root.h"
+#include "internal/cli.h"
 
 #define SHORT_OPT_FORMATTING_CHARS 4    // "  " + "-" + ",".
 #define LONG_OPT_FORMATTING_CHARS 4     // " " + "--" + " ".
@@ -32,7 +33,7 @@ static void put_short_options(const char *short_options) {
         return;
     }
 
-    int right_padding = MAX(SHORT_OPT_COL_WIDTH - SHORT_OPT_FORMATTING_CHARS - MIN(strlen(short_options), MAX_SHORT_OPT_LEN), 0);
+    int right_padding = MAX(SHORT_OPT_COL_WIDTH - SHORT_OPT_FORMATTING_CHARS - MIN(strnlen(short_options, OPTIONS_MAX_SHORT_NAMES), MAX_SHORT_OPT_LEN), 0);
     printf("  -%.*s,%*s", MAX_SHORT_OPT_LEN, short_options, right_padding, "");
 }
 
@@ -86,14 +87,14 @@ static char *help_outro =
     "Options marked with (root only) are available only to superuser.\n";
 
 void    put_help() {
-    const option_spec_t *options = get_options();
+    const struct option_s   *options_start = get_options();
+    const struct option_s   *options_end = options_start + get_options_length();
 
     printf("%s\n", help_intro);
-    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
-        const option_spec_t *opt = &options[i];
-        const char *short_options = opt->short_names;
+    for (const struct option_s *opt = options_start; opt < options_end; opt++) {
+        const char *short_options = opt->short_names[0] ? opt->short_names : NULL;
         const char *long_options = opt->long_names[0];
-        put_help_line(short_options, long_options, opt->description);
+        put_help_line(short_options, long_options, opt->summary);
     }
     printf("\n%s", help_outro);
 }

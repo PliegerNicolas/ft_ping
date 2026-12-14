@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/17 16:20:20 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/26 23:18:34 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ static ssize_t   set_request_icmpV4_hdr(struct request_s *self, uint8_t *buffer_
     const struct icmphdr    icmp4hdr = {
         .type = ICMP_ECHO,
         .code = 0,
-        .un.echo.id = htons(pctx->config.params.ident), // Will be set in `upsert`.
+        .un.echo.id = htons(pctx->ident), // Will be set in `upsert`.
         .un.echo.sequence = htons(-1), // Each request increments it by 1. If we call `.upsert` before each request, it would make the initial value 0.
         .checksum = 0,
     };
@@ -71,7 +71,7 @@ static ssize_t   set_request_icmpV6_hdr(struct request_s *self, uint8_t *buffer_
     const struct icmp6_hdr  icmp6hdr = {
         .icmp6_type = ICMP6_ECHO_REQUEST,
         .icmp6_code = 0,
-        .icmp6_id = htons(pctx->config.params.ident),
+        .icmp6_id = htons(pctx->ident),
         .icmp6_seq = htons(-1), // Each request increments it by 1. If we call `.upsert` before each request, it would make the initial value 0.
         .icmp6_cksum = 0,
     };
@@ -98,7 +98,7 @@ static bool set_request_icmpVx_payload(struct request_s *self, uint8_t *buffer_c
     uint8_t         *payload_start = buffer_cursor;
     const uint8_t   *buffer_end = self->buffer + self->buffer_length;
 
-    const size_t    target_payload_size = pctx->config.params.icmp_payload_size;
+    const size_t    target_payload_size = pctx->config->size;
     const size_t    max_payload_size = buffer_end - payload_start;
     const size_t    payload_size = MIN(target_payload_size, max_payload_size);
 
@@ -147,7 +147,7 @@ static ssize_t   set_request_icmpVx_payload_pattern(struct request_s *self, uint
     const uint8_t   *payload_pattern_end = self->map.icmp.payload_end;
     const size_t    payload_pattern_size = payload_pattern_end - payload_pattern_start;
 
-    fill_buffer_with_hex_pattern(payload_pattern_start, payload_pattern_size, pctx->config.params.hex_pattern);
+    fill_buffer_with_hex_pattern(payload_pattern_start, payload_pattern_size, pctx->config->hex_pattern);
     self->map.icmp.payload_pattern = payload_pattern_start;
     return payload_pattern_size;
 }
