@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /**
  * Things to know about getaddrinfo() and how it relates to ping:

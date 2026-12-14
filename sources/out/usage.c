@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 // @todo Should I keep this here or set it in header file ?
 static inline const char   *posarg_type_to_string(posarg_type_t type) {

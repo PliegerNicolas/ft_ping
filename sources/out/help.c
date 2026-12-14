@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 #define SHORT_OPT_FORMATTING_CHARS 4    // "  " + "-" + ",".
 #define LONG_OPT_FORMATTING_CHARS 4     // " " + "--" + " ".

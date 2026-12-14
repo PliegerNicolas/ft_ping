@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 // Ping works if one of the following is true:
 // 1. Kernel supports unprivileged DGRAM ICMP and user is in ping_group_range.

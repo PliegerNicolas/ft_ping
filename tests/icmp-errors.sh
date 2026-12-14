@@ -6,7 +6,7 @@ log() {
     echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*";
 }
 
-make -C .. fclean && make -C .. optimize;
+make -C .. re;
 
 iptables_reject() {
     icmp4_error_type="$1";

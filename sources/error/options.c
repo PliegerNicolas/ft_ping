@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_error.h"
+#include "internal/options.h"
 
 // This file proposes functions extending the capabilities of base.c
 // It mainly helps me unclutter the code and keep it readable.

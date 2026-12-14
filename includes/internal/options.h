@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ping_options.h                                     :+:      :+:    :+:   */
+/*   options.h                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,32 +10,37 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PING_OPTIONS_H
-# define PING_OPTIONS_H
+#ifndef OPTIONS_H
+# define OPTIONS_H
+
+/* *************************************************************************** */
+/* *                           FORWARD DECLARATIONS                          * */
+/* *************************************************************************** */
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers */
-# include "ping_macros.h"
-# include "ping_error.h"
-# include "ping_utils.h"
+/* Project headers */
+# include "feature_macros.h"
+# include "common.h"
+# include "error.h"
 
-/* libc */
+/* Library headers */
 # include <stdint.h>
 # include <stdbool.h>
 # include <limits.h>
+# include <float.h>
 
 # include <assert.h>
 # include <errno.h>
 
 # include <string.h>
 
-/* Non libc */
+/* Third-party headers */
 
 /* *************************************************************************** */
-/* *                                  MACROS                                 * */
+/* *                              PROJECT MACROS                             * */
 /* *************************************************************************** */
 
 # define OPTIONS_LENGTH (20)
@@ -80,8 +85,6 @@
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
-/* * ========================= FORWARD DECLARATIONS ======================== * */
-
 /* * ================================ ENUMS ================================ * */
 
 /**
@@ -120,7 +123,7 @@ typedef enum option_type_e {
     OPT_UNKNOWN,
 } option_type_t;
 
-/* * =============================== STRUCTS =============================== * */
+/* * ========================== STRUCTS & UNIONS =========================== * */
 
 /* Options */
 
@@ -205,35 +208,41 @@ typedef struct picked_option_spec_s {
 } picked_option_spec_t;
 
 /* *************************************************************************** */
+/* *                        GLOBAL VARIABLES (EXTERN)                        * */
+/* *************************************************************************** */
+
+/* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-parsed_opt_t            parse_arg(char *arg);
-
-/* ./default.c */
+/* options/default.c */
 
 void                    set_default_options(options_t *restrict options);
 
-/* ./parse_args.c */
+/* options/options.c */
 
-options_t                parse_options(int argc, char *argv[]);
+options_t               parse_options(int argc, char *argv[]);
 
-/* ./specs.c */
+/* options/specs.c */
 
-const option_spec_t     *get_options();
+const option_spec_t     *get_options(void);
 
-/* ./parsing/posarg.c */
+/* options/deserialize/parse_arg.c */
+
+parsed_opt_t            parse_arg(char *arg);
+
+/* options/deserialize/posarg.c */
 
 bool                    is_argument_expected(const posarg_req_t posarg_requirement);
 bool                    is_posarg_requirement_satisfied(const posarg_t posarg);
 
-/* ./parsing/pick_option.c */
+/* options/deserialize/pick_option.c */
 
 picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[], const char *extended_short_opt_name);
 picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[], char *extended_long_opt_name);
 
-/* ./parsing/set_option.c */
+/* options/deserialize/set_option.c */
 
 bool                    set_options(const option_spec_t option_specs[], options_t *config, const parsed_opt_t parsed_option, const char *next_arg);
 
-#endif // PING_OPTIONS_H
+#endif /* OPTIONS_H */

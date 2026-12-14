@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /** @note [RFC8200#Section-4.1](https://datatracker.ietf.org/doc/html/rfc8200#section-4.1) */
 # define MAX_IPV6_EXT_HDRS (8)
