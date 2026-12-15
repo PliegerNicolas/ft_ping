@@ -81,7 +81,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
         return true;
 
     const solicitation_t    solicitation = resp->ops.is_solicited(resp, reference_req, pio);
-    if (solicitation == IS_SOLICITED_ERROR)
+    if (solicitation == IS_SOLICITED_ERROR && !is_advisory_icmp_error(pio->socket->ai_family, resp->map.icmp.header[0]))
         pctx->state.probes.icmp_errors++;
     else if (solicitation == IS_UNSOLICITED)
         return true;
@@ -253,6 +253,8 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
         if (is_interrupted())
             break;
         if (pctx->ops.has_global_timeout_elapsed(pctx) || pctx->ops.has_sent_all_expected_requests(pctx))
+            break;
+        if (pctx->ops.has_received_all_expected_responses(pctx))
             break;
 
         if (!process_request_interval(pctx, pio, &req, &resp))

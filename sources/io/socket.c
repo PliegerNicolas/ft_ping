@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 21:58:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 14:44:20 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,7 +36,32 @@ static int resolve_ai_protocol(const int ai_family) {
     }
 }
 
-// htons(ETH_P_ALL)
+// <linux/icmp.h> conflicts with <netinet/ip_icmp.h>.
+#ifndef ICMP_FILTER
+# define ICMP_FILTER 1
+struct icmp_filter {
+    uint32_t    data;
+};
+#endif
+
+static bool set_raw_icmp_filter(const sock_t *sock) {
+    if (sock->ai_family == AF_INET) {
+        const struct icmp_filter    filter = {
+            .data = ~(uint32_t)((1U << ICMP_ECHOREPLY) | (1U << ICMP_DEST_UNREACH) | (1U << ICMP_SOURCE_QUENCH)
+                | (1U << ICMP_REDIRECT) | (1U << ICMP_TIME_EXCEEDED) | (1U << ICMP_PARAMETERPROB)),
+        };
+        return setsockopt(sock->fd, SOL_RAW, ICMP_FILTER, &filter, sizeof(filter)) == 0;
+    }
+
+    struct icmp6_filter filter;
+    ICMP6_FILTER_SETBLOCKALL(&filter);
+    ICMP6_FILTER_SETPASS(ICMP6_ECHO_REPLY, &filter);
+    ICMP6_FILTER_SETPASS(ICMP6_DST_UNREACH, &filter);
+    ICMP6_FILTER_SETPASS(ICMP6_PACKET_TOO_BIG, &filter);
+    ICMP6_FILTER_SETPASS(ICMP6_TIME_EXCEEDED, &filter);
+    ICMP6_FILTER_SETPASS(ICMP6_PARAM_PROB, &filter);
+    return setsockopt(sock->fd, IPPROTO_ICMPV6, ICMP6_FILTER, &filter, sizeof(filter)) == 0;
+}
 
 /* * ============================== EXTERNAL ============================== * */
 
@@ -63,6 +88,9 @@ bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) 
 
     // Enable receiving packet timestamp via ancillary data (SO_TIMESTAMPNS for CLOCK_REALTIME struct timespec).
     if (setsockopt(sock->fd, SOL_SOCKET, SO_TIMESTAMPNS, &(int){1}, sizeof(int)) < 0)
+        return false;
+
+    if (sock->ai_socktype == SOCK_RAW && !set_raw_icmp_filter(sock))
         return false;
 
     // Set IP specific socket options.

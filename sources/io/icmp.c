@@ -114,3 +114,8 @@ icmpXhdr_t  parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_leng
         .size = sizeof(struct icmp6_hdr),
     };
 }
+
+/** Redirects and source quenches only advise: the probe still gets its reply. */
+bool    is_advisory_icmp_error(const int ai_family, const uint8_t type) {
+    return ai_family == AF_INET && (type == ICMP_REDIRECT || type == ICMP_SOURCE_QUENCH);
+}

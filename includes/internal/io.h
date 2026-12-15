@@ -310,6 +310,7 @@ validity_t      is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t 
 validity_t      is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
 icmpXhdr_t      parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 icmpXhdr_t      parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
+bool            is_advisory_icmp_error(const int ai_family, const uint8_t type);
 
 /* io/ip.c */
 

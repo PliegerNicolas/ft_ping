@@ -75,7 +75,8 @@ int receive_icmp_error_queue(pingctx_t *pctx, const pingio_t *pio) {
 
         handled_errors++;
 
-        pctx->state.probes.icmp_errors++;
+        if (!is_advisory_icmp_error(ee->ee_origin == SO_EE_ORIGIN_ICMP6 ? AF_INET6 : AF_INET, ee->ee_type))
+            pctx->state.probes.icmp_errors++;
         put_ping_queued_icmp_error(pctx, pio, ee, pio->recv_buffer, (size_t)rcvd_bytes);
     }
 }
