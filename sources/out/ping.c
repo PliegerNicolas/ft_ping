@@ -42,11 +42,36 @@ static double   calc_response_rtt_ms(const resp_t *resp) {
     return timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
 }
 
+/** Reverse lookups are slow: the destination's name was resolved at startup, and the last other sender's is cached. */
+static void put_sender(const pingctx_t *pctx, const pingio_t *pio, const netaddr_t *sender) {
+    static netaddr_t    cached_sender;
+    static char         cached_fqdn[NI_MAXHOST];
+    char                ip[INET6_ADDRSTRLEN] = "?";
+    const char          *fqdn = NULL;
+
+    netaddr_to_ip(sender, ip, sizeof(ip));
+    if (!pctx->config->rtf_numeric) {
+        if (is_same_ip(sender, pio->dest.addr)) {
+            fqdn = pio->dest.fqdn;
+        } else {
+            if (!is_same_ip(sender, &cached_sender)) {
+                cached_sender = *sender;
+                resolve_fqdn(&sender->sockaddr, sender->sockaddr_len, cached_fqdn, sizeof(cached_fqdn));
+            }
+            fqdn = cached_fqdn;
+        }
+    }
+
+    if (fqdn && *fqdn)
+        printf("%s (%s)", fqdn, ip);
+    else
+        printf("%s", ip);
+}
+
 /* PUT PING RESPONSE */
 
 static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp) {
     ASSERT_PCTX(pctx);
-    (void)pctx;
     ASSERT_RESPONSE(resp);
     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
@@ -54,26 +79,11 @@ static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio,
     if (!resp->ops.has_solicited_reply_type(resp))
         return;
 
-    const char      *ip = pio->dest.ip;
-    const char      *fqdn = *pio->dest.fqdn ? pio->dest.fqdn : NULL;
-    const size_t    icmp_msg_len = resp->icmp_message_length;
+    const netaddr_t *sender = resp->sender.sockaddr_len > 0 ? &resp->sender : pio->dest.addr;
 
-    if (!resp->ops.has_echo_reply_type(resp)) {
-        char    sender_ip[INET6_ADDRSTRLEN] = "?";
-
-        if (resp->sender.sockaddr_len > 0)
-            netaddr_to_ip(&resp->sender, sender_ip, sizeof(sender_ip));
-        printf("%zu bytes from %s: ", icmp_msg_len, sender_ip);
-        return;
-    }
-
-    if (fqdn) {
-        const char  *fmt = "%zu bytes from %s (%s): ";
-        printf(fmt, icmp_msg_len, fqdn, ip);
-    } else {
-        const char  *fmt = "%zu bytes from %s: ";
-        printf(fmt, icmp_msg_len, ip);
-    }
+    printf("%zu bytes from ", resp->icmp_message_length);
+    put_sender(pctx, pio, sender);
+    printf(": ");
 }
 
 static void put_ping_response_suffix(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req) {
@@ -128,10 +138,10 @@ void    put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *p
     const ptrdiff_t icmp_payload_size = reference_req->map.icmp.payload_end && reference_req->map.icmp.payload_start ? reference_req->map.icmp.payload_end - reference_req->map.icmp.payload_start : 0;
 
     if (pctx->config->rtf_verbose) {
-        const char  *fmt_verbose = "PING: %s (%s): %ld data bytes, id %#x = %d\n";
+        const char  *fmt_verbose = "PING %s (%s): %ld data bytes, id %#x = %d\n";
         printf(fmt_verbose, input_host, ip, icmp_payload_size, ident, ident);
     } else {
-        const char  *fmt = "PING: %s (%s): %ld data bytes\n";
+        const char  *fmt = "PING %s (%s): %ld data bytes\n";
         printf(fmt, input_host, ip, icmp_payload_size);
     }
 }
@@ -173,7 +183,7 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
     put_ping_response_suffix(pctx, pio, resp, reference_req);
 }
 
-void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const uint8_t *quoted_icmp_msg, const size_t quoted_icmp_msg_length) {
+void    put_ping_queued_icmp_error(const pingctx_t *pctx, const pingio_t *pio, const struct sock_extended_err *ee, const uint8_t *quoted_icmp_msg, const size_t quoted_icmp_msg_length) {
     ASSERT_PCTX(pctx);
     assert(ee);
     assert(quoted_icmp_msg);
@@ -183,7 +193,7 @@ void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_exte
 
     const struct sockaddr   *offender = SO_EE_OFFENDER(ee);
     const int               ai_family = ee->ee_origin == SO_EE_ORIGIN_ICMP6 ? AF_INET6 : AF_INET;
-    char                    offender_ip[INET6_ADDRSTRLEN] = "?";
+    netaddr_t               sender = {0};
     size_t                  icmp_msg_length;
 
     // The ICMP error quotes the original IP header, then our ICMP message.
@@ -193,11 +203,14 @@ void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_exte
         icmp_msg_length = ICMP6_HEADER_SIZE + IP6_HEADER_SIZE + quoted_icmp_msg_length;
 
     if (offender->sa_family == AF_INET)
-        inet_ntop(AF_INET, &((const struct sockaddr_in *)offender)->sin_addr, offender_ip, sizeof(offender_ip));
+        sender.sockaddr_len = sizeof(struct sockaddr_in);
     else if (offender->sa_family == AF_INET6)
-        inet_ntop(AF_INET6, &((const struct sockaddr_in6 *)offender)->sin6_addr, offender_ip, sizeof(offender_ip));
+        sender.sockaddr_len = sizeof(struct sockaddr_in6);
+    memcpy(&sender.sockaddr, offender, sender.sockaddr_len);
 
-    printf("%zu bytes from %s: ", icmp_msg_length, offender_ip);
+    printf("%zu bytes from ", icmp_msg_length);
+    put_sender(pctx, pio, sender.sockaddr_len > 0 ? &sender : pio->dest.addr);
+    printf(": ");
     put_icmp_error_diagnostic_msg(ai_family, ee->ee_type, ee->ee_code, ee->ee_info);
 
     // The queue only holds our ICMP message (same id/seq layout in ICMP and ICMPv6).
@@ -205,7 +218,7 @@ void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_exte
         struct icmphdr  quoted_icmphdr;
         memcpy(&quoted_icmphdr, quoted_icmp_msg, sizeof(quoted_icmphdr));
 
-        const char  *fmt = "ICMP: type %u code %u size %zu id 0x%04x seqnum 0x%04x\n";
+        const char  *fmt = "ICMP: type %u, code %u, size %zu, id 0x%04x, seq 0x%04x\n";
         printf(fmt, quoted_icmphdr.type, quoted_icmphdr.code, quoted_icmp_msg_length, ntohs(quoted_icmphdr.un.echo.id), ntohs(quoted_icmphdr.un.echo.sequence));
     }
 }
@@ -227,12 +240,12 @@ void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {
             printf(", %zu errors", pctx->state.probes.icmp_errors);
         const size_t    lost_packets = pctx->ops.get_lost_packets(pctx);
         const double    lost_packets_prct = lost_packets > 0 ? ((double)lost_packets / (double)pctx->state.probes.sent) * 100.0 : 0.0;
-        printf(", %.2f%% packet loss\n", lost_packets_prct);
+        printf(", %g%% packet loss\n", lost_packets_prct);
     }
 
-    if (pctx->ops.response_supports_embedded_timespec(pctx) && pctx->state.probes.received > 0) {
+    if (pctx->state.rtt.samples > 0) {
         const char      *fmt = "round-trip min/avg/max/stddev = %0.3f/%0.3f/%0.3f/%0.3f ms\n";
-        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.smean, pctx->state.rtt.avg, pctx->state.probes.received);
+        const double    rtt_stddev = calc_rtt_stddev(pctx->state.rtt.smean, pctx->state.rtt.avg, pctx->state.rtt.samples);
         printf(fmt, pctx->state.rtt.min, pctx->state.rtt.avg, pctx->state.rtt.max, rtt_stddev);
     }
 }

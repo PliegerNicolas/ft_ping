@@ -18,7 +18,7 @@
 
 static inline void  upsert_global_timeout_timer(struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    self->state.timers.start_time = timespec_now();
+    self->state.timers.start_time = monotonic_now();
 }
 
 static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
@@ -31,6 +31,21 @@ static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
     return timespec_expired(timespec_add(self->state.timers.start_time, ms_to_timespec(self->config->timeout_s * 1000.0)));
 }
 
+static inline double    get_remaining_global_timeout_ms(const struct pingctx_s *self) {
+    ASSERT_PCTX(self);
+    assert(timespec_cmp(self->state.timers.start_time, TIMESPEC_ZERO) > 0);
+
+    if (self->config->timeout_s == ICMP_NO_TIMEOUT)
+        return DBL_MAX;
+
+    const struct timespec   now = monotonic_now();
+    const struct timespec   expiry_time = timespec_add(self->state.timers.start_time, ms_to_timespec(self->config->timeout_s * 1000.0));
+
+    if (timespec_cmp(now, expiry_time) >= 0)
+        return 0.0;
+    return timespec_to_ms(timespec_sub(expiry_time, now));
+}
+
 /* Interval */
 
 static inline double    get_pacing_interval_s(const struct pingctx_s *self) {
@@ -39,14 +54,14 @@ static inline double    get_pacing_interval_s(const struct pingctx_s *self) {
 
 static inline void  upsert_pacing_interval_timer(struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    self->state.timers.last_sent_request_time = timespec_now();
+    self->state.timers.last_sent_request_time = monotonic_now();
 }
 
 static inline double    get_remaining_pacing_interval_ms(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
     assert(timespec_cmp(self->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
 
-    const struct timespec   now = timespec_now();
+    const struct timespec   now = monotonic_now();
     const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.last_sent_request_time, ms_to_timespec(get_pacing_interval_s(self) * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
@@ -78,7 +93,7 @@ static inline double    get_remaining_linger_period_ms(const struct pingctx_s *s
     ASSERT_PCTX(self);
     assert(timespec_cmp(self->state.timers.linger_start_time, TIMESPEC_ZERO) > 0);
 
-    const struct timespec   now = timespec_now();
+    const struct timespec   now = monotonic_now();
     const struct timespec   current_interval_expiry_time = timespec_add(self->state.timers.linger_start_time, ms_to_timespec(self->config->linger_s * 1000.0));
 
     if (timespec_cmp(now, current_interval_expiry_time) >= 0)
@@ -107,9 +122,10 @@ static inline bool  has_sent_all_expected_requests(const struct pingctx_s *self)
     return self->config->count != ICMP_INFINITE_MAX_PROBES && self->state.probes.sent >= self->config->count;
 }
 
+/** @note ICMP errors answer probes too: no reply will follow them. */
 static inline bool  has_received_all_expected_responses(const struct pingctx_s *self) {
     ASSERT_PCTX(self);
-    return self->config->count != ICMP_INFINITE_MAX_PROBES && self->state.probes.received >= self->config->count;
+    return self->config->count != ICMP_INFINITE_MAX_PROBES && self->state.probes.received + self->state.probes.icmp_errors >= self->config->count;
 }
 
 static inline bool  has_sent_at_least_one_request(const struct pingctx_s *self) {
@@ -140,10 +156,11 @@ static inline void  upsert_rtt_stddev(struct pingctx_s *self, const resp_t *resp
         return;
 
     const double    rtt = timespec_to_ms(timespec_sub(resp->timers.rcvd_time, resp->timers.sent_time));
+    self->state.rtt.samples++;
     self->state.rtt.min = MIN(self->state.rtt.min, rtt);
     self->state.rtt.max = MAX(self->state.rtt.max, rtt);
-    self->state.rtt.avg = calc_cumulative_rtt_avg(self->state.rtt.avg, rtt, self->state.probes.received);
-    self->state.rtt.smean = calc_cumulative_rtt_smean(self->state.rtt.smean, rtt, self->state.probes.received);
+    self->state.rtt.avg = calc_cumulative_rtt_avg(self->state.rtt.avg, rtt, self->state.rtt.samples);
+    self->state.rtt.smean = calc_cumulative_rtt_smean(self->state.rtt.smean, rtt, self->state.rtt.samples);
 }
 
 static inline size_t    get_lost_packets(const struct pingctx_s *self) {
@@ -163,6 +180,7 @@ pingctx_t   new_ping_context(const struct config_s *cfg) {
         .ident = getpid() & 0xFFFF,
         .state.rtt = {
             .last_received = 0,
+            .samples = 0,
             .min = DBL_MAX,
             .max = DBL_MIN,
             .avg = 0.0,
@@ -172,6 +190,7 @@ pingctx_t   new_ping_context(const struct config_s *cfg) {
             /* Timeout */
             .upsert_global_timeout_timer = upsert_global_timeout_timer,
             .has_global_timeout_elapsed = has_global_timeout_elapsed,
+            .get_remaining_global_timeout_ms = get_remaining_global_timeout_ms,
             /* Interval/Pacing */
             .upsert_pacing_interval_timer = upsert_pacing_interval_timer,
             .get_remaining_pacing_interval_ms = get_remaining_pacing_interval_ms,

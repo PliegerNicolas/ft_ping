@@ -29,19 +29,9 @@ const char  *parse_double(const char *s, double *out) {
     if (s == endptr || *endptr != '\0')
         return (errno = EINVAL), endptr;
 
-    if (errno == ERANGE) {
-        if (value == HUGE_VAL)
-            *out = HUGE_VAL;
-        else if (value == -HUGE_VAL)
-            *out = -HUGE_VAL;
-        else if (value != 0.0 && value > 0.0 && value < DBL_MIN)
-            *out = DBL_MIN;
-        else if (value != 0.0 && value < 0.0 && value > -DBL_MIN)
-            *out = -DBL_MIN;
-        return endptr;
-    }
-
     *out = value;
+    if (errno == ERANGE) // HUGE_VAL on overflow, a value next to 0 on underflow.
+        return endptr;
     return NULL;
 }
 

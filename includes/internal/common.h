@@ -265,6 +265,7 @@ void            dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_le
 /* utils/time.c */
 
 struct timespec timespec_now(void);
+struct timespec monotonic_now(void);
 double          timespec_to_ms(struct timespec ts);
 struct timespec ms_to_timespec(const double ms);
 struct timespec timespec_add(struct timespec left_operand, struct timespec right_operand);

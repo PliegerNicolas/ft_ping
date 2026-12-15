@@ -96,14 +96,14 @@ static char *pick_icmp6_error_diagnostic_msg(const int type, const int code) {
     }
 }
 
-static void put_inline_title(const char *name, const unsigned int total_len, const bool last) {
-    assert(name);
+/** @return The IPv4 header's own total length: routers often quote only part of the packet. */
+static size_t   get_ip_total_length(const uint8_t *iphdr, const ipXhdr_t *parsed_iphdr) {
+    if (parsed_iphdr->version != V4)
+        return parsed_iphdr->base_length + parsed_iphdr->options_length + parsed_iphdr->payload_length;
 
-    const unsigned int  name_len = strlen(name);
-
-    if (total_len < name_len)
-        return;
-    printf("%*s%s", total_len, name, last ? "\n" : " ");
+    uint16_t    tot_len;
+    memcpy(&tot_len, iphdr + offsetof(struct iphdr, tot_len), sizeof(tot_len));
+    return ntohs(tot_len);
 }
 
 /* * ============================== EXTERNAL ============================== * */
@@ -143,43 +143,19 @@ void    dump_icmp_error_src_iphdr(const resp_t *resp) {
     netaddr_to_ip(&src_iphdr.src, src_ip_str, sizeof(src_ip_str));
     netaddr_to_ip(&src_iphdr.dest, dst_ip_str, sizeof(dst_ip_str));
 
-    printf("IP Hdr Dump:\n");
-    putchar(' '); dump_buffer_as_hex(resp->map.icmp.error_payload.src_iphdr, src_iphdr.base_length + src_iphdr.options_length, 2);
+    const uint8_t   *options = resp->map.icmp.error_payload.src_iphdr + src_iphdr.base_length;
 
-    const struct {
-        char    *name;
-        int     length;
-    } iphdr_dump_fields[] = {
-        { "Vr",   2 },
-        { "HL",   2 },
-        { "TOS",  3 },
-        { "Len",  3 },
-        { "ID",   5 },
-        { "Flg",  5 },
-        { "Off",  4 },
-        { "TTL",  3 },
-        { "Pro",  3 },
-        { "Cks",  3 },
-        { "Src",  15 },
-        { "Dst",  15 },
-        // { "Data", 8 }, // Should include iphdr extended_options
-    };
-
-    for (size_t i = 0; i < sizeof(iphdr_dump_fields) / sizeof(iphdr_dump_fields[0]); ++i)
-        put_inline_title(iphdr_dump_fields[i].name, iphdr_dump_fields[i].length, i == (sizeof(iphdr_dump_fields) / sizeof(iphdr_dump_fields[0]) - 1));
-
-    printf("%*u ", iphdr_dump_fields[0].length, src_iphdr.version);
-    printf("%*zu ", iphdr_dump_fields[1].length, (src_iphdr.base_length + src_iphdr.options_length) / 4);
-    printf("%0*u ", iphdr_dump_fields[2].length, src_iphdr.type_of_service);
-    printf("%0*zu ", iphdr_dump_fields[3].length, src_iphdr.base_length + src_iphdr.options_length + src_iphdr.payload_length); // Len ?
-    printf("%0*u ", iphdr_dump_fields[4].length, src_iphdr.id); // Ident
-    printf("%*u ", iphdr_dump_fields[5].length, src_iphdr.flags); // Flg ?
-    printf("%0*u ", iphdr_dump_fields[6].length, src_iphdr.fragmentation_offset); // Off ?
-    printf("%0*u ", iphdr_dump_fields[7].length, src_iphdr.hop_limit);
-    printf("%0*u ", iphdr_dump_fields[8].length, src_iphdr.protocol);
-    printf("%*u ", iphdr_dump_fields[9].length, ntohs(src_iphdr.checksum)); // Checksum
-    printf("%*s ", iphdr_dump_fields[10].length, src_ip_str);
-    printf("%*s ", iphdr_dump_fields[11].length, dst_ip_str);
+    printf("IP Hdr Dump:\n ");
+    dump_buffer_as_hex(resp->map.icmp.error_payload.src_iphdr, src_iphdr.base_length, 2);
+    printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src\tDst\tData\n");
+    printf(" %1x  %1zx  %02x", src_iphdr.version, (src_iphdr.base_length + src_iphdr.options_length) / 4, src_iphdr.type_of_service);
+    printf(" %04zx %04x", get_ip_total_length(resp->map.icmp.error_payload.src_iphdr, &src_iphdr), src_iphdr.id);
+    printf("   %1x %04x", src_iphdr.flags, src_iphdr.fragmentation_offset);
+    printf("  %02x  %02x %04x", src_iphdr.hop_limit, src_iphdr.protocol, ntohs(src_iphdr.checksum));
+    printf(" %s ", src_ip_str);
+    printf(" %s ", dst_ip_str);
+    for (size_t i = 0; i < src_iphdr.options_length; ++i)
+        printf("%02x", options[i]);
     putchar('\n');
 }
 
@@ -193,6 +169,6 @@ void    dump_icmp_error_src_icmphdr(const resp_t *resp) {
     const size_t        embedded_src_icmp_message_length = resp->map.icmp.payload_end - resp->map.icmp.error_payload.src_icmphdr;
     const icmpXhdr_t    icmphdr = resp->ops.parse_icmphdr(resp->map.icmp.error_payload.src_icmphdr, embedded_src_icmp_message_length);
 
-    const char  *fmt = "ICMP: type %u code %u size %zu id 0x%04x seqnum 0x%04x\n";
+    const char  *fmt = "ICMP: type %u, code %u, size %zu, id 0x%04x, seq 0x%04x\n";
     printf(fmt, icmphdr.type, icmphdr.code, embedded_src_icmp_message_length, icmphdr.id, icmphdr.seqnum); // Check if correct length
 }

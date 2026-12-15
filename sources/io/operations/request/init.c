@@ -140,7 +140,9 @@ static ssize_t   set_request_icmpVx_payload_pattern(struct request_s *self, uint
         return -1;
 
     uint8_t *payload_pattern_start = buffer_cursor;
-    
+
+    if (payload_pattern_start == self->map.icmp.payload_end)
+        return 0; // No room left for a pattern (e.g. `-s 0`, `-s 16`).
     if (!in_request_icmp_payload_bounds(self, payload_pattern_start, 0))
         return -1;
     

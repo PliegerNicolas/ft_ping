@@ -37,6 +37,13 @@ static bool is_target_ip(const netaddr_t *addr, const netaddr_t *target) {
     }
 }
 
+/** Raw sockets also see the errors about other programs' traffic (e.g. UDP to the same host). */
+static bool is_echo_request(const ipXhdr_t *iphdr, const icmpXhdr_t *icmphdr) {
+    if (iphdr->version == V4)
+        return iphdr->protocol == IPPROTO_ICMP && icmphdr->type == ICMP_ECHO;
+    return iphdr->protocol == IPPROTO_ICMPV6 && icmphdr->type == ICMP6_ECHO_REQUEST;
+}
+
 static solicitation_t   is_solicited_icmpVx_response(const struct response_s *self, const req_t *reference_req, const pingio_t *pio) {
     ASSERT_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
@@ -60,7 +67,7 @@ static solicitation_t   is_solicited_icmpVx_response(const struct response_s *se
             const size_t        embedded_ip_packet_length = self->map.icmp.payload_end - self->map.icmp.error_payload.src_iphdr;
             const ipXhdr_t      embedded_iphdr = self->ops.parse_iphdr(self->map.icmp.error_payload.src_iphdr, embedded_ip_packet_length);
 
-            if (!is_target_ip(&embedded_iphdr.dest, pio->dest.addr))
+            if (!is_target_ip(&embedded_iphdr.dest, pio->dest.addr) || !is_echo_request(&embedded_iphdr, &embedded_icmphdr))
                 return IS_UNSOLICITED;
 
             if (pio->ops.uses_icmp_unprivileged_dgram_socket(pio)) // With unprivileged dgram ICMP sockets, the kernel can overwritte the ident so we cannot reliably verify it.

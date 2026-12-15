@@ -19,9 +19,17 @@
 /* * ============================== EXTERNAL ============================== * */
 
 /** @note This function returns a `CLOCK_REALTIME` based `struct timespec`. */
+/** @note Wall clock: comparable with the kernel's `SO_TIMESTAMPNS`, so only for RTTs. */
 struct timespec timespec_now() {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
+    return ts;
+}
+
+/** @note Unaffected by clock changes: for deadlines. */
+struct timespec monotonic_now() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts;
 }
 
@@ -72,5 +80,5 @@ int timespec_cmp(struct timespec left_operand, struct timespec right_operand) {
 }
 
 bool    timespec_expired(const struct timespec expiry_time) {
-    return timespec_cmp(timespec_now(), expiry_time) >= 0;
+    return timespec_cmp(monotonic_now(), expiry_time) >= 0;
 }

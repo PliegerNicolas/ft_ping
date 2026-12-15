@@ -76,7 +76,7 @@ void    dump_buffer_as_hex(const uint8_t *buffer, const size_t buffer_len, const
 
     for (size_t i = 0; i < buffer_len; i++) {
         printf("%02x", buffer[i]);
-        if (group_size && (i + 1) % group_size == 0 && (i + 1) < buffer_len)
+        if (group_size && (i + 1) % group_size == 0)
             printf(" ");
     }
     printf("\n");

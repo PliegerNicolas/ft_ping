@@ -72,6 +72,7 @@ typedef struct pingctx_s {
         } timers;
         struct {
             int     last_received;
+            size_t  samples;
             double  min;
             double  max;
             double  avg;
@@ -82,6 +83,7 @@ typedef struct pingctx_s {
         /* Timeout */
         void    (*upsert_global_timeout_timer)(struct pingctx_s *self);
         bool    (*has_global_timeout_elapsed)(const struct pingctx_s *self);
+        double  (*get_remaining_global_timeout_ms)(const struct pingctx_s *self);
         /* Interval/Pacing */
         void    (*upsert_pacing_interval_timer)(struct pingctx_s *self);
         double  (*get_remaining_pacing_interval_ms)(const struct pingctx_s *self);

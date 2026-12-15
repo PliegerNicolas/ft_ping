@@ -17,12 +17,12 @@
 /* BASE SANITY CHECK */
 
 static inline bool  has_all_mandatory_fields(const struct response_s *self) {
-    ASSERT_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
     return self->buffer && self->map.icmp.header;
 }
 
 static inline bool  has_valid_lengths(const struct response_s *self) {
-    ASSERT_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
 
     if (self->icmp_message_length < ICMP_MIN_MESSAGE_SIZE || self->icmp_message_length > ICMP_MAX_MESSAGE_SIZE)
         return false;
@@ -41,14 +41,13 @@ static inline bool  has_valid_lengths(const struct response_s *self) {
 }
 
 static inline bool  has_payload(const struct response_s *self) {
-    ASSERT_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
     return self->map.icmp.payload_start && self->map.icmp.payload_end && (self->map.icmp.payload_end > self->map.icmp.payload_start);
 }
 
+/** @note Runs on untrusted packets: it checks, never asserts. */
 static validity_t   is_well_formed_base_response(const struct response_s *self) {
-    ASSERT_RESPONSE(self);
-    assert(has_all_mandatory_fields(self));
-    assert(has_valid_lengths(self));
+    ASSERT_BASE_RESPONSE(self);
 
     if (!has_all_mandatory_fields(self))
         return IS_MAL_FORMED;
@@ -171,7 +170,7 @@ static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s 
 
 /** @note `self->ops.process` ensures that each set `ptr` is within bounds and references a valid memory region for the intended data. */
 validity_t  is_well_formed_ipVx_response(const struct response_s *self, const req_t *reference_req) {
-    ASSERT_RESPONSE(self);
+    ASSERT_BASE_RESPONSE(self);
     ASSERT_REQUEST(reference_req);
 
     validity_t  validity;

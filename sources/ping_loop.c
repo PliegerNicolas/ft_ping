@@ -22,8 +22,9 @@ static inline bool  poll_error_on_socket(const int poll_revents) {
     return (poll_revents & (POLLERR));
 }
 
-static int  to_poll_timeout_ms(const double ms) {
-    return ms >= INT_MAX ? INT_MAX : CEIL(ms);
+static int  to_poll_timeout_ms(const pingctx_t *pctx, const double ms) {
+    const double    capped_ms = MIN(ms, pctx->ops.get_remaining_global_timeout_ms(pctx));
+    return capped_ms >= INT_MAX ? INT_MAX : CEIL(capped_ms);
 }
 
 static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *reference_req, resp_t *resp) {
@@ -47,7 +48,15 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     if (rcvd_bytes_or_error < 0) {
         if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
             return true; // A signal, or nothing left to read after poll(): try again.
-        return ping_error(0, errno, "recvmsg failed"), false;
+
+        // An ICMP error that arrived after poll() makes recvmsg() fail: it waits in the error queue.
+        const int   recv_errno = errno;
+        const int   handled_errors = receive_icmp_error_queue(pctx, pio);
+        if (handled_errors > 0)
+            return true;
+        if (handled_errors == 0)
+            ping_error(0, recv_errno, "recvmsg failed");
+        return false;
     }
 
     const struct timespec   fallback_rcvd_time = timespec_now();
@@ -62,8 +71,12 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     resp->sender = sender;
 
     const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
-    if (validity == IS_CORRUPTED)
-        return (pctx->state.probes.corruptions++), true;
+    if (validity == IS_CORRUPTED) {
+        // Raw sockets see every ICMP packet of the host.
+        if (is_same_ip(&sender, pio->dest.addr))
+            pctx->state.probes.corruptions++;
+        return true;
+    }
     else if (validity == IS_MAL_FORMED)
         return true;
 
@@ -135,23 +148,25 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
     if (!send_next_request(pctx, pio, req))
         return false;
 
+    // Drains the socket before the next send, even with no interval left (-i 0, flood): else replies pile up and get dropped.
     while (true) {
         if (is_interrupted() || pctx->ops.has_global_timeout_elapsed(pctx))
             break;
-        if (pctx->ops.has_pacing_interval_elapsed(pctx) || pctx->ops.has_received_all_expected_responses(pctx))
+        if (pctx->ops.has_received_all_expected_responses(pctx))
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_pacing_interval_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx, pctx->ops.get_remaining_pacing_interval_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
         if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)
             return false;
-        if (!poll_data_on_socket(pollset.revents))
-            continue;
-
-        if (!process_rcvd_ip_packet(pctx, pio, req, resp))
+        const bool  has_data = poll_data_on_socket(pollset.revents);
+        if (has_data && !process_rcvd_ip_packet(pctx, pio, req, resp))
             return false;
+
+        if (!has_data && pctx->ops.has_pacing_interval_elapsed(pctx))
+            break;
     }
 
     return true;
@@ -173,13 +188,13 @@ static bool process_linger_period(pingctx_t * pctx, pingio_t *pio, const req_t *
     pctx->ops.upsert_linger_period_timer(pctx);
 
     while (true) {
-        if (is_interrupted())
+        if (is_interrupted() || pctx->ops.has_global_timeout_elapsed(pctx))
             break;
         if (pctx->ops.has_linger_period_elapsed(pctx) || pctx->ops.has_received_all_expected_responses(pctx))
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_linger_period_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx, pctx->ops.get_remaining_linger_period_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
         if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)
@@ -224,7 +239,8 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio) {
     // printf("ai_protocol: %d\n", pio->socket->ai_protocol);
     // printf("ai_socktype: %d\n", pio->socket->ai_socktype);
 
-    req.ops.init(&req, pctx);
+    if (!req.ops.init(&req, pctx))
+        return ping_error(0, 0, "Failed request initialization."), exit_ping_loop(EC_ERROR, &req, &resp);
     put_ping_initialization_message(pctx, pio, &req);
     pctx->ops.upsert_global_timeout_timer(pctx);
 

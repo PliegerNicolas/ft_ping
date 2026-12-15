@@ -58,12 +58,20 @@ static void put_option_description(const char *description) {
         if (chars_to_write == OPT_DESCRIPTION_COL_WIDTH)
             chars_to_write = find_start_of_prev_word(description, chars_to_write, MAX_WORD_WRAP_LOOKAHEAD);
 
+        int printed_chars = chars_to_write;
+        while (printed_chars > 0 && description[printed_chars - 1] == ' ')
+            printed_chars--;
+
         if (unwrapping)
             printf("%*s", SHORT_OPT_COL_WIDTH + LONG_OPT_COL_WIDTH, "");
-        printf("%-.*s\n", chars_to_write, description);
+        printf("%-.*s\n", printed_chars, description);
 
         description += chars_to_write;
         desc_len -= chars_to_write;
+        while (desc_len > 0 && *description == ' ') {
+            description++;
+            desc_len--;
+        }
         unwrapping = true;
     }
 }
@@ -83,7 +91,7 @@ static char *help_intro =
     "Usage: ft_ping [OPTION...] HOST ...\n"
     "Send ICMP ECHO_REQUEST packets to network hosts.\n";
 static char *help_outro =
-    "Any long option specificities apply also to it's corresponding short option(s).\n"
+    "Any long option specificities apply also to its corresponding short option(s).\n"
     "Options marked with (root only) are available only to superuser.\n";
 
 void    put_help() {

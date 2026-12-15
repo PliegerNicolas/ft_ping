@@ -253,7 +253,7 @@ static ssize_t  set_request_icmpV6_error_payload(struct response_s *self) {
         return -1;
 
     const size_t    assumed_icmp_payload_size = (size_t)(self->map.icmp.payload_end - self->map.icmp.payload_start);
-    const size_t    min_required_payload_size = sizeof(struct iphdr) + sizeof(struct icmphdr);
+    const size_t    min_required_payload_size = sizeof(struct ip6_hdr) + sizeof(struct icmp6_hdr);
 
     if (assumed_icmp_payload_size < min_required_payload_size)
         return 0; // If it doesn't match, it's probably a valid ICMP request or an ignored ICMP type.
