@@ -95,6 +95,8 @@ int set_cfg_preload(struct config_s *cfg, const char *val) {
 
     if (parse_int_in_range(val, 0, INT_MAX, &parsed) < 0)
         return -1;
+    if (getuid() != 0 && parsed > ICMP_MAX_USER_PRELOAD)
+        ping_error(EC_ERROR, 0, "cannot set preload to value greater than %d: %d", ICMP_MAX_USER_PRELOAD, parsed);
     cfg->preload = parsed;
     return 0;
 }
@@ -236,6 +238,8 @@ int set_cfg_ipv6(struct config_s *cfg, const char *val) {
 int set_cfg_flood(struct config_s *cfg, const char *val) {
     assert(cfg);
     (void)val;
+    if (getuid() != 0)
+        ping_error(EC_ERROR, 0, "cannot flood; minimal interval allowed for user is %dms", (int)(ICMP_MIN_USER_INTERVAL_S * 1000));
     if (cfg->rtf_interval)
         return ping_error(0, 0, "-f and -i incompatible options"), -1;
     cfg->rtf_flood = true;

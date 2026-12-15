@@ -76,7 +76,7 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio);
 
 /* ping_address.c */
 struct addrinfo build_icmp_addrinfo_hints(const struct config_s *cfg);
-bool            is_address_routable(const netaddr_t *addr);
+int             probe_route(const netaddr_t *dest);
 
 /* io/error_queue.c */
 int             receive_icmp_error_queue(pingctx_t *pctx, const pingio_t *pio);

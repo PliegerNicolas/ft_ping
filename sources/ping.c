@@ -25,10 +25,7 @@ void    init_address_info_list(const struct config_s *cfg, struct addrinfo **ai_
     if (gai_status != 0) {
         if (*ai_list)
             freeaddrinfo(*ai_list);
-        if (DEBUG)
-            ping_error(EC_ERROR, 0, "%s: %s", cfg->host_operand, gai_strerror(gai_status));
-        else
-            ping_error(EC_ERROR, 0, "unknown host");
+        ping_error(EC_ERROR, 0, "%s: %s", cfg->host_operand, gai_strerror(gai_status));
     }
 }
 
@@ -55,14 +52,20 @@ exit_codes_t    ping(const struct config_s *cfg) {
     struct addrinfo *ai_list = NULL;
     init_address_info_list(cfg, &ai_list);
 
-    sock_t      socket = {0};
+    sock_t      socket = { .fd = -1 };
     netaddr_t   dest_addr = {0};
+    int         route_errno = 0;
 
     for (struct addrinfo *ai = ai_list; ai; ai = ai->ai_next) {
         memcpy(&dest_addr.sockaddr, ai->ai_addr, ai->ai_addrlen);
         dest_addr.sockaddr_len = ai->ai_addrlen;
 
-        if (!is_address_routable(&dest_addr)) {
+        route_errno = probe_route(&dest_addr);
+        if (route_errno == EACCES) {
+            freeaddrinfo(ai_list);
+            ping_error(EC_ERROR, 0, "broadcast pings are not supported. If not a broadcast, check your local firewall rules");
+        }
+        if (route_errno != 0) {
             memset(&dest_addr, 0, sizeof(dest_addr));
             continue;
         }
@@ -72,9 +75,12 @@ exit_codes_t    ping(const struct config_s *cfg) {
             break;
     }
 
+    const int   socket_errno = errno;
     freeaddrinfo(ai_list);
-    if (socket.fd < 3)
-        ping_error(EC_NO_REPLY, 0, "unknown host");
+    if (route_errno != 0)
+        ping_error(EC_ERROR, route_errno, "connect");
+    if (socket.fd < 0)
+        ping_error(EC_ERROR, socket_errno, "socket");
 
     // The size limit depends on the IP version, only known once the host is resolved.
     if (cfg->size > get_max_payload_size(dest_addr.sockaddr.ss_family)) {

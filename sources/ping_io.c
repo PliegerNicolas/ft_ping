@@ -134,16 +134,6 @@ pingio_t    *del_ping_io(pingio_t *pio) {
     pio->recv_buffer = NULL;
     pio->recv_buffer_length = 0;
 
-    if (pio->ctrl_buffer)
-        free(pio->ctrl_buffer);
-    pio->ctrl_buffer = NULL;
-    pio->ctrl_buffer_length = 0;
-
-    if (pio->rcvd_bitmap)
-        free(pio->rcvd_bitmap);
-    pio->rcvd_bitmap = NULL;
-    pio->rcvd_bitmap_length = 0;
-
     memset(pio, 0, sizeof(*pio));
     return pio;
 }
@@ -162,18 +152,8 @@ pingio_t    new_ping_io(const sock_t *socket) {
         return (errno = ENOMEM), *del_ping_io(&pio);
     pio.recv_buffer_length = recv_buffer_size;
 
-    const size_t    ctrl_buffer_size = ICMP_MSG_CONTROL_SIZE;
-    pio.ctrl_buffer = malloc(ctrl_buffer_size * sizeof(*pio.ctrl_buffer));
-    if (!pio.ctrl_buffer)
-        return (errno = ENOMEM), *del_ping_io(&pio);
-    pio.ctrl_buffer_length = ctrl_buffer_size;
-
-    const size_t    rcvd_bitmap_size = RCVD_BITMAP_SIZE;
-    pio.rcvd_bitmap = malloc(rcvd_bitmap_size * sizeof(*pio.rcvd_bitmap));
-    if (!pio.rcvd_bitmap)
-        return (errno = ENOMEM), *del_ping_io(&pio);
-    pio.rcvd_bitmap_length = rcvd_bitmap_size;
-    memset(pio.rcvd_bitmap, 0, rcvd_bitmap_size * sizeof(*pio.rcvd_bitmap));
+    pio.ctrl_buffer_length = sizeof(pio.ctrl_buffer);
+    pio.rcvd_bitmap_length = RCVD_BITMAP_SIZE;
 
     return pio;
 }

@@ -80,9 +80,6 @@ bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) 
             // Enable receiving TTL/Hop Limit of incoming packets, when possible.
             if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVTTL, &(int){1}, sizeof(int)) < 0)
                 return false;
-            // Disallow fragmentation
-            if (setsockopt(sock->fd, IPPROTO_IP, IP_MTU_DISCOVER, &(int){IP_PMTUDISC_DO}, sizeof(int)) < 0)
-                return false;
             break;
         case AF_INET6:
             // Raw sockets receive ICMPv6 errors as packets: the error queue is for DGRAM only.

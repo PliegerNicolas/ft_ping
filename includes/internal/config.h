@@ -62,6 +62,7 @@
 
 # define ICMP_MIN_LINGER_S (1)
 # define ICMP_MIN_USER_INTERVAL_S (0.2) // Applies when not run by root.
+# define ICMP_MAX_USER_PRELOAD (3) // Applies when not run by root.
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */

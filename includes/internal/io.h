@@ -77,10 +77,8 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((pio)->recv_buffer); \
     assert((pio)->recv_buffer_length == IP_MAX_PACKET_SIZE); \
     /* Ctrl Buffer */ \
-    assert((pio)->ctrl_buffer); \
     assert((pio)->ctrl_buffer_length == ICMP_MSG_CONTROL_SIZE); \
     /* Rcvd Bitmap */ \
-    assert((pio)->rcvd_bitmap); \
     assert((pio)->rcvd_bitmap_length == RCVD_BITMAP_SIZE); \
     /* Operations */ \
     assert((pio)->ops.init); \
@@ -263,10 +261,10 @@ typedef struct pingio_s {
     ippkt_t                 *recv_buffer;
     size_t                  recv_buffer_length;
 
-    rcvd_bitmap_elem_t      *rcvd_bitmap; //[RCVD_BITMAP_SIZE];
+    rcvd_bitmap_elem_t      rcvd_bitmap[RCVD_BITMAP_SIZE];
     size_t                  rcvd_bitmap_length;
 
-    uint16_t                *ctrl_buffer; //[ICMP_MSG_CONTROL_SIZE];
+    _Alignas(struct cmsghdr) uint8_t    ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
     size_t                  ctrl_buffer_length;
 
     const sock_t            *socket;

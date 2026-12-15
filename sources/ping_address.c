@@ -90,15 +90,21 @@ struct addrinfo build_icmp_addrinfo_hints(const struct config_s *cfg) {
     };
 }
 
-bool    is_address_routable(const netaddr_t *dest) {
+/**
+ * @return 0, or the `connect()` error that makes `dest` unusable:
+ * `ENETUNREACH`/`EHOSTUNREACH`, or `EACCES` for a broadcast address (no `SO_BROADCAST`).
+*/
+int probe_route(const netaddr_t *dest) {
     assert(dest && dest->sockaddr_len > 0);
 
-    int probe_fd = socket(dest->sockaddr.ss_family, SOCK_DGRAM, 0);
+    const int   probe_fd = socket(dest->sockaddr.ss_family, SOCK_DGRAM, 0);
     if (probe_fd < 0)
-        return false;
+        return 0; // Can't probe: let the ICMP socket report the problem.
 
-    if (connect(probe_fd, (const struct sockaddr *)&dest->sockaddr, dest->sockaddr_len) < 0)
-        if (errno == ENETUNREACH || errno == EHOSTUNREACH)
-            return close(probe_fd), false;
-    return close(probe_fd), true;
+    int route_errno = 0;
+    if (connect(probe_fd, (const struct sockaddr *)&dest->sockaddr, dest->sockaddr_len) < 0
+        && (errno == ENETUNREACH || errno == EHOSTUNREACH || errno == EACCES))
+        route_errno = errno;
+    close(probe_fd);
+    return route_errno;
 }
