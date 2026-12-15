@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/01 10:33:21 by nplieger          #+#    #+#             */
-/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 01:09:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -43,6 +43,8 @@ typedef struct pingctx_s pingctx_t;
 # include <unistd.h>
 # include <grp.h>
 # include <ctype.h>
+# include <arpa/inet.h>
+# include <linux/errqueue.h>
 
 /* Third-party headers */
 
@@ -76,6 +78,9 @@ exit_codes_t    ping_loop(pingctx_t *pctx, pingio_t *pio);
 struct addrinfo build_icmp_addrinfo_hints(const struct config_s *cfg);
 bool            is_address_routable(const netaddr_t *addr);
 
+/* io/error_queue.c */
+int             receive_icmp_error_queue(pingctx_t *pctx, const pingio_t *pio);
+
 /* io/socket.c */
 sock_t          build_icmp_socket(const int ai_family);
 bool            set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock);
@@ -94,8 +99,10 @@ void            put_version(void);
 void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
 void            put_ping_request(const pingctx_t *pctx);
 void            put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req);
+void            put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const size_t quoted_icmp_msg_length);
 void            put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio);
 char            *pick_icmp_error_diagnostic_msg(const resp_t *resp);
+char            *pick_icmp_error_diagnostic_msg_by_type(const int ai_family, const int type, const int code);
 void            dump_icmp_error_src_iphdr(const resp_t *resp);
 void            dump_icmp_error_src_icmphdr(const resp_t *resp);
 

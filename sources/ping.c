@@ -32,6 +32,10 @@ void    init_address_info_list(const struct config_s *cfg, struct addrinfo **ai_
     }
 }
 
+static size_t  get_max_payload_size(const int family) {
+    return family == AF_INET6 ? ICMP6_MAX_PAYLOAD_SIZE : ICMP4_MAX_PAYLOAD_SIZE;
+}
+
 static exit_codes_t exit_ping(const exit_codes_t ecode, sock_t *socket, pingio_t *pio) {
     if (socket && socket->fd >= 0)
         close(socket->fd);
@@ -71,7 +75,13 @@ exit_codes_t    ping(const struct config_s *cfg) {
     freeaddrinfo(ai_list);
     if (socket.fd < 3)
         ping_error(EC_NO_REPLY, 0, "unknown host");
-    
+
+    // The size limit depends on the IP version, only known once the host is resolved.
+    if (cfg->size > get_max_payload_size(dest_addr.sockaddr.ss_family)) {
+        close(socket.fd);
+        ping_error(EXIT_FAILURE, 0, "option value too big: %u", cfg->size);
+    }
+
     if (!set_icmp_socket_options(cfg, &socket)) {
         close(socket.fd);
         ping_error(EC_ERROR, errno, "setsockopt failed");

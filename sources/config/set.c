@@ -39,6 +39,9 @@ static int  parse_double_in_range(const char *s, const double min, const double 
     if (errno == EINVAL)
         return ping_error(0, 0, "invalid value (`%s' near `%s')", s, invalid_substr), -1;
 
+    if (isnan(*out)) // NaN fails every comparison below.
+        return ping_error(0, 0, "invalid value (`%s' near `%s')", s, s), -1;
+
     if ((errno == ERANGE && *out == -HUGE_VAL) || *out < min)
         return ping_error(0, 0, "option value too small: %s", s), -1;
 
@@ -119,12 +122,7 @@ int set_cfg_timeout(struct config_s *cfg, const char *val) {
 
 int set_cfg_linger(struct config_s *cfg, const char *val) {
     assert(cfg);
-    int parsed;
-
-    if (parse_int_in_range(val, ICMP_MIN_LINGER_S, INT_MAX, &parsed) < 0)
-        return -1;
-    cfg->linger_s = MIN(parsed, ICMP_MAX_LINGER_S);
-    return 0;
+    return parse_int_in_range(val, ICMP_MIN_LINGER_S, INT_MAX, &cfg->linger_s);
 }
 
 // `config_s.interval_s`
@@ -133,9 +131,14 @@ int set_cfg_interval(struct config_s *cfg, const char *val) {
     assert(cfg);
     double  parsed;
 
-    if (parse_double_in_range(val, 0.0, HUGE_VAL, &parsed) < 0)
+    if (parse_double_in_range(val, 0.0, INT_MAX, &parsed) < 0)
         return -1;
-    cfg->interval_s = MAX(parsed, ICMP_MIN_INTERVAL_S);
+    if (getuid() != 0 && parsed < ICMP_MIN_USER_INTERVAL_S)
+        return ping_error(0, 0, "option value too small: %s", val), -1;
+    if (cfg->rtf_flood)
+        return ping_error(0, 0, "-f and -i incompatible options"), -1;
+    cfg->interval_s = parsed;
+    cfg->rtf_interval = true;
     return 0;
 }
 
@@ -233,6 +236,8 @@ int set_cfg_ipv6(struct config_s *cfg, const char *val) {
 int set_cfg_flood(struct config_s *cfg, const char *val) {
     assert(cfg);
     (void)val;
+    if (cfg->rtf_interval)
+        return ping_error(0, 0, "-f and -i incompatible options"), -1;
     cfg->rtf_flood = true;
     return 0;
 }

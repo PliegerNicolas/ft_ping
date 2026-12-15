@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/22 10:31:08 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 15:35:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 01:09:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,6 +105,14 @@ static void put_inline_title(const char *name, const unsigned int total_len, con
 /* * ============================== EXTERNAL ============================== * */
 
 /* DIAGNOSTICS */
+
+char    *pick_icmp_error_diagnostic_msg_by_type(const int ai_family, const int type, const int code) {
+    if (ai_family == AF_INET)
+        return pick_icmp4_error_diagnostic_msg(type, code);
+    else if (ai_family == AF_INET6)
+        return pick_icmp6_error_diagnostic_msg(type, code);
+    return "Internal Error";
+}
 
 char    *pick_icmp_error_diagnostic_msg(const resp_t *resp) {
     ASSERT_RESPONSE(resp);

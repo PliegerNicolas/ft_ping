@@ -34,7 +34,7 @@ static inline bool  has_global_timeout_elapsed(const struct pingctx_s *self) {
 /* Interval */
 
 static inline double    get_pacing_interval_s(const struct pingctx_s *self) {
-    return self->config->rtf_flood ? ICMP_MIN_INTERVAL_S : self->config->interval_s;
+    return self->config->rtf_flood ? ICMP_FLOOD_INTERVAL_S : self->config->interval_s;
 }
 
 static inline void  upsert_pacing_interval_timer(struct pingctx_s *self) {

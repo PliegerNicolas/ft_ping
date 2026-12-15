@@ -62,6 +62,7 @@ SOURCES_FILE_NAMES  := main.c \
                        signal.c \
                        privileges.c \
                        io/socket.c \
+                       io/error_queue.c \
                        io/ip.c \
                        io/icmp.c \
                        io/ancillary_data.c \

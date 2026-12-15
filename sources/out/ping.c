@@ -6,7 +6,7 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/19 21:02:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 01:09:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -159,6 +159,32 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
 
     put_ping_response_prefix(pctx, pio, resp);
     put_ping_response_suffix(pctx, pio, resp, reference_req);
+}
+
+void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const size_t quoted_icmp_msg_length) {
+    ASSERT_PCTX(pctx);
+    assert(ee);
+
+    if (pctx->config->rtf_flood)
+        return;
+
+    const struct sockaddr   *offender = SO_EE_OFFENDER(ee);
+    const int               ai_family = ee->ee_origin == SO_EE_ORIGIN_ICMP6 ? AF_INET6 : AF_INET;
+    char                    offender_ip[INET6_ADDRSTRLEN] = "?";
+    size_t                  icmp_msg_length;
+
+    // The ICMP error quotes the original IP header, then our ICMP message.
+    if (ai_family == AF_INET)
+        icmp_msg_length = ICMP4_HEADER_SIZE + IP4_HEADER_SIZE + quoted_icmp_msg_length;
+    else
+        icmp_msg_length = ICMP6_HEADER_SIZE + IP6_HEADER_SIZE + quoted_icmp_msg_length;
+
+    if (offender->sa_family == AF_INET)
+        inet_ntop(AF_INET, &((const struct sockaddr_in *)offender)->sin_addr, offender_ip, sizeof(offender_ip));
+    else if (offender->sa_family == AF_INET6)
+        inet_ntop(AF_INET6, &((const struct sockaddr_in6 *)offender)->sin6_addr, offender_ip, sizeof(offender_ip));
+
+    printf("%zu bytes from %s: %s\n", icmp_msg_length, offender_ip, pick_icmp_error_diagnostic_msg_by_type(ai_family, ee->ee_type, ee->ee_code));
 }
 
 void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {

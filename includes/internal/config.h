@@ -36,6 +36,7 @@
 # include <errno.h>
 
 # include <string.h>
+# include <unistd.h>
 
 /* Third-party headers */
 
@@ -55,15 +56,12 @@
 # define ICMP_DEFAULT_TTL (0) // 0 means the kernel default TTL.
 # define ICMP_DEFAULT_TOS (0) // 0 means the kernel default TOS/DSCP.
 # define ICMP_DEFAULT_IP_TIMESTAMP_FLAG (IP_TIMESTAMP_TSADDR)
+# define ICMP_FLOOD_INTERVAL_S (0.010)
 
 /* Min config values */
 
 # define ICMP_MIN_LINGER_S (1)
-# define ICMP_MIN_INTERVAL_S (0.010f)
-
-/* Max config values */
-
-# define ICMP_MAX_LINGER_S (10)
+# define ICMP_MIN_USER_INTERVAL_S (0.2) // Applies when not run by root.
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
@@ -117,6 +115,7 @@ struct config_s {
             uint16_t    rtf_numeric:1;          // Do not resolve hostname. Host operand is treated as a numeric.
             uint16_t    rtf_ignore_routing:1;   // Bypass the routing table, sending packets directly to hosts on local network interfaces.
             uint16_t    rtf_debug:1;            // Set the SO_DEBUG socket option.
+            uint16_t    rtf_interval:1;         // An interval was given. Incompatible with flood mode.
         };
     };
 };
