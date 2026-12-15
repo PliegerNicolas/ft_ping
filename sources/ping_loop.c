@@ -22,6 +22,10 @@ static inline bool  poll_error_on_socket(const int poll_revents) {
     return (poll_revents & (POLLERR));
 }
 
+static int  to_poll_timeout_ms(const double ms) {
+    return ms >= INT_MAX ? INT_MAX : CEIL(ms);
+}
+
 static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *reference_req, resp_t *resp) {
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
@@ -93,6 +97,12 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     return true;
 }
 
+static bool send_next_request(pingctx_t *pctx, pingio_t *pio, req_t *req) {
+    req->ops.upsert(req);
+    pio->ops.unmark_received(pio, req->ops.parse_icmphdr(req->map.icmp.header, req->icmp_msg_length).seqnum);
+    return req->ops.send(req, pctx, pio);
+}
+
 static bool process_preloaded_requests(pingctx_t *pctx, pingio_t *pio, req_t *req) {
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
@@ -107,8 +117,7 @@ static bool process_preloaded_requests(pingctx_t *pctx, pingio_t *pio, req_t *re
         if (pctx->ops.has_sent_all_expected_requests(pctx))
             break;
 
-        req->ops.upsert(req);
-        if (!req->ops.send(req, pctx, pio))
+        if (!send_next_request(pctx, pio, req))
             return false;
     }
 
@@ -123,8 +132,7 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
 
     struct pollfd   pollset = pio->pollset; // Set to satisfy fsanitize with -O2 or -O3 optimization.
 
-    req->ops.upsert(req);
-    if (!req->ops.send(req, pctx, pio))
+    if (!send_next_request(pctx, pio, req))
         return false;
 
     while (true) {
@@ -134,7 +142,7 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = CEIL(pctx->ops.get_remaining_pacing_interval_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_pacing_interval_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
         if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)
@@ -171,7 +179,7 @@ static bool process_linger_period(pingctx_t * pctx, pingio_t *pio, const req_t *
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = CEIL(pctx->ops.get_remaining_linger_period_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_linger_period_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
         if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)

@@ -51,7 +51,7 @@ static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio,
     assert(timespec_cmp(pctx->state.timers.start_time, TIMESPEC_ZERO) > 0);
     assert(timespec_cmp(pctx->state.timers.last_sent_request_time, TIMESPEC_ZERO) > 0);
 
-    if (!resp->ops.has_solicited_reply_type(resp) != IS_SOLICITED)
+    if (!resp->ops.has_solicited_reply_type(resp))
         return;
 
     const char      *ip = pio->dest.ip;
@@ -106,7 +106,8 @@ static void put_ping_response_suffix(const pingctx_t *pctx, const pingio_t *pio,
             printf(" time=%.3f ms", response_rtt_ms);
         printf("%s\n", is_duplicate? " (DUP!)" : "");
     } else {
-        printf("%s\n", pick_icmp_error_diagnostic_msg(resp));
+        const int   ai_family = icmphdr.version == V6 ? AF_INET6 : AF_INET;
+        put_icmp_error_diagnostic_msg(ai_family, icmphdr.type, icmphdr.code, resp->map.icmp.header[4]);
         if (pctx->config->rtf_verbose) {
             dump_icmp_error_src_iphdr(resp);
             dump_icmp_error_src_icmphdr(resp);
@@ -196,7 +197,8 @@ void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_exte
     else if (offender->sa_family == AF_INET6)
         inet_ntop(AF_INET6, &((const struct sockaddr_in6 *)offender)->sin6_addr, offender_ip, sizeof(offender_ip));
 
-    printf("%zu bytes from %s: %s\n", icmp_msg_length, offender_ip, pick_icmp_error_diagnostic_msg_by_type(ai_family, ee->ee_type, ee->ee_code));
+    printf("%zu bytes from %s: ", icmp_msg_length, offender_ip);
+    put_icmp_error_diagnostic_msg(ai_family, ee->ee_type, ee->ee_code, ee->ee_info);
 
     // The queue only holds our ICMP message (same id/seq layout in ICMP and ICMPv6).
     if (pctx->config->rtf_verbose && quoted_icmp_msg_length >= sizeof(struct icmphdr)) {

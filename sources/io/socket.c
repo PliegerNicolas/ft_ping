@@ -53,9 +53,9 @@ bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) 
     if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
         return false;
 
-    // Enable debugging if option set (`config_s.rtf_debug`).
-    if (cfg->rtf_debug && setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int)) < 0)
-        return false;
+    // Best effort, as in iputils: SO_DEBUG needs CAP_NET_ADMIN.
+    if (cfg->rtf_debug)
+        (void)setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int));
 
     // Bypass routing table if option set.
     if (cfg->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)

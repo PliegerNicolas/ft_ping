@@ -184,9 +184,10 @@ validity_t  is_well_formed_ipVx_response(const struct response_s *self, const re
         if ((validity = self->ops.is_well_formed_iphdr(self->map.ip.header, self->ip_packet_length)) != IS_WELL_FORMED)
             return validity;
 
-    // Errors use the sequence bytes for other data (e.g. the MTU).
+    // Errors use the sequence bytes for other data (e.g. the MTU). Once wrapped, every seqnum was sent.
     const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->icmp_msg_length).seqnum;
-    const uint16_t  *max_seqnum = self->ops.has_echo_reply_type(self) ? &last_sent_seqnum : NULL;
+    const bool      has_wrapped = reference_req->upsert_count > ICMP_MAX_SEQNUM_VALUE + 1;
+    const uint16_t  *max_seqnum = self->ops.has_echo_reply_type(self) && !has_wrapped ? &last_sent_seqnum : NULL;
     if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, max_seqnum)) != IS_WELL_FORMED)
         return validity;
 

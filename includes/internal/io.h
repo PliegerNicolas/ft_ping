@@ -57,6 +57,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] & RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
 # define RCVD_BITMAP_BIT_SET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] |= RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
+# define RCVD_BITMAP_BIT_CLR(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] &= (rcvd_bitmap_elem_t)~RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
 
 /* ASSERTS */
 
@@ -83,6 +84,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
     /* Operations */ \
     assert((pio)->ops.init); \
     assert((pio)->ops.mark_received); \
+    assert((pio)->ops.unmark_received); \
     assert((pio)->ops.already_received); \
 } while (0)
 
@@ -187,6 +189,7 @@ typedef struct  request_s {
     icmpmsg_t   *buffer;
     size_t      buffer_length;
     size_t      icmp_msg_length;
+    size_t      upsert_count;
     struct {
         // We let the kernel handle the IP header for the outgoing ICMP requests.
         struct {
@@ -281,6 +284,7 @@ typedef struct pingio_s {
     struct {
         void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host, const bool numeric);
         void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
+        void    (*unmark_received)(struct pingio_s *self, const uint16_t seqnum);
         bool    (*already_received)(const struct pingio_s *self, const resp_t *resp);
         bool    (*uses_icmp_unprivileged_dgram_socket)(const struct pingio_s *self);
         bool    (*uses_icmp_raw_socket)(const struct pingio_s *self);

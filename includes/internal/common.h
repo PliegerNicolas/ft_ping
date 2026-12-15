@@ -235,6 +235,7 @@ const char      *strnbrk(const char *s, const char *chars, size_t len);
 const char      *strrnws(const char *s, size_t len);
 const char      *strrnnws(const char *s, size_t len);
 size_t          find_start_of_prev_word(const char *str, const size_t start_idx, const size_t max_lookahead);
+# define HEX_PATTERN_MAX_SIZE (16) // Bytes of `-p` used, as in inetutils and iputils.
 void            fill_buffer_with_hex_pattern(uint8_t *buffer, const size_t buffer_len, const char *hex_pattern);
 
 /* utils/int.c */

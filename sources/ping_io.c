@@ -34,6 +34,13 @@ static void mark_response_as_received(struct pingio_s *self, const resp_t *resp)
     RCVD_BITMAP_BIT_SET(self->rcvd_bitmap, self->rcvd_bitmap_length, seqnum);
 }
 
+/** @note The sequence number wraps: a reused one must not count as already received. */
+static void unmark_seqnum_as_received(struct pingio_s *self, const uint16_t seqnum) {
+    ASSERT_PIO(self);
+
+    RCVD_BITMAP_BIT_CLR(self->rcvd_bitmap, self->rcvd_bitmap_length, seqnum);
+}
+
 static bool uses_icmpV4_unprivileged_dgram_socket(const struct pingio_s *self) {
     ASSERT_PIO(self);
 
@@ -106,6 +113,7 @@ static bool map_ping_io_ops(const sock_t *socket, pingio_t *pio) {
 
     pio->ops.init = init_ping_io;
     pio->ops.mark_received = mark_response_as_received;
+    pio->ops.unmark_received = unmark_seqnum_as_received;
     pio->ops.already_received = is_response_marked_as_received;
     
     switch(socket->ai_family) {
