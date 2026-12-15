@@ -58,6 +58,15 @@ static void put_ping_response_prefix(const pingctx_t *pctx, const pingio_t *pio,
     const char      *fqdn = *pio->dest.fqdn ? pio->dest.fqdn : NULL;
     const size_t    icmp_msg_len = resp->icmp_message_length;
 
+    if (!resp->ops.has_echo_reply_type(resp)) {
+        char    sender_ip[INET6_ADDRSTRLEN] = "?";
+
+        if (resp->sender.sockaddr_len > 0)
+            netaddr_to_ip(&resp->sender, sender_ip, sizeof(sender_ip));
+        printf("%zu bytes from %s: ", icmp_msg_len, sender_ip);
+        return;
+    }
+
     if (fqdn) {
         const char  *fmt = "%zu bytes from %s (%s): ";
         printf(fmt, icmp_msg_len, fqdn, ip);
@@ -161,9 +170,10 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
     put_ping_response_suffix(pctx, pio, resp, reference_req);
 }
 
-void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const size_t quoted_icmp_msg_length) {
+void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const uint8_t *quoted_icmp_msg, const size_t quoted_icmp_msg_length) {
     ASSERT_PCTX(pctx);
     assert(ee);
+    assert(quoted_icmp_msg);
 
     if (pctx->config->rtf_flood)
         return;
@@ -185,6 +195,15 @@ void    put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_exte
         inet_ntop(AF_INET6, &((const struct sockaddr_in6 *)offender)->sin6_addr, offender_ip, sizeof(offender_ip));
 
     printf("%zu bytes from %s: %s\n", icmp_msg_length, offender_ip, pick_icmp_error_diagnostic_msg_by_type(ai_family, ee->ee_type, ee->ee_code));
+
+    // The queue only holds our ICMP message (same id/seq layout in ICMP and ICMPv6).
+    if (pctx->config->rtf_verbose && quoted_icmp_msg_length >= sizeof(struct icmphdr)) {
+        struct icmphdr  quoted_icmphdr;
+        memcpy(&quoted_icmphdr, quoted_icmp_msg, sizeof(quoted_icmphdr));
+
+        const char  *fmt = "ICMP: type %u code %u size %zu id 0x%04x seqnum 0x%04x\n";
+        printf(fmt, quoted_icmphdr.type, quoted_icmphdr.code, quoted_icmp_msg_length, ntohs(quoted_icmphdr.un.echo.id), ntohs(quoted_icmphdr.un.echo.sequence));
+    }
 }
 
 void    put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio) {

@@ -28,11 +28,18 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
+    netaddr_t   sender = {0};
+
+    pio->msghdr.msg_name = &sender.sockaddr;
+    pio->msghdr.msg_namelen = sizeof(sender.sockaddr);
     pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
     pio->msghdr.msg_flags = 0;
 
     errno = 0;
     const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, MSG_DONTWAIT);
+    sender.sockaddr_len = pio->msghdr.msg_namelen;
+    pio->msghdr.msg_name = NULL; // Don't keep a pointer to this stack frame.
+    pio->msghdr.msg_namelen = 0;
     if (rcvd_bytes_or_error < 0) {
         if (errno == EINTR)
             return true; // If a signal was caught, we just ignore the error and try again.
@@ -48,6 +55,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
         return true; // We ignore packets that are extraneous (do not fit in the given buffer. This should never occur...).
 
     resp->ops.process(resp, &rcvd_buffer, rcvd_bytes);
+    resp->sender = sender;
 
     const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
     if (validity == IS_CORRUPTED)

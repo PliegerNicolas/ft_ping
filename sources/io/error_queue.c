@@ -76,6 +76,6 @@ int receive_icmp_error_queue(pingctx_t *pctx, const pingio_t *pio) {
         handled_errors++;
 
         pctx->state.probes.icmp_errors++;
-        put_ping_queued_icmp_error(pctx, ee, (size_t)rcvd_bytes);
+        put_ping_queued_icmp_error(pctx, ee, pio->recv_buffer, (size_t)rcvd_bytes);
     }
 }

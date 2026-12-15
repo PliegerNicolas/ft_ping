@@ -243,6 +243,7 @@ typedef struct response_s {
         uint8_t         hop_limit;
         struct timespec packet_rcvd_time;
     } ancillary_data;
+    netaddr_t   sender; // Source address (a router for ICMP errors).
     struct {
         // No init.
         void            (*clear)(struct response_s *self);

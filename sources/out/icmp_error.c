@@ -136,7 +136,7 @@ char    *pick_icmp_error_diagnostic_msg(const resp_t *resp) {
 
 void    dump_icmp_error_src_iphdr(const resp_t *resp) {
     ASSERT_RESPONSE(resp);
-    assert(resp->ops.has_solicited_reply_type(resp) == IS_SOLICITED_ERROR);
+    assert(resp->ops.has_solicited_reply_type(resp) && !resp->ops.has_echo_reply_type(resp));
 
     if (!resp->map.icmp.error_payload.src_iphdr)
         return;
@@ -194,7 +194,7 @@ void    dump_icmp_error_src_iphdr(const resp_t *resp) {
 
 void    dump_icmp_error_src_icmphdr(const resp_t *resp) {
     ASSERT_RESPONSE(resp);
-    assert(resp->ops.has_solicited_reply_type(resp) == IS_SOLICITED_ERROR);
+    assert(resp->ops.has_solicited_reply_type(resp) && !resp->ops.has_echo_reply_type(resp));
 
     if (!resp->map.icmp.error_payload.src_icmphdr)
         return;

@@ -87,9 +87,8 @@ exit_codes_t    ping(const struct config_s *cfg) {
         ping_error(EC_ERROR, errno, "setsockopt failed");
     }
 
-    // Even for SOCK_DGRAM (connectionless socket), we use `connect()` to set a default destination
-    // and restrict received packets to that peer (kernel-side filtering).
-    if (connect(socket.fd, (const struct sockaddr*)&dest_addr.sockaddr, dest_addr.sockaddr_len) == -1) {
+    // Not for raw sockets: `connect()` would drop router errors (`is_solicited` filters instead).
+    if (socket.ai_socktype == SOCK_DGRAM && connect(socket.fd, (const struct sockaddr*)&dest_addr.sockaddr, dest_addr.sockaddr_len) == -1) {
         close(socket.fd);
         ping_error(EC_ERROR, errno, "connect failed");
     }

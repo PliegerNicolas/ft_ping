@@ -180,7 +180,10 @@ validity_t  is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_pa
     return IS_WELL_FORMED;
 }
 
-/** @param buffer Must point to the beginning of an IPv6 header */
+/**
+ * @param buffer Must point to the beginning of an IPv6 header
+ * @note Accepts a truncated packet, as quoted in ICMPv6 errors.
+*/
 validity_t  is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len) {
     assert(ip_packet);
 
@@ -196,9 +199,9 @@ validity_t  is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_pa
         return IS_MAL_FORMED;
 
     const size_t    ip6hdr_base_size = sizeof(ip6hdr);
-    const size_t    ip6_payload_size = ntohs(ip6hdr.ip6_plen);
+    const size_t    ip6_payload_size = MIN(ntohs(ip6hdr.ip6_plen), ip_packet_len - ip6hdr_base_size);
 
-    if (ip6_payload_size == 0 || (ip6_payload_size > (ip_packet_len - ip6hdr_base_size)))
+    if (ip6_payload_size == 0)
         return IS_MAL_FORMED;
 
     const uint8_t   *extension_headers_cursor = ip_packet + ip6hdr_base_size;
@@ -288,9 +291,9 @@ ipXhdr_t    parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len)
     memcpy(&ip6hdr, ip_packet, sizeof(ip6hdr));
 
     const size_t    ip6hdr_len = sizeof(ip6hdr);
-    const size_t    ip6hdr_payload_len = MIN(ntohs(ip6hdr.ip6_plen), ip_packet_len);
+    const size_t    ip6hdr_payload_len = MIN(ntohs(ip6hdr.ip6_plen), ip_packet_len - ip6hdr_len);
 
-    if (ip6hdr_payload_len == 0 || (ip6hdr_payload_len > (ip_packet_len - ip6hdr_len)))
+    if (ip6hdr_payload_len == 0)
         return (ipXhdr_t){ .version = V6, .protocol = IPPROTO_NONE };
 
     const uint8_t               *extension_headers_cursor = ip_packet + ip6hdr_len;

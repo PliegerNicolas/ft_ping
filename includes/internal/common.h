@@ -282,6 +282,7 @@ double          calc_rtt_stddev(const double smean, const double mean, const siz
 void            resolve_ip(const int ai_family, const struct sockaddr_storage *addr, char *ip_str, const size_t ip_str_size);
 void            resolve_fqdn(const struct sockaddr_storage *addr, const socklen_t addrlen, char *host_str, const size_t host_str_size);
 void            netaddr_to_ip(const netaddr_t *netaddr, char *ip_str, const size_t ip_str_size);
+bool            is_same_ip(const netaddr_t *a, const netaddr_t *b);
 
 /* utils/checksum.c */
 

@@ -146,16 +146,23 @@ static validity_t   is_well_formed_icmpVx_error_payload(const struct response_s 
 
     if ((validity = self->ops.is_well_formed_iphdr(embedded_ip_packet, embedded_ip_packet_len)) != IS_WELL_FORMED)
         return validity;
-    if ((validity = self->ops.is_well_formed_icmphdr(embedded_icmp_msg, embedded_icmp_msg_len, NULL)) != IS_WELL_FORMED)
+    // Routers may quote only part of the request: its checksum needs it whole.
+    const bool      is_quoted_whole = embedded_icmp_msg_len == reference_icmp_msg_len;
+    if (is_quoted_whole && (validity = self->ops.is_well_formed_icmphdr(embedded_icmp_msg, embedded_icmp_msg_len, NULL)) != IS_WELL_FORMED)
         return validity;
 
+    // The error may be about an older request: compare the pattern, not the timestamp.
+    const uint8_t   *reference_pattern = reference_req->map.icmp.payload_pattern;
     const uint8_t   *embedded_icmp_payload = self->map.icmp.error_payload.src_payload_start;
-    const uint8_t   *reference_icmp_payload = reference_req->map.icmp.payload_start;
-    
     const size_t    embedded_icmp_payload_length = self->map.icmp.payload_end - embedded_icmp_payload;
 
-    if (memcmp(embedded_icmp_payload, reference_icmp_payload, embedded_icmp_payload_length))
-        return IS_MAL_FORMED;
+    if (reference_pattern) {
+        const size_t    pattern_offset = reference_pattern - reference_req->map.icmp.payload_start;
+
+        if (embedded_icmp_payload_length > pattern_offset
+            && memcmp(embedded_icmp_payload + pattern_offset, reference_pattern, embedded_icmp_payload_length - pattern_offset))
+            return IS_MAL_FORMED;
+    }
 
     return IS_WELL_FORMED;
 }
@@ -177,8 +184,10 @@ validity_t  is_well_formed_ipVx_response(const struct response_s *self, const re
         if ((validity = self->ops.is_well_formed_iphdr(self->map.ip.header, self->ip_packet_length)) != IS_WELL_FORMED)
             return validity;
 
+    // Errors use the sequence bytes for other data (e.g. the MTU).
     const uint16_t  last_sent_seqnum = reference_req->ops.parse_icmphdr(reference_req->map.icmp.header, reference_req->icmp_msg_length).seqnum;
-    if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, &last_sent_seqnum)) != IS_WELL_FORMED)
+    const uint16_t  *max_seqnum = self->ops.has_echo_reply_type(self) ? &last_sent_seqnum : NULL;
+    if ((validity = self->ops.is_well_formed_icmphdr(self->map.icmp.header, self->icmp_message_length, max_seqnum)) != IS_WELL_FORMED)
         return validity;
 
     if (self->ops.has_echo_reply_type(self)) {

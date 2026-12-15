@@ -68,8 +68,8 @@ bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) 
     // Set IP specific socket options.
     switch (sock->ai_family) {
         case AF_INET:
-            // Allow receiving ICMP error messages via ancillary data (IP_RECVERR).
-            if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVERR, &(int){1}, sizeof(int)) < 0)
+            // Raw sockets receive ICMP errors as packets: the error queue is for DGRAM only.
+            if (sock->ai_socktype == SOCK_DGRAM && setsockopt(sock->fd, IPPROTO_IP, IP_RECVERR, &(int){1}, sizeof(int)) < 0)
                 return false;
             // Set hop limit (TTL) if option set.
             if (cfg->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &cfg->time_to_live, sizeof(cfg->time_to_live)) < 0)
@@ -85,8 +85,8 @@ bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) 
                 return false;
             break;
         case AF_INET6:
-            // Allow receiving ICMPv6 error messages via ancillary data (IPV6_RECVERR).
-            if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVERR, &(int){1}, sizeof(int)) < 0)
+            // Raw sockets receive ICMPv6 errors as packets: the error queue is for DGRAM only.
+            if (sock->ai_socktype == SOCK_DGRAM && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVERR, &(int){1}, sizeof(int)) < 0)
                 return false;
             // Set hop limit (TTL) if option set.
             if (cfg->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &cfg->time_to_live, sizeof(cfg->time_to_live)) < 0)

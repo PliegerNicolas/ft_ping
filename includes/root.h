@@ -99,7 +99,7 @@ void            put_version(void);
 void            put_ping_initialization_message(const pingctx_t *pctx, const pingio_t *pio, const req_t *req);
 void            put_ping_request(const pingctx_t *pctx);
 void            put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp_t *resp, const req_t *reference_req);
-void            put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const size_t quoted_icmp_msg_length);
+void            put_ping_queued_icmp_error(const pingctx_t *pctx, const struct sock_extended_err *ee, const uint8_t *quoted_icmp_msg, const size_t quoted_icmp_msg_length);
 void            put_ping_statistics(const pingctx_t *pctx, const pingio_t *pio);
 char            *pick_icmp_error_diagnostic_msg(const resp_t *resp);
 char            *pick_icmp_error_diagnostic_msg_by_type(const int ai_family, const int type, const int code);
