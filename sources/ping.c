@@ -101,7 +101,7 @@ exit_codes_t    ping(const struct config_s *cfg) {
     if (errno)
         return ping_error(0, errno, "Failed ping I/O initialization"), exit_ping(EC_ERROR, &socket, &pio);
 
-    pio.ops.init(&pio, &socket, &dest_addr, cfg->host_operand);
+    pio.ops.init(&pio, &socket, &dest_addr, cfg->host_operand, cfg->rtf_numeric);
 
     return exit_ping(ping_loop(&pctx, &pio), &socket, &pio);
 }

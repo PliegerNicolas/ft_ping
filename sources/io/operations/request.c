@@ -71,7 +71,7 @@ static size_t   calc_icmp_msg_length(const sock_t *socket, const pingctx_t *pctx
 /* * ============================== EXTERNAL ============================== * */
 
 req_t   *del_request(req_t *req) {
-    ASSERT_BASE_REQUEST(req);
+    assert(req);
 
     if (req->buffer)
         free(req->buffer);

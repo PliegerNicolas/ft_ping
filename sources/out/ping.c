@@ -145,6 +145,7 @@ void    put_ping_request(const pingctx_t *pctx) {
 
     if (pctx->config->rtf_flood) {
         putchar('.');
+        fflush(stdout);
         return;
     }
 }
@@ -163,6 +164,7 @@ void    put_ping_response(const pingctx_t *pctx, const pingio_t *pio, const resp
 
     if (pctx->config->rtf_flood) {
         putchar('\b');
+        fflush(stdout);
         return;
     }
 

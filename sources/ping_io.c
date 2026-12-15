@@ -66,7 +66,7 @@ static bool uses_icmpV6_raw_socket(const struct pingio_s *self) {
         && self->socket->ai_protocol == IPPROTO_ICMPV6;
 }
 
-static void init_ping_io(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host) {
+static void init_ping_io(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host, const bool numeric) {
     ASSERT_BASE_PIO(self);
 
     // Socket
@@ -94,7 +94,8 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
     self->dest.addr = dest_addr;
     self->dest.input_host = input_host;
     resolve_ip(self->socket->ai_family, &self->dest.addr->sockaddr, self->dest.ip, sizeof(self->dest.ip));
-    resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Can Cause still reachable leak.
+    if (!numeric)
+        resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Can Cause still reachable leak.
 
     ASSERT_PIO(self);
 }
@@ -126,7 +127,7 @@ static bool map_ping_io_ops(const sock_t *socket, pingio_t *pio) {
 /* * ============================== EXTERNAL ============================== * */
 
 pingio_t    *del_ping_io(pingio_t *pio) {
-    ASSERT_PIO(pio);
+    assert(pio);
 
     if (pio->recv_buffer)
         free(pio->recv_buffer);

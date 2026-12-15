@@ -281,7 +281,7 @@ typedef struct pingio_s {
         char            fqdn[NI_MAXHOST];
     } dest;
     struct {
-        void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host);
+        void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host, const bool numeric);
         void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
         bool    (*already_received)(const struct pingio_s *self, const resp_t *resp);
         bool    (*uses_icmp_unprivileged_dgram_socket)(const struct pingio_s *self);

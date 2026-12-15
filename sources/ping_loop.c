@@ -41,8 +41,8 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     pio->msghdr.msg_name = NULL; // Don't keep a pointer to this stack frame.
     pio->msghdr.msg_namelen = 0;
     if (rcvd_bytes_or_error < 0) {
-        if (errno == EINTR)
-            return true; // If a signal was caught, we just ignore the error and try again.
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+            return true; // A signal, or nothing left to read after poll(): try again.
         return ping_error(0, errno, "recvmsg failed"), false;
     }
 
@@ -74,10 +74,9 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     if (resp->ops.has_echo_reply_type(resp) && resp->map.icmp.success_payload.timespec) // TODO: as fallback: could build a local circular buffer for historic data mapping.
         memcpy(&resp->timers.sent_time, resp->map.icmp.success_payload.timespec, sizeof(struct timespec));
     // Set default rcvd_time if not retrieves from anciliary data.
-    if (timespec_cmp(resp->ancillary_data.packet_rcvd_time, TIMESPEC_ZERO) > 0)
-        resp->timers.rcvd_time = resp->ancillary_data.packet_rcvd_time;
-    else
+    if (timespec_cmp(resp->ancillary_data.packet_rcvd_time, TIMESPEC_ZERO) <= 0)
         resp->ancillary_data.packet_rcvd_time = fallback_rcvd_time;
+    resp->timers.rcvd_time = resp->ancillary_data.packet_rcvd_time;
 
     if (solicitation == IS_SOLICITED) {
         if (pio->ops.already_received(pio, resp)) {
