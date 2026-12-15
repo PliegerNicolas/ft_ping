@@ -1,35 +1,41 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ping_context.h                                     :+:      :+:    :+:   */
+/*   context.h                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/29 21:58:47 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/24 14:24:04 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PING_CONTEXT_H
-# define PING_CONTEXT_H
+#ifndef CONTEXT_H
+# define CONTEXT_H
+
+/* *************************************************************************** */
+/* *                           FORWARD DECLARATIONS                          * */
+/* *************************************************************************** */
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers */
-# include "ping_macros.h"
-# include "ping_options.h"
-# include "ping_io.h"
+/* Project headers */
+# include "feature_macros.h"
+# include "common.h"
+# include "config.h"
+# include "io.h"
 
-/* libc */
+/* Library headers */
+# include <assert.h>
 # include <time.h>
 # include <unistd.h>
 
-/* Non libc */
+/* Third-party headers */
 
 /* *************************************************************************** */
-/* *                                  MACROS                                 * */
+/* *                              PROJECT MACROS                             * */
 /* *************************************************************************** */
 
 /* ASSERTS */
@@ -44,35 +50,13 @@
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
-/* * ========================= FORWARD DECLARATIONS ======================== * */
-
-typedef struct icmpresp_s icmpresp_t;
-
 /* * ================================ ENUMS ================================ * */
 
-/* * =============================== STRUCTS =============================== * */
+/* * ========================== STRUCTS & UNIONS =========================== * */
 
 typedef struct pingctx_s {
-    const struct {
-        struct {
-            uint16_t        ident;
-            unsigned int    max_probes;         /** Matches `options_t.count`. In other terms: -c, --count */
-            unsigned int    timeout_s;          /** Matches `options_t.timeout_secs`. In other terms: -t, --timeout */
-            unsigned int    linger_s;           /** Matches `options_t.linger`. In other terms: -l, --linger */
-            double          interval_s;         /** Matches `options_t.interval_secs`. In other terms: -i, --interval */
-            unsigned int    preload;            /** Matches `options_t.preload`. In other terms: -p, --preload */
-            unsigned int    icmp_payload_size;  /** Matches `options_t.size`. In other terms: -s, --size */
-            const char      *hex_pattern;       /** Matches `options_t.pattern`. In other terms: -P, --pattern */
-        } params;
-        union {
-            uint8_t modes;  // Access all bitmask flags at once.
-            struct {        // Or access them per value.
-                uint8_t mode_verbose:1;
-                uint8_t mode_flood:1;
-                uint8_t mode_numeric:1;
-            };
-        };
-    } config;
+    const struct config_s   *config;
+    const uint16_t          ident;
     struct {
         struct {
             size_t  sent;
@@ -121,11 +105,15 @@ typedef struct pingctx_s {
 } pingctx_t;
 
 /* *************************************************************************** */
+/* *                        GLOBAL VARIABLES (EXTERN)                        * */
+/* *************************************************************************** */
+
+/* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* ./ping_context.c */
+/* ping_context.c */
 
-pingctx_t   new_ping_context(const options_t *options);
+pingctx_t   new_ping_context(const struct config_s *cfg);
 
-#endif // PING_CONTEXT_H
+#endif /* CONTEXT_H */

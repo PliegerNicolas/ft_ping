@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -22,6 +22,7 @@ void    upsert_icmpV4_request(struct request_s *self) {
     struct icmphdr  *icmp4hdr = (struct icmphdr*)self->map.icmp.header;
 
     // 1. Increment seqnum.
+    self->upsert_count++;
     icmp4hdr->un.echo.sequence = htons(ntohs(icmp4hdr->un.echo.sequence) + 1);
 
     // 2. Update payload timespec if set.
@@ -44,6 +45,7 @@ void    upsert_icmpV6_request(struct request_s *self) {
     struct icmp6_hdr  *icmp6hdr = (struct icmp6_hdr*)self->map.icmp.header;
 
     // 1. Increment seqnum.
+    self->upsert_count++;
     icmp6hdr->icmp6_seq = htons(ntohs(icmp6hdr->icmp6_seq) + 1);
 
     // 2. Update payload timespec if set.

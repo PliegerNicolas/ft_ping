@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/30 21:58:54 by nplieger          #+#    #+#             */
-/*   Updated: 2026/06/30 14:08:38 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -40,7 +40,7 @@ static int resolve_ai_protocol(const int ai_family) {
 
 /* * ============================== EXTERNAL ============================== * */
 
-bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
+bool    set_icmp_socket_options(const struct config_s *cfg, const sock_t *sock) {
     assert(sock);
     assert(sock->fd >= 0);
 
@@ -53,12 +53,12 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     if (setsockopt(sock->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
         return false;
 
-    // Enable debugging if option set (`options_t.rtf_debug`).
-    if (options->rtf_debug && setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int)) < 0)
-        return false;
+    // Best effort, as in iputils: SO_DEBUG needs CAP_NET_ADMIN.
+    if (cfg->rtf_debug)
+        (void)setsockopt(sock->fd, SOL_SOCKET, SO_DEBUG, &(int){1}, sizeof(int));
 
     // Bypass routing table if option set.
-    if (options->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
+    if (cfg->rtf_ignore_routing && setsockopt(sock->fd, SOL_SOCKET, SO_DONTROUTE, &(int){1}, sizeof(int)) < 0)
         return false;
 
     // Enable receiving packet timestamp via ancillary data (SO_TIMESTAMPNS for CLOCK_REALTIME struct timespec).
@@ -68,31 +68,28 @@ bool    set_icmp_socket_options(const options_t *options, const sock_t *sock) {
     // Set IP specific socket options.
     switch (sock->ai_family) {
         case AF_INET:
-            // Allow receiving ICMP error messages via ancillary data (IP_RECVERR).
-            if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVERR, &(int){1}, sizeof(int)) < 0)
+            // Raw sockets receive ICMP errors as packets: the error queue is for DGRAM only.
+            if (sock->ai_socktype == SOCK_DGRAM && setsockopt(sock->fd, IPPROTO_IP, IP_RECVERR, &(int){1}, sizeof(int)) < 0)
                 return false;
             // Set hop limit (TTL) if option set.
-            if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &options->time_to_live, sizeof(options->time_to_live)) < 0)
+            if (cfg->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TTL, &cfg->time_to_live, sizeof(cfg->time_to_live)) < 0)
                 return false;
             // Set type of service if option set.
-            if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TOS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
+            if (cfg->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IP, IP_TOS, &cfg->type_of_service, sizeof(cfg->type_of_service)) < 0)
                 return false;
             // Enable receiving TTL/Hop Limit of incoming packets, when possible.
             if (setsockopt(sock->fd, IPPROTO_IP, IP_RECVTTL, &(int){1}, sizeof(int)) < 0)
                 return false;
-            // Disallow fragmentation
-            if (setsockopt(sock->fd, IPPROTO_IP, IP_MTU_DISCOVER, &(int){IP_PMTUDISC_DO}, sizeof(int)) < 0)
-                return false;
             break;
         case AF_INET6:
-            // Allow receiving ICMPv6 error messages via ancillary data (IPV6_RECVERR).
-            if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVERR, &(int){1}, sizeof(int)) < 0)
+            // Raw sockets receive ICMPv6 errors as packets: the error queue is for DGRAM only.
+            if (sock->ai_socktype == SOCK_DGRAM && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVERR, &(int){1}, sizeof(int)) < 0)
                 return false;
             // Set hop limit (TTL) if option set.
-            if (options->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &options->time_to_live, sizeof(options->time_to_live)) < 0)
+            if (cfg->time_to_live > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &cfg->time_to_live, sizeof(cfg->time_to_live)) < 0)
                 return false;
             // Set type of service if option set.
-            if (options->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_TCLASS, &options->type_of_service, sizeof(options->type_of_service)) < 0)
+            if (cfg->type_of_service > 0 && setsockopt(sock->fd, IPPROTO_IPV6, IPV6_TCLASS, &cfg->type_of_service, sizeof(cfg->type_of_service)) < 0)
                 return false;
             // Enable receiving TTL/Hop Limit of incoming packets, when possible.
             if (setsockopt(sock->fd, IPPROTO_IPV6, IPV6_RECVHOPLIMIT, &(int){1}, sizeof(int)) < 0)

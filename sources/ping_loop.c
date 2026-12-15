@@ -6,17 +6,24 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/18 20:01:41 by nplieger          #+#    #+#             */
-/*   Updated: 2026/06/30 13:27:13 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 01:09:46 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
 static inline bool  poll_data_on_socket(const int poll_revents) {
-    // TODO: handle POLLERR separatly to get ICMP error messages. cf. MSG_ERRQUEUE on recvmsg.
     return (poll_revents & (POLLIN));
+}
+
+static inline bool  poll_error_on_socket(const int poll_revents) {
+    return (poll_revents & (POLLERR));
+}
+
+static int  to_poll_timeout_ms(const double ms) {
+    return ms >= INT_MAX ? INT_MAX : CEIL(ms);
 }
 
 static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *reference_req, resp_t *resp) {
@@ -25,14 +32,21 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     ASSERT_REQUEST(reference_req);
     assert(resp);
 
+    netaddr_t   sender = {0};
+
+    pio->msghdr.msg_name = &sender.sockaddr;
+    pio->msghdr.msg_namelen = sizeof(sender.sockaddr);
     pio->msghdr.msg_controllen = pio->ctrl_buffer_length;
     pio->msghdr.msg_flags = 0;
 
     errno = 0;
     const ssize_t   rcvd_bytes_or_error = recvmsg(pio->socket->fd, &pio->msghdr, MSG_DONTWAIT);
+    sender.sockaddr_len = pio->msghdr.msg_namelen;
+    pio->msghdr.msg_name = NULL; // Don't keep a pointer to this stack frame.
+    pio->msghdr.msg_namelen = 0;
     if (rcvd_bytes_or_error < 0) {
-        if (errno == EINTR)
-            return true; // If a signal was caught, we just ignore the error and try again.
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+            return true; // A signal, or nothing left to read after poll(): try again.
         return ping_error(0, errno, "recvmsg failed"), false;
     }
 
@@ -45,6 +59,7 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
         return true; // We ignore packets that are extraneous (do not fit in the given buffer. This should never occur...).
 
     resp->ops.process(resp, &rcvd_buffer, rcvd_bytes);
+    resp->sender = sender;
 
     const validity_t    validity = resp->ops.is_well_formed(resp, reference_req);
     if (validity == IS_CORRUPTED)
@@ -63,10 +78,9 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     if (resp->ops.has_echo_reply_type(resp) && resp->map.icmp.success_payload.timespec) // TODO: as fallback: could build a local circular buffer for historic data mapping.
         memcpy(&resp->timers.sent_time, resp->map.icmp.success_payload.timespec, sizeof(struct timespec));
     // Set default rcvd_time if not retrieves from anciliary data.
-    if (timespec_cmp(resp->ancillary_data.packet_rcvd_time, TIMESPEC_ZERO) > 0)
-        resp->timers.rcvd_time = resp->ancillary_data.packet_rcvd_time;
-    else
+    if (timespec_cmp(resp->ancillary_data.packet_rcvd_time, TIMESPEC_ZERO) <= 0)
         resp->ancillary_data.packet_rcvd_time = fallback_rcvd_time;
+    resp->timers.rcvd_time = resp->ancillary_data.packet_rcvd_time;
 
     if (solicitation == IS_SOLICITED) {
         if (pio->ops.already_received(pio, resp)) {
@@ -83,6 +97,12 @@ static bool process_rcvd_ip_packet(pingctx_t *pctx, pingio_t *pio, const req_t *
     return true;
 }
 
+static bool send_next_request(pingctx_t *pctx, pingio_t *pio, req_t *req) {
+    req->ops.upsert(req);
+    pio->ops.unmark_received(pio, req->ops.parse_icmphdr(req->map.icmp.header, req->icmp_msg_length).seqnum);
+    return req->ops.send(req, pctx, pio);
+}
+
 static bool process_preloaded_requests(pingctx_t *pctx, pingio_t *pio, req_t *req) {
     ASSERT_PCTX(pctx);
     ASSERT_PIO(pio);
@@ -97,8 +117,7 @@ static bool process_preloaded_requests(pingctx_t *pctx, pingio_t *pio, req_t *re
         if (pctx->ops.has_sent_all_expected_requests(pctx))
             break;
 
-        req->ops.upsert(req);
-        if (!req->ops.send(req, pctx, pio))
+        if (!send_next_request(pctx, pio, req))
             return false;
     }
 
@@ -113,8 +132,7 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
 
     struct pollfd   pollset = pio->pollset; // Set to satisfy fsanitize with -O2 or -O3 optimization.
 
-    req->ops.upsert(req);
-    if (!req->ops.send(req, pctx, pio))
+    if (!send_next_request(pctx, pio, req))
         return false;
 
     while (true) {
@@ -124,9 +142,11 @@ static bool process_request_interval(pingctx_t *pctx, pingio_t *pio, req_t *req,
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = CEIL(pctx->ops.get_remaining_pacing_interval_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_pacing_interval_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
+        if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)
+            return false;
         if (!poll_data_on_socket(pollset.revents))
             continue;
 
@@ -159,9 +179,11 @@ static bool process_linger_period(pingctx_t * pctx, pingio_t *pio, const req_t *
             break;
 
         errno = 0;
-        const int   poll_timeout_ms = CEIL(pctx->ops.get_remaining_linger_period_ms(pctx));
+        const int   poll_timeout_ms = to_poll_timeout_ms(pctx->ops.get_remaining_linger_period_ms(pctx));
         if (poll(&pollset, 1, poll_timeout_ms) < 0 && errno != EINTR) // EINTR means a signal was caught.
             return ping_error(0, errno, "poll failed"), false;
+        if (poll_error_on_socket(pollset.revents) && receive_icmp_error_queue(pctx, pio) < 0)
+            return false;
         if (!poll_data_on_socket(pollset.revents))
             continue;
 

@@ -6,11 +6,12 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/08/20 22:40:14 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/10 23:39:36 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
+#include "internal/cli.h"
 
 // Ping works if one of the following is true:
 // 1. Kernel supports unprivileged DGRAM ICMP and user is in ping_group_range.
@@ -30,11 +31,17 @@
 // 8. **Repeat until the end condition is met or a SIGINT is received (Ctrl+C)**.
 
 int main(int argc, char *argv[]) {
-    const options_t  options = parse_options(argc, argv);
+    struct config_s cfg;
+    int             status;
 
-    switch (options.pcntlr_flag) {
+    config_set_defaults(&cfg);
+    status = cli_parse_args(&cfg, argc, argv);
+    if (status != EC_SUCCESS)
+        return status;
+
+    switch (cfg.pcntlr_flag) {
         case PROG_CNTLR_DEFAULT:
-            return ping(&options);
+            return ping(&cfg);
         case PROG_CNTLR_HELP:
             return put_help(), EC_SUCCESS;
         case PROG_CNTLR_USAGE:
@@ -42,6 +49,6 @@ int main(int argc, char *argv[]) {
         case PROG_CNTLR_VERSION:
             return put_version(), EC_SUCCESS;
         default:
-            ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", options.pcntlr_flag);
+            ping_error(EC_ERROR, 0, "unknown pcntlr_flag value in switch-case statement: %d", cfg.pcntlr_flag);
     }
 }

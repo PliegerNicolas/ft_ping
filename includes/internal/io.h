@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ping_io.h                                          :+:      :+:    :+:   */
+/*   io.h                                               :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
@@ -10,32 +10,36 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PING_IO_H
-# define PING_IO_H
+#ifndef IO_H
+# define IO_H
 
-// _POSIX_C_SOURCE for POSIX (struct timespec, getaddrinfo, etc.)
-# ifndef _POSIX_C_SOURCE
-#  define _POSIX_C_SOURCE 200809L
-# endif
+/* *************************************************************************** */
+/* *                           FORWARD DECLARATIONS                          * */
+/* *************************************************************************** */
+
+typedef struct pingctx_s pingctx_t;
+typedef struct pingio_s pingio_t;
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers */
-# include "ping_options.h"
+/* Project headers */
+# include "feature_macros.h"
+# include "common.h"
 
-/* libc */
+/* Library headers */
+# include <assert.h>
 # include <poll.h>
 
 # include <sys/types.h>
 # include <sys/socket.h>
 # include <netdb.h>
 
-/* Non libc */
+/* Third-party headers */
 
 /* *************************************************************************** */
-/* *                                  MACROS                                 * */
+/* *                              PROJECT MACROS                             * */
 /* *************************************************************************** */
 
 /* RCVD BITMAP */
@@ -53,6 +57,7 @@ typedef uint8_t rcvd_bitmap_elem_t;
 
 # define RCVD_BITMAP_BIT_ISSET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] & RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
 # define RCVD_BITMAP_BIT_SET(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] |= RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
+# define RCVD_BITMAP_BIT_CLR(rcvd_tbl, bitmap_size, seqnum) ((rcvd_tbl)[RCVD_BITMAP_ARRAY_IDX(seqnum, bitmap_size)] &= (rcvd_bitmap_elem_t)~RCVD_BITMAP_BIT_VALUE(seqnum, bitmap_size))
 
 /* ASSERTS */
 
@@ -73,14 +78,13 @@ typedef uint8_t rcvd_bitmap_elem_t;
     assert((pio)->recv_buffer); \
     assert((pio)->recv_buffer_length == IP_MAX_PACKET_SIZE); \
     /* Ctrl Buffer */ \
-    assert((pio)->ctrl_buffer); \
     assert((pio)->ctrl_buffer_length == ICMP_MSG_CONTROL_SIZE); \
     /* Rcvd Bitmap */ \
-    assert((pio)->rcvd_bitmap); \
     assert((pio)->rcvd_bitmap_length == RCVD_BITMAP_SIZE); \
     /* Operations */ \
     assert((pio)->ops.init); \
     assert((pio)->ops.mark_received); \
+    assert((pio)->ops.unmark_received); \
     assert((pio)->ops.already_received); \
 } while (0)
 
@@ -162,11 +166,6 @@ typedef uint8_t rcvd_bitmap_elem_t;
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
-/* * ========================= FORWARD DECLARATIONS ======================== * */
-
-typedef struct pingctx_s pingctx_t;
-typedef struct pingio_s pingio_t;
-
 /* * ================================ ENUMS ================================ * */
 
 typedef enum {
@@ -181,7 +180,7 @@ typedef enum {
     IS_CORRUPTED = 2,
 } validity_t;
 
-/* * =============================== STRUCTS =============================== * */
+/* * ========================== STRUCTS & UNIONS =========================== * */
 
 typedef uint8_t ippkt_t;
 typedef uint8_t icmpmsg_t;
@@ -190,6 +189,7 @@ typedef struct  request_s {
     icmpmsg_t   *buffer;
     size_t      buffer_length;
     size_t      icmp_msg_length;
+    size_t      upsert_count;
     struct {
         // We let the kernel handle the IP header for the outgoing ICMP requests.
         struct {
@@ -244,6 +244,7 @@ typedef struct response_s {
         uint8_t         hop_limit;
         struct timespec packet_rcvd_time;
     } ancillary_data;
+    netaddr_t   sender; // Source address (a router for ICMP errors).
     struct {
         // No init.
         void            (*clear)(struct response_s *self);
@@ -263,10 +264,10 @@ typedef struct pingio_s {
     ippkt_t                 *recv_buffer;
     size_t                  recv_buffer_length;
 
-    rcvd_bitmap_elem_t      *rcvd_bitmap; //[RCVD_BITMAP_SIZE];
+    rcvd_bitmap_elem_t      rcvd_bitmap[RCVD_BITMAP_SIZE];
     size_t                  rcvd_bitmap_length;
 
-    uint16_t                *ctrl_buffer; //[ICMP_MSG_CONTROL_SIZE];
+    _Alignas(struct cmsghdr) uint8_t    ctrl_buffer[ICMP_MSG_CONTROL_SIZE];
     size_t                  ctrl_buffer_length;
 
     const sock_t            *socket;
@@ -281,8 +282,9 @@ typedef struct pingio_s {
         char            fqdn[NI_MAXHOST];
     } dest;
     struct {
-        void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host);
+        void    (*init)(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host, const bool numeric);
         void    (*mark_received)(struct pingio_s *self, const resp_t *resp);
+        void    (*unmark_received)(struct pingio_s *self, const uint16_t seqnum);
         bool    (*already_received)(const struct pingio_s *self, const resp_t *resp);
         bool    (*uses_icmp_unprivileged_dgram_socket)(const struct pingio_s *self);
         bool    (*uses_icmp_raw_socket)(const struct pingio_s *self);
@@ -290,22 +292,26 @@ typedef struct pingio_s {
 } pingio_t;
 
 /* *************************************************************************** */
+/* *                        GLOBAL VARIABLES (EXTERN)                        * */
+/* *************************************************************************** */
+
+/* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-/* ./ping_io.c */
+/* ping_io.c */
 
 pingio_t        new_ping_io(const sock_t *socket);
 pingio_t        *del_ping_io(pingio_t *pio);
 
-/* io/icmp */
+/* io/icmp.c */
 
 validity_t      is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
 validity_t      is_well_formed_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum);
 icmpXhdr_t      parse_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 icmpXhdr_t      parse_icmpV6_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_length);
 
-/* io/ip */
+/* io/ip.c */
 
 validity_t      is_well_formed_ipV4_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
 validity_t      is_well_formed_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_len);
@@ -316,7 +322,7 @@ ipXhdr_t        parse_ipV6_hdr(const uint8_t *ip_packet, const size_t ip_packet_
 
 void            parse_msghdr_anciliary_data(pingio_t *pio, resp_t *resp);
 
-/* io/request.c + io/request/ */
+/* io/operations/request.c + io/operations/request/\*.c */
 
 void            clear_request(struct request_s *self);
 bool            init_icmpV4_request(struct request_s *self, const pingctx_t *pctx);
@@ -328,7 +334,7 @@ bool            send_request(const struct request_s *self, pingctx_t *pctx, cons
 req_t           new_request(const sock_t *socket, const pingctx_t *pctx);
 req_t           *del_request(req_t *req);
 
-/* io/response.c + io/response/ */
+/* io/operations/response.c + io/operations/response/\*.c */
 
 void            clear_response(struct response_s *self);
 void            process_ipV4_response(struct response_s *self, ippkt_t **rcvd_buffer, const size_t rcvd_bytes);
@@ -344,4 +350,4 @@ solicitation_t  is_solicited_icmpV6_response(const struct response_s *self, cons
 resp_t          new_response(const sock_t *socket);
 resp_t          *del_response(resp_t *resp);
 
-#endif // PING_IO_H
+#endif /* IO_H */

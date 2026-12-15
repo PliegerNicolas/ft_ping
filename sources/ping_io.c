@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_io.h"
+#include "internal/io.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -32,6 +32,13 @@ static void mark_response_as_received(struct pingio_s *self, const resp_t *resp)
         return;
     const uint16_t  seqnum = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length).seqnum;
     RCVD_BITMAP_BIT_SET(self->rcvd_bitmap, self->rcvd_bitmap_length, seqnum);
+}
+
+/** @note The sequence number wraps: a reused one must not count as already received. */
+static void unmark_seqnum_as_received(struct pingio_s *self, const uint16_t seqnum) {
+    ASSERT_PIO(self);
+
+    RCVD_BITMAP_BIT_CLR(self->rcvd_bitmap, self->rcvd_bitmap_length, seqnum);
 }
 
 static bool uses_icmpV4_unprivileged_dgram_socket(const struct pingio_s *self) {
@@ -66,7 +73,7 @@ static bool uses_icmpV6_raw_socket(const struct pingio_s *self) {
         && self->socket->ai_protocol == IPPROTO_ICMPV6;
 }
 
-static void init_ping_io(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host) {
+static void init_ping_io(struct pingio_s *self, const sock_t *socket, const netaddr_t *dest_addr, const char *input_host, const bool numeric) {
     ASSERT_BASE_PIO(self);
 
     // Socket
@@ -94,7 +101,8 @@ static void init_ping_io(struct pingio_s *self, const sock_t *socket, const neta
     self->dest.addr = dest_addr;
     self->dest.input_host = input_host;
     resolve_ip(self->socket->ai_family, &self->dest.addr->sockaddr, self->dest.ip, sizeof(self->dest.ip));
-    resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Can Cause still reachable leak.
+    if (!numeric)
+        resolve_fqdn(&self->dest.addr->sockaddr, self->dest.addr->sockaddr_len, self->dest.fqdn, sizeof(self->dest.fqdn)); // Can Cause still reachable leak.
 
     ASSERT_PIO(self);
 }
@@ -105,6 +113,7 @@ static bool map_ping_io_ops(const sock_t *socket, pingio_t *pio) {
 
     pio->ops.init = init_ping_io;
     pio->ops.mark_received = mark_response_as_received;
+    pio->ops.unmark_received = unmark_seqnum_as_received;
     pio->ops.already_received = is_response_marked_as_received;
     
     switch(socket->ai_family) {
@@ -126,22 +135,12 @@ static bool map_ping_io_ops(const sock_t *socket, pingio_t *pio) {
 /* * ============================== EXTERNAL ============================== * */
 
 pingio_t    *del_ping_io(pingio_t *pio) {
-    ASSERT_PIO(pio);
+    assert(pio);
 
     if (pio->recv_buffer)
         free(pio->recv_buffer);
     pio->recv_buffer = NULL;
     pio->recv_buffer_length = 0;
-
-    if (pio->ctrl_buffer)
-        free(pio->ctrl_buffer);
-    pio->ctrl_buffer = NULL;
-    pio->ctrl_buffer_length = 0;
-
-    if (pio->rcvd_bitmap)
-        free(pio->rcvd_bitmap);
-    pio->rcvd_bitmap = NULL;
-    pio->rcvd_bitmap_length = 0;
 
     memset(pio, 0, sizeof(*pio));
     return pio;
@@ -161,18 +160,8 @@ pingio_t    new_ping_io(const sock_t *socket) {
         return (errno = ENOMEM), *del_ping_io(&pio);
     pio.recv_buffer_length = recv_buffer_size;
 
-    const size_t    ctrl_buffer_size = ICMP_MSG_CONTROL_SIZE;
-    pio.ctrl_buffer = malloc(ctrl_buffer_size * sizeof(*pio.ctrl_buffer));
-    if (!pio.ctrl_buffer)
-        return (errno = ENOMEM), *del_ping_io(&pio);
-    pio.ctrl_buffer_length = ctrl_buffer_size;
-
-    const size_t    rcvd_bitmap_size = RCVD_BITMAP_SIZE;
-    pio.rcvd_bitmap = malloc(rcvd_bitmap_size * sizeof(*pio.rcvd_bitmap));
-    if (!pio.rcvd_bitmap)
-        return (errno = ENOMEM), *del_ping_io(&pio);
-    pio.rcvd_bitmap_length = rcvd_bitmap_size;
-    memset(pio.rcvd_bitmap, 0, rcvd_bitmap_size * sizeof(*pio.rcvd_bitmap));
+    pio.ctrl_buffer_length = sizeof(pio.ctrl_buffer);
+    pio.rcvd_bitmap_length = RCVD_BITMAP_SIZE;
 
     return pio;
 }

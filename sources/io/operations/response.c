@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -53,7 +53,7 @@ static bool map_response_ops(const sock_t *socket, resp_t *response) {
 /* * ============================== EXTERNAL ============================== * */
 
 resp_t  *del_response(resp_t *resp) {
-    ASSERT_BASE_RESPONSE(resp);
+    assert(resp);
 
     memset(resp, 0, sizeof(*resp));
     return resp;

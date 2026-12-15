@@ -14,272 +14,162 @@
 #* *                                    ID                                   * *#
 #* *************************************************************************** *#
 
-NAME				:=	ft_ping
+# Project
+NAME                := ft_ping
 
-# Compilation flags and utils.
-CC					:=	gcc
-CFLAGS				:=	-Wall -Wextra -Werror -DDEBUG
+# Compilation
+CC                  := $(COMPILATION_TOOLCHAIN_RUNNER) gcc
+CFLAGS              := -Wall -Wextra -Werror -O3
 
 # Linkage
-LD_FLAGS			:= -lm
+LDFLAGS             :=
+LDLIBS              := -lm
 
 # Artefact
-ARTEFACT_NAME		:=	$(NAME)
+ARTEFACT_NAME       := $(NAME)
 
 #* *************************************************************************** *#
-#* *                             RULE FILTERS                                * *#
+#* *                                 SETTINGS                                * *#
 #* *************************************************************************** *#
 
-ifeq (debug, $(filter debug, $(MAKECMDGOALS)))
-	CFLAGS				+=	-g3
+# Usage: make DEBUG=1
+DEBUG               ?= 0
+ifneq ($(DEBUG),0)
+    CFLAGS          += -O0 -g3
+    CFLAGS          += -DDEBUG=1
+else
+    CFLAGS          += -DDEBUG=0 -DNDEBUG
 endif
 
-ifeq (optimize, $(filter optimize, $(MAKECMDGOALS)))
-	CFLAGS				+=	-O3 -DNDEBUG
-endif
-
-ifeq (sanitize, $(filter sanitize, $(MAKECMDGOALS)))
-	CFLAGS				+=	-g3 -fsanitize=address -fsanitize=leak -fsanitize=undefined
+# Usage: make SANITIZE=1
+SANITIZE            ?= 0
+ifneq ($(SANITIZE),0)
+    CFLAGS          += -O0 -g3 -fsanitize=address -fsanitize=leak -fsanitize=undefined
 endif
 
 #* *************************************************************************** *#
 #* *                                  FILES                                  * *#
 #* *************************************************************************** *#
 
-#* Config *#
+#* SOURCES (.c, .s, ...) *#
+SOURCES_DIR_PATH    := sources
+SOURCES_FILE_NAMES  := main.c \
+                       ping.c \
+                       ping_address.c \
+                       ping_loop.c \
+                       ping_context.c \
+                       ping_io.c \
+                       signal.c \
+                       privileges.c \
+                       io/socket.c \
+                       io/error_queue.c \
+                       io/ip.c \
+                       io/icmp.c \
+                       io/ancillary_data.c \
+                       io/operations/request.c \
+                       io/operations/request/clear.c \
+                       io/operations/request/init.c \
+                       io/operations/request/upsert.c \
+                       io/operations/request/send.c \
+                       io/operations/response.c \
+                       io/operations/response/process.c \
+                       io/operations/response/is_well_formed.c \
+                       io/operations/response/is_solicited.c \
+                       io/operations/response/has_echo_reply_type.c \
+                       io/operations/response/has_solicited_reply_type.c \
+                       io/operations/response/clear.c \
+                       config/defaults.c \
+                       config/set.c \
+                       cli/parse.c \
+                       cli/long_word.c \
+                       cli/short_word.c \
+                       cli/errors.c \
+                       cli/options.c \
+                       utils/string.c \
+                       utils/char.c \
+                       utils/hex.c \
+                       utils/int.c \
+                       utils/double.c \
+                       utils/time.c \
+                       utils/rtt.c \
+                       utils/net.c \
+                       utils/checksum.c \
+                       error/base.c \
+                       out/help.c \
+                       out/usage.c \
+                       out/version.c \
+                       out/icmp_error.c \
+                       out/ping.c
 
-# Directories
-SOURCES_DIR_PATH	:=	sources
-HEADERS_DIR_PATHS	:=	includes includes/internal
-OBJECTS_DIR_PATH	:=	objects
+define sources.files_in_directory
+    $(foreach file,$(2),$(if $(filter $(1),$(dir $(file))),$(file)))
+endef
+define sources.sort_by_directory
+    $(foreach directory,$(sort $(dir $(1))),$(sort $(call sources.files_in_directory,$(directory),$(1))))
+endef
 
-# File extensions
-SOURCES_FILE_EXTENSION			:=	.c
-HEADERS_FILE_EXTENSION			:=	.h
+SOURCES             := $(addprefix $(SOURCES_DIR_PATH)/,$(call sources.sort_by_directory,$(SOURCES_FILE_NAMES)))
 
-# Files
-SOURCES_FILE_NAMES	:=	main \
-						ping \
-						ping_address \
-						ping_loop \
-						ping_context \
-						ping_io \
-						signal \
-						privileges \
-						io/socket \
-						io/ip \
-						io/icmp \
-						io/ancillary_data \
-						io/operations/request \
-						io/operations/request/clear \
-						io/operations/request/init \
-						io/operations/request/upsert \
-						io/operations/request/send \
-						io/operations/response \
-						io/operations/response/process \
-						io/operations/response/is_well_formed \
-						io/operations/response/is_solicited \
-						io/operations/response/has_echo_reply_type \
-						io/operations/response/has_solicited_reply_type \
-						io/operations/response/clear \
-						options/default \
-						options/options \
-						options/specs \
-						options/deserialize/parse_arg \
-						options/deserialize/pick_option \
-						options/deserialize/posarg \
-						options/deserialize/set_option \
-						utils/string \
-						utils/char \
-						utils/hex \
-						utils/int \
-						utils/double \
-						utils/time \
-						utils/rtt \
-						utils/net \
-						utils/checksum \
-						error/base \
-						error/options \
-						out/help \
-						out/usage \
-						out/version \
-                        out/icmp_error \
-						out/ping
+#* INCLUDES (.h) *#
+INCLUDES_DIR_PATH   := includes
+INCLUDE_FLAGS       := $(addprefix -I ,$(INCLUDES_DIR_PATH))
 
+#* OBJECT (.o) *#
+OBJECTS_DIR_PATH    := objects
+OBJECTS             := $(patsubst $(SOURCES_DIR_PATH)/%,$(OBJECTS_DIR_PATH)/%.o,$(SOURCES))
 
-SOURCES_FILE_NAMES_WITH_EXT := $(foreach file, $(SOURCES_FILE_NAMES), $(basename $(file))$(SOURCES_FILE_EXTENSION))
-DIRECTORIES := $(sort $(dir $(SOURCES_FILE_NAMES_WITH_EXT)))
-SORTED_COMPLETE_SOURCES_FILE_NAMES := $(foreach directory, $(DIRECTORIES), \
-    	$(sort $(foreach file, $(SOURCES_FILE_NAMES_WITH_EXT), \
-        	$(if $(filter $(directory), $(dir $(file))), $(file), ))))
+#* DEPENDENCIES (.d) *#
+DEPENDENCIES        := $(OBJECTS:%.o=%.d)
 
-#* Data *#
-
-SOURCES			:= $(addprefix $(SOURCES_DIR_PATH)/, $(SORTED_COMPLETE_SOURCES_FILE_NAMES))
-OBJECTS			:= $(addprefix $(OBJECTS_DIR_PATH)/, $(SORTED_COMPLETE_SOURCES_FILE_NAMES:%$(SOURCES_FILE_EXTENSION)=%.o))
-DEPENDENCIES	:= $(OBJECTS:%.o=%.d)
-HEADERS			:= $(addprefix -I , $(HEADERS_DIR_PATHS))
+#* SETTINGS STAMP *#
+BUILD_MODE_STAMP    := $(OBJECTS_DIR_PATH)/.mode-debug$(DEBUG)-sanitize$(SANITIZE).stamp
 
 #* *************************************************************************** *#
-#* *                              CONSTANTS                                  * *#
+#* *                                  UTILS                                  * *#
 #* *************************************************************************** *#
 
-# Text formatting
-BOLD			:=		\033[1m
-ITALIC			:=		\033[3m
-UNDERLINE		:=		\033[4m
-STRIKETHROUGH	:=		\033[9m
-
-# Color codes
-RED			:=		\033[0;31m
-GREEN		:=		\033[0;32m
-YELLOW		:=		\033[0;33m
-BLUE		:=		\033[0;34m
-PURPLE		:=		\033[0;35m
-CYAN		:=		\033[0;36m
-ORANGE		:=		\033[0;38;5;209m
-GRAY		:=		\033[0;37m
-RESET		:=		\033[0m
-
-#* *************************************************************************** *#
-#* *                                 ACTIONS                                 * *#
-#* *************************************************************************** *#
-
-# To run ping needs one of:
-# - Raw ICMP socket capabilities (cf. CAP_NET_RAWIO).
-# - Unprivileged ICMP datagram sockets capabilities (IPv4 whitelist: /proc/sys/net/ipv4/ping_group_range. IPv6 whitelist: ???).
-# Here are some used strategies from least to most dangerous:
-# 1. [iputils] Set CAP_NET_RAW capabilities to the executable file. Use 'setcap cap_net_raw+ep $(EXECUTABLE)'.
-# 2. [inetutils] Set the 'setuid' flag as root to the executable file. Use 'chown root:root $(EXECUTABLE)' and 'u+s' $(EXECUTABLE)'.
-# 3. Run the program as ROOT (su, sudo...)
-# 4. Rely on unprivileged ICMP datagram sockets.
-
-USE_CAPNET_RAW	?= 1
-USE_SETUID		?= 0
-
-define enable_net_raw_capabilities
-	if ! command -v setcap >/dev/null 2>&1; then \
-		echo "❌ $(ORANGE)Binary 'setcap' not found: $(GRAY)failed to set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
-	elif setcap cap_net_raw+ep $(1) 2>/dev/null; then \
-		echo "✅ $(GREEN)Successfully set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
-	else \
-		echo "❌ $(ORANGE)Not enough permissions: $(GRAY)failed to set CAP_NET_RAW capabilities on '$(1)'.$(RESET)"; \
-	fi
-endef
-
-define enable_setuid_flag
-	if chown root:root $(1) 2>/dev/null && chmod u+s $(1) 2>/dev/null; then \
-		echo "✅ $(GREEN)Successfully set SetUID flag on '$(1)'.$(RESET)"; \
-	else \
-		echo "❌ $(ORANGE)Not enough permissions: $(GRAY)failed to set SetUID flag on '$(1)'.$(RESET)"; \
-	fi
-endef
-
-define no_privileges
-	echo "📍 $(ORANGE) No privileges set: $(GRAY)run '$(1)' as root or with appropriate capabilities.$(RESET)"
-endef
-
-define set_ping_executable_privileges
-	@if [ "$(USE_CAPNET_RAW)" -ne 0 ]; then \
-		$(call enable_net_raw_capabilities,$(1)); \
-	elif [ "$(USE_SETUID)" -ne 0 ]; then \
-		$(call enable_setuid_flag,$(1)); \
-	else \
-		$(call no_privileges,$(1)); \
-	fi
-endef
-
-# define enable_setuid_flag
-# 	if [ "$$(id -u)" -eq 0 ]; then \
-# 		echo "🔸 $(ORANGE)Running as ROOT: $(GRAY)Set setuid flag for '$(1)' executable."; \
-# 		chown root:root $(1); \
-# 		chmod u+s $(1); \
-# 	fi
-# endef
-
-# define set_ping_executable_privileges
-# 	if [ "$$(id -u)" -eq 0 ]; then \
-# 		$(call enable_net_raw_capabilities,$(1)) || $(call enable_setuid_flag,$(1)); \
-# 	else \
-# 		echo "🔸 $(ORANGE)Not running as ROOT: $(GRAY)Skipping setting CAP_NET_RAW capabilities and setuid flag for '$(1)' executable."; \
-# 		echo "   $(GRAY)You'll rely on unprivileged ICMP datagram sockets, running the programme as root or any other method to obtain the required permissions."; \
-# 	fi
-# endef
-
-#* *************************************************************************** *#
-#* *                               MESSAGES                                  * *#
-#* *************************************************************************** *#
-
-define make_successful
-	echo "🌟 $(GREEN)$(BOLD)Make successful$(RESET) 🌟"
-endef
-
-define linkage_message
-	echo "🔗 $(YELLOW)Linking $(BOLD)$(CYAN)$@$(RESET)$(YELLOW)...$(RESET)"
-endef
-
-define clean_message
-		echo "🗑️🧹 $(ORANGE)Cleaning up object files...$(RESET)"
-endef
-
-define fclean_message
-		echo "🗑️🧹 $(ORANGE)Cleaning up artefacts...$(RESET)"
-endef
-
-define build_object_message
-	echo "Creating $(nodir $<)"
-endef
-
-define build_object_message
-		echo "    $(YELLOW)•$(RESET) $(CYAN)$(notdir $<)$(RESET)"
-endef
-
-LAST_DIR	:=
-define build_object_dir_and_message
-	if [ "$(dir $@)" != "$(LAST_DIR)" ]; then \
-		mkdir -p $(dir $@); \
-		echo "$(CYAN)Building object files in directory $(BOLD)./$(patsubst %/,%,$(dir $@))$(RESET)"; \
-	fi
-	$(eval LAST_DIR := $(dir $@))
-endef
+include mk/ansi-codes.mk
+include mk/messages.mk
+include mk/privileges.mk
 
 #* *************************************************************************** *#
 #* *                                  RULES                                  * *#
 #* *************************************************************************** *#
 
+.DEFAULT_GOAL        := all
+
+.PHONY: all
 all: $(ARTEFACT_NAME)
 
-# Rule to build the final executable/shared object/...
 $(ARTEFACT_NAME): $(OBJECTS)
-	@$(call linkage_message)
-	@$(CC) $(CFLAGS) $(HEADERS) -o $@ $(OBJECTS) $(LD_FLAGS) $(LIBFT_MINI_LD_FLAGS)
-	@$(call set_ping_executable_privileges,$(ARTEFACT_NAME))
-	@$(call make_successful)
+	@$(call messages.link,$@)
+	@$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS) $(LDLIBS)
+	@$(call privileges.set,$@)
+	@$(call messages.success)
 
-# Rule to build object and dependency files (.o & .d) from source files (.c)
--include $(DEPENDENCIES) # Include the header files if they exist, to take them into account. Fail silently if needed.
-$(OBJECTS_DIR_PATH)/%.o: $(SOURCES_DIR_PATH)/%$(SOURCES_FILE_EXTENSION)
-	@$(call build_object_dir_and_message)
-	@$(call build_object_message)
-	@$(CC) $(CFLAGS) -MMD -MP -MF $(@:%.o=%.d) $(HEADERS) -c $< -o $@
+-include $(DEPENDENCIES)
+$(BUILD_MODE_STAMP):
+	@mkdir -p $(@D)
+	@rm -f $(OBJECTS_DIR_PATH)/.mode-*
+	@touch $@
 
-# Rule to delete all objects (.o) and dependencies (.d).
+$(OBJECTS_DIR_PATH)/%.c.o: $(SOURCES_DIR_PATH)/%.c $(BUILD_MODE_STAMP)
+	@$(call messages.compiling_once)
+	@mkdir -p $(@D)
+	@$(call messages.build_object,$<)
+	@$(CC) $(CFLAGS) -MMD -MP -MF $(@:%.o=%.d) $(INCLUDE_FLAGS) -c $< -o $@
+
+.PHONY: clean
 clean:
-	@$(call clean_message)
+	@$(call messages.clean)
 	@rm -rf $(OBJECTS_DIR_PATH)
 
-# Rule to delete all objects (.o), dependencies (.d) and artifact (.a, .so, .dll, ...).
+.PHONY: fclean
 fclean:
-	@$(call fclean_message)
+	@$(call messages.fclean)
 	@rm -rf $(OBJECTS_DIR_PATH)
 	@rm -f $(ARTEFACT_NAME)
 
-# Rule to clean all and build it everything from scratch again.
+.PHONY: re
 re: fclean
 	@$(MAKE) all
-
-debug: all
-optimize: all
-sanitize: all
-
-.PHONY: clean fclean re debug optimize

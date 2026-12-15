@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_utils.h"
+#include "internal/common.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -36,5 +36,7 @@ double  calc_cumulative_rtt_smean(const double prev_smean, const double new_rtt,
  * @note Ref: https://unix.stackexchange.com/questions/223672/ping-statistics: sqrt(smean-mean²)
 */
 double  calc_rtt_stddev(const double smean, const double mean, const size_t count) {
-    return count > 0 ? sqrt(smean - (mean * mean)) : 0.0;
+    const double    variance = smean - (mean * mean); // Rounding can make it slightly negative.
+
+    return count > 0 && variance > 0.0 ? sqrt(variance) : 0.0;
 }

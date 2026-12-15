@@ -6,7 +6,7 @@ log() {
     echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*";
 }
 
-make -C .. fclean && make -C .. optimize;
+make -C .. re;
 docker compose -f ../docker/compose.yml up -d --build;
 
 FT_PING="sudo ../ft_ping";

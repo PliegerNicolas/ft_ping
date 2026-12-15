@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/05/22 10:31:08 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 15:35:20 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 04:08:00 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -46,6 +46,10 @@ static char *pick_icmp4_error_diagnostic_msg(const int type, const int code) {
                 case ICMP_EXC_FRAGTIME: return "Frag reassembly time exceeded";
                 default: return "Time Exceeded";
             }
+        case ICMP_SOURCE_QUENCH:
+            return "Source Quench";
+        case ICMP_PARAMETERPROB:
+            return "Parameter problem";
         case ICMP_REDIRECT:
             switch (code) {
                 case ICMP_REDIR_NET: return "Redirect Network";
@@ -106,29 +110,24 @@ static void put_inline_title(const char *name, const unsigned int total_len, con
 
 /* DIAGNOSTICS */
 
-char    *pick_icmp_error_diagnostic_msg(const resp_t *resp) {
-    ASSERT_RESPONSE(resp);
-
-    if (!resp->ops.has_solicited_reply_type(resp))
-        return "Internal Error";
-    else if (resp->ops.has_echo_reply_type(resp))
-        return "Internal Error";
-
-    const icmpXhdr_t icmphdr = resp->ops.parse_icmphdr(resp->map.icmp.header, resp->icmp_message_length);
-
-    // Should match the conditions set by `resp->ops.has_solicited_reply_type` excluding `resp->ops.has_echo_reply_type(resp)`.
-    if (icmphdr.version == V4)
-        return pick_icmp4_error_diagnostic_msg(icmphdr.type, icmphdr.code);
-    else if (icmphdr.version == V6)
-        return pick_icmp6_error_diagnostic_msg(icmphdr.type, icmphdr.code);
+char    *pick_icmp_error_diagnostic_msg_by_type(const int ai_family, const int type, const int code) {
+    if (ai_family == AF_INET)
+        return pick_icmp4_error_diagnostic_msg(type, code);
+    else if (ai_family == AF_INET6)
+        return pick_icmp6_error_diagnostic_msg(type, code);
     return "Internal Error";
 }
 
-/* DUMP */
+void    put_icmp_error_diagnostic_msg(const int ai_family, const int type, const int code, const uint32_t info) {
+    printf("%s", pick_icmp_error_diagnostic_msg_by_type(ai_family, type, code));
+    if (ai_family == AF_INET && type == ICMP_PARAMETERPROB)
+        printf(": pointer = %u", info);
+    putchar('\n');
+}
 
 void    dump_icmp_error_src_iphdr(const resp_t *resp) {
     ASSERT_RESPONSE(resp);
-    assert(resp->ops.has_solicited_reply_type(resp) == IS_SOLICITED_ERROR);
+    assert(resp->ops.has_solicited_reply_type(resp) && !resp->ops.has_echo_reply_type(resp));
 
     if (!resp->map.icmp.error_payload.src_iphdr)
         return;
@@ -186,7 +185,7 @@ void    dump_icmp_error_src_iphdr(const resp_t *resp) {
 
 void    dump_icmp_error_src_icmphdr(const resp_t *resp) {
     ASSERT_RESPONSE(resp);
-    assert(resp->ops.has_solicited_reply_type(resp) == IS_SOLICITED_ERROR);
+    assert(resp->ops.has_solicited_reply_type(resp) && !resp->ops.has_echo_reply_type(resp));
 
     if (!resp->map.icmp.error_payload.src_icmphdr)
         return;

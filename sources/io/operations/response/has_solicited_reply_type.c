@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -25,7 +25,9 @@ bool    has_icmpV4_solicited_reply_type(const struct response_s *self) {
 
     return self->ops.has_echo_reply_type(self) || (
         icmp4hdr.type == ICMP_DEST_UNREACH ||
+        icmp4hdr.type == ICMP_SOURCE_QUENCH ||
         icmp4hdr.type == ICMP_TIME_EXCEEDED ||
+        icmp4hdr.type == ICMP_PARAMETERPROB ||
         icmp4hdr.type == ICMP_REDIRECT);
 }
 

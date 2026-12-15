@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
+#include "root.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -20,7 +20,7 @@
 
 /**
  * @param icmp_msg Must point to the beginning of an ICMP header
- * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
+ * @param last_req_seqnum In host byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
 */
 validity_t  is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp_msg_len, const uint16_t *last_req_seqnum) {
@@ -44,7 +44,7 @@ validity_t  is_well_formed_icmpV4_hdr(const uint8_t *icmp_msg, const size_t icmp
 
 /**
  * @param icmp_msg Must point to the beginning of an ICMP header
- * @param last_req_seqnum In Network Byte order. If NULL, it is factually ignored.
+ * @param last_req_seqnum In host byte order. If NULL, it is factually ignored.
  * @warning Authenticity isn't checked (`id`). `Type` and `Code` isn't checked.
  * @warning Assumes IPv6 packets are received and sent through a socket using `ai_protocol == IPPROTO_ICMPV6`
 */

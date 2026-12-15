@@ -10,11 +10,12 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_error.h"
+#include "internal/error.h"
 
 /* * =============================== STATIC =============================== * */
 
 static void	ping_error_varg(int errnum, const char *format, va_list ap) {
+	fflush(stdout); // Keep the error after what was already printed.
 	fprintf(stderr, "%s: ", EXECBASENAME_ALIAS);
 	vfprintf(stderr, format, ap);
 	if (errnum)

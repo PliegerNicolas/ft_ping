@@ -6,22 +6,12 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/02/11 20:39:18 by nplieger          #+#    #+#             */
-/*   Updated: 2026/03/15 22:09:48 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping.h"
-
-// @todo Should I keep this here or set it in header file ?
-static inline const char   *posarg_type_to_string(posarg_type_t type) {
-    switch (type) {
-        #define X(name, str) case name: return str;
-        POSARG_TYPE_LIST
-        #undef X
-        default:
-            return "Unknown";
-    }
-}
+#include "root.h"
+#include "internal/cli.h"
 
 #define PREFIX_SIZE ((int)(sizeof("Usage: ft_ping ") - 1)) // -1 for null terminator
 #define LINE_SIZE (80 - PREFIX_SIZE)
@@ -64,8 +54,8 @@ static void hydrate_usage_line(const char *line, bool force_print) {
     }
 }
 
-static void put_short_options(const option_spec_t *options) {
-    assert(options);
+static void put_short_options(const struct option_s *options_start, const struct option_s *options_end) {
+    assert(options_start);
 
     char    option_buffer[LINE_SIZE + 1] = {0};
     size_t  handled_options = 0;
@@ -74,10 +64,8 @@ static void put_short_options(const option_spec_t *options) {
     // Here we pass it chunks so it might get split in the middle if the total short options without arguments > LINE_SIZE.
     // I know. I don't care. I'll roll with it.
     hydrate_usage_line("[-", false);
-    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
-        const option_spec_t *opt = &options[i];
-
-        if (opt->short_names && opt->posarg_req == ARG_NONE) {
+    for (const struct option_s *opt = options_start; opt < options_end; opt++) {
+        if (opt->short_names[0] && opt->arg == OPT_ARG_NONE) {
             hydrate_usage_line(opt->short_names, false);
             ++handled_options;
         }
@@ -85,31 +73,27 @@ static void put_short_options(const option_spec_t *options) {
     hydrate_usage_line("]", false);
 
     // With arguments.
-    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
-        const option_spec_t *opt = &options[i];
-
-        if (opt->short_names && opt->posarg_req != ARG_NONE) {
-            snprintf(option_buffer, sizeof(option_buffer), " [-%s %s]", opt->short_names, posarg_type_to_string(opt->posarg_type));
+    for (const struct option_s *opt = options_start; opt < options_end; opt++) {
+        if (opt->short_names[0] && opt->arg != OPT_ARG_NONE) {
+            snprintf(option_buffer, sizeof(option_buffer), " [-%.*s %s]", OPTIONS_MAX_SHORT_NAMES, opt->short_names, opt->arg_hint);
             hydrate_usage_line(option_buffer, false);
             handled_options++;
         }
     }
 }
 
-static void put_long_options(const option_spec_t *options) {
-    assert(options);
+static void put_long_options(const struct option_s *options_start, const struct option_s *options_end) {
+    assert(options_start);
 
     char    option_buffer[LINE_SIZE + 1] = {0};
     size_t  handled_options = 0;
 
     // Without arguments.
-    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
-        const option_spec_t *opt = &options[i];
-
-        if (opt->posarg_req != ARG_NONE)
+    for (const struct option_s *opt = options_start; opt < options_end; opt++) {
+        if (opt->arg != OPT_ARG_NONE)
             continue;
 
-        for (size_t j = 0; j < OPTION_MAX_LONG_NAMES; j++) {
+        for (size_t j = 0; j < OPTIONS_MAX_LONG_NAMES; j++) {
             if (!opt->long_names[j])
                 continue;
             snprintf(option_buffer, sizeof(option_buffer), " [--%s]", opt->long_names[j]);
@@ -120,14 +104,12 @@ static void put_long_options(const option_spec_t *options) {
     }
 
     // With arguments.
-    for (size_t i = 0; i < OPTIONS_LENGTH; i++) {
-        const option_spec_t *opt = &options[i];
-
-        if (opt->posarg_req == ARG_NONE)
+    for (const struct option_s *opt = options_start; opt < options_end; opt++) {
+        if (opt->arg == OPT_ARG_NONE)
             continue;
 
-        for (size_t j = 0; j < OPTION_MAX_LONG_NAMES && opt->long_names[j]; j++) {           
-            snprintf(option_buffer, sizeof(option_buffer), " [--%s=%s]", opt->long_names[j], posarg_type_to_string(opt->posarg_type));
+        for (size_t j = 0; j < OPTIONS_MAX_LONG_NAMES && opt->long_names[j]; j++) {
+            snprintf(option_buffer, sizeof(option_buffer), " [--%s=%s]", opt->long_names[j], opt->arg_hint);
             hydrate_usage_line(option_buffer, false);
         }
         
@@ -138,9 +120,10 @@ static void put_long_options(const option_spec_t *options) {
 /* * ============================== EXTERNAL ============================== * */
 
 void    put_usage() {
-    const option_spec_t *options = get_options();
+    const struct option_s   *options_start = get_options();
+    const struct option_s   *options_end = options_start + get_options_length();
 
-    put_short_options(options);
-    put_long_options(options);
+    put_short_options(options_start, options_end);
+    put_long_options(options_start, options_end);
     hydrate_usage_line(" HOST ...", true);
 }

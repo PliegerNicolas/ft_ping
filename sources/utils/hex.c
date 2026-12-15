@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_utils.h"
+#include "internal/common.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -66,7 +66,7 @@ size_t  hexstr_to_bytearray(const char *hex_str, const size_t hex_str_len, uint8
     for (; i < hex_str_len / 2; i++)
         bytes_buffer[i] = (hex_char_to_byte(hex_str[i * 2]) << 4) | hex_char_to_byte(hex_str[i * 2 + 1]);
     if (hex_str_len % 2 != 0)
-        bytes_buffer[i++] = hex_char_to_byte(hex_str[hex_str_len - 1]) << 4;
+        bytes_buffer[i++] = hex_char_to_byte(hex_str[hex_str_len - 1]);
     return i;
 }
 

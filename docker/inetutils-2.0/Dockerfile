@@ -9,7 +9,8 @@ RUN set -eu \
 
 RUN set -eux \
     && apk add --no-cache \
-        build-base
+        build-base \
+        linux-headers
 
 RUN set -eu \
     && tmp_dir="$(mktemp -d)" \

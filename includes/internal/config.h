@@ -1,53 +1,50 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ping_options.h                                     :+:      :+:    :+:   */
+/*   config.h                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/10/07 17:02:07 by nplieger          #+#    #+#             */
-/*   Updated: 2026/06/30 14:08:59 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 00:51:31 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef PING_OPTIONS_H
-# define PING_OPTIONS_H
+#ifndef CONFIG_H
+# define CONFIG_H
+
+/* *************************************************************************** */
+/* *                           FORWARD DECLARATIONS                          * */
+/* *************************************************************************** */
 
 /* *************************************************************************** */
 /* *                                 INCLUDES                                * */
 /* *************************************************************************** */
 
-/* Annexe headers */
-# include "ping_macros.h"
-# include "ping_error.h"
-# include "ping_utils.h"
+/* Project headers */
+# include "feature_macros.h"
+# include "common.h"
+# include "error.h"
 
-/* libc */
+/* Library headers */
 # include <stdint.h>
 # include <stdbool.h>
 # include <limits.h>
+# include <float.h>
 
 # include <assert.h>
 # include <errno.h>
 
 # include <string.h>
+# include <unistd.h>
 
-/* Non libc */
+/* Third-party headers */
 
 /* *************************************************************************** */
-/* *                                  MACROS                                 * */
+/* *                              PROJECT MACROS                             * */
 /* *************************************************************************** */
 
-# define OPTIONS_LENGTH (20)
-# define OPTION_MAX_LONG_NAMES (5)
-
-#define POSARG_TYPE_LIST \
-    X(ARG_TYPE_NONE, "NONE") \
-    X(ARG_TYPE_NBR, "NUM") \
-    X(ARG_TYPE_STR, "STR") \
-    X(ARG_TYPE_ENUM, "ENUM")
-
-/* Default option values */
+/* Default config values */
 
 # define ICMP_DEFAULT_MAX_PROBES (ICMP_INFINITE_MAX_PROBES)
 # define ICMP_DEFAULT_TIMEOUT_S (ICMP_NO_TIMEOUT)
@@ -59,34 +56,23 @@
 # define ICMP_DEFAULT_TTL (0) // 0 means the kernel default TTL.
 # define ICMP_DEFAULT_TOS (0) // 0 means the kernel default TOS/DSCP.
 # define ICMP_DEFAULT_IP_TIMESTAMP_FLAG (IP_TIMESTAMP_TSADDR)
+# define ICMP_FLOOD_INTERVAL_S (0.010)
 
-/* Min option values */
+/* Min config values */
 
-# define ICMP_MIN_MAX_PROBES (0)
-# define ICMP_MIN_TIMEOUT_S (1)
 # define ICMP_MIN_LINGER_S (1)
-# define ICMP_MIN_PRELOAD (0)
-# define ICMP_MIN_INTERVAL_S (0.010f)
-
-/* Max option values */
-
-# define ICMP_MAX_MAX_PROBES (UINT_MAX)
-# define ICMP_MAX_TIMEOUT_S (INT_MAX)
-# define ICMP_MAX_LINGER_S (10)
-# define ICMP_MAX_PRELOAD (UINT_MAX)
-# define ICMP_MAX_INTERVAL_S (DBL_MAX)
+# define ICMP_MIN_USER_INTERVAL_S (0.2) // Applies when not run by root.
+# define ICMP_MAX_USER_PRELOAD (3) // Applies when not run by root.
 
 /* *************************************************************************** */
 /* *                                  MODELS                                 * */
 /* *************************************************************************** */
 
-/* * ========================= FORWARD DECLARATIONS ======================== * */
-
 /* * ================================ ENUMS ================================ * */
 
 /**
  * @brief Specifies the different launch modes controlling the application's main behaviour.
- * @note Intended to be used with `options_t.pcntlr_flag`.
+ * @note Intended to be used with `config_s.pcntlr_flag`.
 */
 typedef enum prog_cntlr_flag_e {
     PROG_CNTLR_DEFAULT  = 0,
@@ -95,39 +81,18 @@ typedef enum prog_cntlr_flag_e {
     PROG_CNTLR_USAGE    = 3,
 } prog_cntlr_flag_t;
 
-/** @note Intended to be used with `options_t.ip_timestamp_flag`. */
+/** @note Intended to be used with `config_s.ip_timestamp_flag`. */
 typedef enum ip_timestamp_flag_e {
     IP_TIMESTAMP_TSADDR = 0,
     IP_TIMESTAMP_TSONLY = 1,
 } ip_timestamp_flag_t;
 
-typedef enum positional_argument_requirement_e {
-    ARG_NONE        = 0,
-    ARG_OPTIONAL    = 1,
-    ARG_REQUIRED    = 2,
-} posarg_req_t;
-
-typedef enum positional_argument_type_e {
-    #define X(name, str) name,
-    POSARG_TYPE_LIST
-    #undef X
-} posarg_type_t;
-
-typedef enum option_type_e {
-    OPT_SHORT,
-    OPT_LONG,
-    OPT_END_OF_OPTIONS,
-    OPT_UNKNOWN,
-} option_type_t;
-
-/* * =============================== STRUCTS =============================== * */
-
-/* Options */
+/* * ========================== STRUCTS & UNIONS =========================== * */
 
 /**
- * @brief Holds the runtime options of the program.
+ * @brief Holds the configuration of the program, as given by the user.
 */
-typedef struct options_s {
+struct config_s {
     prog_cntlr_flag_t   pcntlr_flag;            // How the program should globally behave for it's lifetime.
     const char          *host_operand;          // The target host to ping (hostname or IP address).
     unsigned int        count;                  // Number of ICMP packets to send for the program's lifetime.
@@ -151,89 +116,53 @@ typedef struct options_s {
             uint16_t    rtf_numeric:1;          // Do not resolve hostname. Host operand is treated as a numeric.
             uint16_t    rtf_ignore_routing:1;   // Bypass the routing table, sending packets directly to hosts on local network interfaces.
             uint16_t    rtf_debug:1;            // Set the SO_DEBUG socket option.
+            uint16_t    rtf_interval:1;         // An interval was given. Incompatible with flood mode.
         };
     };
-} options_t;
+};
 
-/* Options parsing */
-
-/**
- * @param name The argument after removing leading dashes.
- * @param type Type of option.
- * @note With `type == OPT_SHORT`, `name` can contain a group of short option names.
-*/
-typedef struct parsed_option_s {
-    char            *extended_name;
-    option_type_t   type;
-} parsed_opt_t;
+/* * =============================== TYPEDEFS ============================== * */
 
 /**
- * @param name Matching `option_spec_t`.name
- * @param type Matching `option_spec_t`.posarg_req
- * @note With `type == OPT_SHORT`, `name`'s first character should be the matched short option name. 
+ * @brief Sets an option from its value (`NULL` for options without argument).
+ * @return 0 on success. -1 on an invalid value, after printing the error.
 */
-typedef struct matched_option_s {
-    const char          *name;
-    const option_type_t type;
-} matched_opt_t;
+typedef int set_cfg_fn(struct config_s *cfg, const char *val);
 
-/* Positional argument */
-
-typedef struct positional_argument_s {
-    const char          *arg;
-    posarg_req_t  requirement;
-} posarg_t;
-
-/* Option specs */
-
-typedef bool    (*set_option_fn)(options_t *config, const matched_opt_t matched_opt, const posarg_t posarg);
-
-typedef struct option_spec_s {
-    const char          *long_names[OPTION_MAX_LONG_NAMES];
-    const char          *short_names;
-    const posarg_req_t  posarg_req;
-    const posarg_type_t posarg_type;
-    const char          *description;
-    const set_option_fn set_option;
-} option_spec_t;
-
-typedef struct picked_option_spec_s {
-    const option_spec_t *option_spec;
-    const char          *matched_option_name;
-    posarg_t            extracted_posarg;
-    option_type_t       type;
-} picked_option_spec_t;
+/* *************************************************************************** */
+/* *                        GLOBAL VARIABLES (EXTERN)                        * */
+/* *************************************************************************** */
 
 /* *************************************************************************** */
 /* *                                PROTOTYPES                               * */
 /* *************************************************************************** */
 
-parsed_opt_t            parse_arg(char *arg);
+/* config/defaults.c */
 
-/* ./default.c */
+void        config_set_defaults(struct config_s *restrict cfg);
 
-void                    set_default_options(options_t *restrict options);
+/* config/set.c */
 
-/* ./parse_args.c */
+set_cfg_fn  set_cfg_host;
+set_cfg_fn  set_cfg_help;
+set_cfg_fn  set_cfg_version;
+set_cfg_fn  set_cfg_usage;
+set_cfg_fn  set_cfg_preload;
+set_cfg_fn  set_cfg_count;
+set_cfg_fn  set_cfg_timeout;
+set_cfg_fn  set_cfg_linger;
+set_cfg_fn  set_cfg_interval;
+set_cfg_fn  set_cfg_size;
+set_cfg_fn  set_cfg_pattern;
+set_cfg_fn  set_cfg_time_to_live;
+set_cfg_fn  set_cfg_type_of_service;
+set_cfg_fn  set_cfg_ip_timestamp;
+set_cfg_fn  set_cfg_verbose;
+set_cfg_fn  set_cfg_ipv4;
+set_cfg_fn  set_cfg_ipv6;
+set_cfg_fn  set_cfg_flood;
+set_cfg_fn  set_cfg_numeric;
+set_cfg_fn  set_cfg_ignore_routing;
+set_cfg_fn  set_cfg_debug;
 
-options_t                parse_options(int argc, char *argv[]);
-
-/* ./specs.c */
-
-const option_spec_t     *get_options();
-
-/* ./parsing/posarg.c */
-
-bool                    is_argument_expected(const posarg_req_t posarg_requirement);
-bool                    is_posarg_requirement_satisfied(const posarg_t posarg);
-
-/* ./parsing/pick_option.c */
-
-picked_option_spec_t    pick_short_option_spec(const option_spec_t option_specs[], const char *extended_short_opt_name);
-picked_option_spec_t    pick_long_option_spec(const option_spec_t option_specs[], char *extended_long_opt_name);
-
-/* ./parsing/set_option.c */
-
-bool                    set_options(const option_spec_t option_specs[], options_t *config, const parsed_opt_t parsed_option, const char *next_arg);
-
-#endif // PING_OPTIONS_H
+#endif /* CONFIG_H */

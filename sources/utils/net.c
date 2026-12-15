@@ -6,11 +6,11 @@
 /*   By: nplieger <nplieger@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/10 23:08:24 by nplieger          #+#    #+#             */
-/*   Updated: 2026/05/22 15:18:51 by nplieger         ###   ########.fr       */
+/*   Updated: 2026/12/15 02:43:30 by nplieger         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "ping_utils.h"
+#include "internal/common.h"
 
 /* * =============================== STATIC =============================== * */
 
@@ -65,5 +65,27 @@ void    netaddr_to_ip(const netaddr_t *netaddr, char *ip_str, const size_t ip_st
             errno = EAFNOSUPPORT;
             assert(0 && "Unexpected ai_family.");
             break;
+    }
+}
+
+bool    is_same_ip(const netaddr_t *a, const netaddr_t *b) {
+    assert(a && b);
+
+    if (a->sockaddr.ss_family != b->sockaddr.ss_family)
+        return false;
+
+    switch (a->sockaddr.ss_family) {
+        case AF_INET: {
+            const struct sockaddr_in    *a4 = (const struct sockaddr_in *)&a->sockaddr;
+            const struct sockaddr_in    *b4 = (const struct sockaddr_in *)&b->sockaddr;
+            return a4->sin_addr.s_addr == b4->sin_addr.s_addr;
+        }
+        case AF_INET6: {
+            const struct sockaddr_in6   *a6 = (const struct sockaddr_in6 *)&a->sockaddr;
+            const struct sockaddr_in6   *b6 = (const struct sockaddr_in6 *)&b->sockaddr;
+            return memcmp(&a6->sin6_addr, &b6->sin6_addr, sizeof(a6->sin6_addr)) == 0;
+        }
+        default:
+            return false;
     }
 }
